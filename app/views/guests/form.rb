@@ -1,13 +1,18 @@
 # frozen_string_literal: true
 
 class Views::Guests::Form < Views::Base
-  def initialize(guest:, categories:)
+  def initialize(guest:, categories:, sheet_mode: false, form_id: nil)
     @guest = guest
     @categories = categories
+    @sheet_mode = sheet_mode
+    @form_id = form_id
   end
 
   def view_template
-    Form(action: form_url, method: :post, class: "space-y-4") do
+    form_attrs = { action: form_url, method: :post, class: "space-y-4" }
+    form_attrs[:id] = @form_id if @form_id
+    form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
+    Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch") if @guest.persisted?
 

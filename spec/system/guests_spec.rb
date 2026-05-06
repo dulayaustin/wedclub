@@ -20,8 +20,8 @@ RSpec.describe "Guests", type: :system do
         expect(page).to have_css("h1", text: "Guest List")
       end
 
-      it "has an Add Guest link" do
-        expect(page).to have_link("Add Guest", href: new_guest_path)
+      it "has an Add Guest button" do
+        expect(page).to have_button("Add Guest")
       end
 
       it "displays the guest's name" do
