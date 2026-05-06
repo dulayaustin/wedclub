@@ -1,14 +1,10 @@
 class GuestsController < ApplicationController
   before_action :require_account
   before_action :require_event
-  before_action :set_guest, only: [ :edit, :update, :destroy ]
+  before_action :set_guest, only: [ :update, :destroy ]
 
   def index
     render Views::Guests::Index.new(guests: current_event.guests, categories: current_event.guest_categories)
-  end
-
-  def new
-    render Views::Guests::New.new(guest: Guest.new, categories: current_event.guest_categories)
   end
 
   def create
@@ -21,7 +17,7 @@ class GuestsController < ApplicationController
           render turbo_stream: [
             turbo_stream.remove("guests-empty-row"),
             turbo_stream.append("guests-table-body",
-              render_to_string(Views::Guests::GuestRow.new(guest: guest, categories: categories), layout: false)),
+              render_to_string(Views::Guests::GuestRow.new(guest: guest), layout: false)),
             turbo_stream.replace("guest-add-form",
               render_to_string(Views::Guests::Form.new(guest: Guest.new, categories: categories,
                 sheet_mode: true, form_id: "guest-add-form"), layout: false))
@@ -36,13 +32,9 @@ class GuestsController < ApplicationController
             render_to_string(Views::Guests::Form.new(guest: guest, categories: categories,
               sheet_mode: true, form_id: "guest-add-form"), layout: false))
         end
-        format.html { render Views::Guests::New.new(guest: guest, categories: categories), status: :unprocessable_entity }
+        format.html { redirect_to guests_path, alert: "Could not add guest." }
       end
     end
-  end
-
-  def edit
-    render Views::Guests::Edit.new(guest: @guest, categories: current_event.guest_categories)
   end
 
   def update
@@ -50,7 +42,7 @@ class GuestsController < ApplicationController
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("guest-row-#{@guest.id}",
-            render_to_string(Views::Guests::GuestRow.new(guest: @guest, categories: current_event.guest_categories), layout: false))
+            render_to_string(Views::Guests::GuestRow.new(guest: @guest), layout: false))
         end
         format.html { redirect_to guests_path, notice: "Guest updated." }
       end
@@ -61,7 +53,7 @@ class GuestsController < ApplicationController
             render_to_string(Views::Guests::Form.new(guest: @guest, categories: current_event.guest_categories,
               sheet_mode: true, form_id: "guest-edit-form-#{@guest.id}"), layout: false))
         end
-        format.html { render Views::Guests::Edit.new(guest: @guest, categories: current_event.guest_categories), status: :unprocessable_entity }
+        format.html { redirect_to guests_path, alert: "Could not update guest." }
       end
     end
   end

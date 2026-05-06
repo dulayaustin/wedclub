@@ -39,32 +39,19 @@ RSpec.describe "Guests", type: :system do
     end
   end
 
-  describe "GET /guests/new" do
-    before { visit new_guest_path }
+  describe "adding a guest via the sheet", js: true do
+    before { visit guests_path }
 
-    it "loads the add guest page" do
-      expect(page).to have_css("h1", text: "Add Guest")
-    end
+    it "opens the Add Guest sheet and creates a guest" do
+      click_button "Add Guest"
+      expect(page).to have_css("h3", text: "Add Guest")
 
-    it "has First Name and Last Name fields" do
-      expect(page).to have_field("guest_first_name")
-      expect(page).to have_field("guest_last_name")
-    end
+      fill_in "guest_first_name", with: "Bob"
+      fill_in "guest_last_name", with: "Jones"
+      click_button "Add Guest"
 
-    it "has an Add Guest button" do
-      expect(page).to have_button("Add Guest")
-    end
-
-    context "with valid data" do
-      it "creates a guest and redirects to guests index" do
-        fill_in "guest_first_name", with: "Bob"
-        fill_in "guest_last_name", with: "Jones"
-        click_button "Add Guest"
-
-        expect(page).to have_current_path(guests_path)
-        expect(page).to have_css("td", text: "Bob")
-        expect(page).to have_css("td", text: "Jones")
-      end
+      expect(page).to have_css("td", text: "Bob")
+      expect(page).to have_css("td", text: "Jones")
     end
   end
 end

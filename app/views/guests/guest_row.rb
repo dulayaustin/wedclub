@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Guests::GuestRow < Views::Base
-  def initialize(guest:, categories:)
+  def initialize(guest:)
     @guest = guest
-    @categories = categories
   end
 
   def view_template
@@ -30,7 +29,7 @@ class Views::Guests::GuestRow < Views::Base
               SheetMiddle do
                 render Views::Guests::Form.new(
                   guest: @guest,
-                  categories: @categories,
+                  categories: @guest.event.guest_categories,
                   sheet_mode: true,
                   form_id: "guest-edit-form-#{@guest.id}"
                 )

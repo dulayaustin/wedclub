@@ -20,7 +20,7 @@ Rails.application.routes.draw do
   resource :account_session, only: [ :create, :destroy ]
   resources :accounts
   resources :events, only: [ :index, :show, :edit, :update ]
-  resources :guests
+  resources :guests, except: [ :edit, :new ]
   resources :guest_categories
   resources :venues
   resources :event_venues

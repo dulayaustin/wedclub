@@ -45,7 +45,7 @@ class Views::Guests::Index < Views::Base
         TableBody(id: "guests-table-body") do
           if @guests.any?
             @guests.each do |guest|
-              render Views::Guests::GuestRow.new(guest: guest, categories: @categories)
+              render Views::Guests::GuestRow.new(guest: guest)
             end
           else
             render Views::Guests::EmptyRow.new

@@ -27,7 +27,7 @@ class Views::Guests::Form < Views::Base
             placeholder: "Enter first name",
             required: true
           )
-          FormFieldError { @guest.errors[:first_name].first } if @guest.errors[:first_name].any?
+          FormFieldError { @guest.errors[:first_name].first }
         end
 
         FormField do
@@ -40,7 +40,7 @@ class Views::Guests::Form < Views::Base
             placeholder: "Enter last name",
             required: true
           )
-          FormFieldError { @guest.errors[:last_name].first } if @guest.errors[:last_name].any?
+          FormFieldError { @guest.errors[:last_name].first }
         end
       end
 
@@ -60,7 +60,7 @@ class Views::Guests::Form < Views::Base
               end
             end
           end
-          FormFieldError { @guest.errors[:age_group].first } if @guest.errors[:age_group].any?
+          FormFieldError { @guest.errors[:age_group].first }
         end
 
         FormField do
@@ -78,7 +78,7 @@ class Views::Guests::Form < Views::Base
               end
             end
           end
-          FormFieldError { @guest.errors[:guest_of].first } if @guest.errors[:guest_of].any?
+          FormFieldError { @guest.errors[:guest_of].first }
         end
       end
 
@@ -97,7 +97,7 @@ class Views::Guests::Form < Views::Base
             end
           end
         end
-        FormFieldError { @guest.errors[:guest_category].first } if @guest.errors[:guest_category].any?
+        FormFieldError { @guest.errors[:guest_category].first }
       end
 
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
