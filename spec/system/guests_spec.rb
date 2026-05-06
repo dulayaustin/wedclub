@@ -48,7 +48,7 @@ RSpec.describe "Guests", type: :system do
 
       fill_in "guest_first_name", with: "Bob"
       fill_in "guest_last_name", with: "Jones"
-      click_button "Add Guest"
+      within("form#guest-add-form") { click_button "Add Guest" }
 
       expect(page).to have_css("td", text: "Bob")
       expect(page).to have_css("td", text: "Jones")

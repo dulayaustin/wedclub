@@ -64,8 +64,8 @@ group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
   gem "capybara"
+  gem "cuprite"
   gem "shoulda-matchers"
-  gem "webdrivers", "=5.3.1", require: false
 
   gem "ruby_ui", "~> 1.2", require: false
 end
