@@ -24,6 +24,7 @@ export default class extends Controller {
 
     // Hide new venue creation panel if it was open
     this.newVenuePanelTarget.classList.add("hidden")
+    this._setNewVenueMode(false)
 
     this._populate(input.dataset)
   }
@@ -40,6 +41,7 @@ export default class extends Controller {
 
     if (!name) {
       this.newVenuePanelTarget.classList.add("hidden")
+      this._setNewVenueMode(false)
       return
     }
 
@@ -58,6 +60,7 @@ export default class extends Controller {
     // Pre-fill the venue name in the creation panel and show it
     this.newVenueNameTarget.value = name
     this.newVenuePanelTarget.classList.remove("hidden")
+    this._setNewVenueMode(true)
   }
 
   handleSearchInput(event) {
@@ -67,6 +70,7 @@ export default class extends Controller {
 
     this.panelTarget.classList.add('hidden')
     this.newVenuePanelTarget.classList.add('hidden')
+    this._setNewVenueMode(false)
 
     this.element
       .querySelectorAll("input[type='radio'][name='event_venue[venue_id]']")
@@ -77,6 +81,11 @@ export default class extends Controller {
     if (trigger && triggerContent) {
       triggerContent.innerText = trigger.dataset.placeholder
     }
+  }
+
+  _setNewVenueMode(active) {
+    const input = this.element.closest("form")?.querySelector("input[name='new_venue_mode']")
+    if (input) input.value = active ? "1" : "0"
   }
 
   _populate(dataset) {

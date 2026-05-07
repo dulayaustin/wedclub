@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 class Views::EventVenues::Form < Views::Base
-  def initialize(event_venue:, venues:, available_roles:, sheet_mode: false, form_id: nil)
+  def initialize(event_venue:, venues:, available_roles:, venue: nil, sheet_mode: false, form_id: nil)
     @event_venue = event_venue
+    @venue = venue || Venue.new
     @venues = venues
     @available_roles = available_roles
     @sheet_mode = sheet_mode
@@ -18,6 +19,7 @@ class Views::EventVenues::Form < Views::Base
       input(type: :hidden, name: "_method", value: "patch") if @event_venue.persisted?
 
       div(data: { controller: "venue-details", action: "change->venue-details#update keydown.enter->venue-details#handleEnter input->venue-details#handleSearchInput" }) do
+        input(type: :hidden, name: "new_venue_mode", value: @venue.errors.any? ? "1" : "0")
         FormField do
           FormFieldLabel { "Venue" }
           Combobox(term: @event_venue.venue&.name) do
@@ -87,9 +89,10 @@ class Views::EventVenues::Form < Views::Base
         end
 
         # New venue creation panel — shown when no venue is found in the combobox
+        new_venue_panel_class = @venue.errors.any? ? "mt-3 p-4 rounded-lg border space-y-4" : "hidden mt-3 p-4 rounded-lg border space-y-4"
         div(
           data: { venue_details_target: "newVenuePanel" },
-          class: "hidden mt-3 p-4 rounded-lg border space-y-4"
+          class: new_venue_panel_class
         ) do
           p(class: "text-sm font-medium") { "New Venue" }
 
@@ -100,18 +103,19 @@ class Views::EventVenues::Form < Views::Base
                 id: "venue_name",
                 type: :text,
                 name: "venue[name]",
+                value: @venue.name.to_s,
                 placeholder: "Enter venue name",
                 data: { venue_details_target: "newVenueName" }
               )
-              FormFieldError { }
+              FormFieldError { @venue.errors[:name].first }
             end
 
             FormField do
               FormFieldLabel { "Type" }
               Select do
-                SelectInput(name: "venue[venue_type]", value: "", id: "venue_venue_type")
+                SelectInput(name: "venue[venue_type]", value: @venue.venue_type.to_s, id: "venue_venue_type")
                 SelectTrigger do
-                  SelectValue(placeholder: "Select venue type", id: "venue_venue_type")
+                  SelectValue(placeholder: "Select venue type", id: "venue_venue_type") { @venue.venue_type&.humanize }
                 end
                 SelectContent(outlet_id: "venue_venue_type") do
                   SelectGroup do
@@ -121,53 +125,53 @@ class Views::EventVenues::Form < Views::Base
                   end
                 end
               end
-              FormFieldError { }
+              FormFieldError { @venue.errors[:venue_type].first }
             end
           end
 
           FormField do
             FormFieldLabel(for: "venue_address_line1") { "Address Line 1" }
-            Input(id: "venue_address_line1", type: :text, name: "venue[address_line1]", placeholder: "Street address")
-            FormFieldError { }
+            Input(id: "venue_address_line1", type: :text, name: "venue[address_line1]", value: @venue.address_line1.to_s, placeholder: "Street address")
+            FormFieldError { @venue.errors[:address_line1].first }
           end
 
           FormField do
             FormFieldLabel(for: "venue_address_line2") { "Address Line 2" }
-            Input(id: "venue_address_line2", type: :text, name: "venue[address_line2]", placeholder: "Apt, suite, unit, etc.")
-            FormFieldError { }
+            Input(id: "venue_address_line2", type: :text, name: "venue[address_line2]", value: @venue.address_line2.to_s, placeholder: "Apt, suite, unit, etc.")
+            FormFieldError { @venue.errors[:address_line2].first }
           end
 
           div(class: "grid grid-cols-3 gap-4") do
             FormField do
               FormFieldLabel(for: "venue_city") { "City" }
-              Input(id: "venue_city", type: :text, name: "venue[city]", placeholder: "City")
-              FormFieldError { }
+              Input(id: "venue_city", type: :text, name: "venue[city]", value: @venue.city.to_s, placeholder: "City")
+              FormFieldError { @venue.errors[:city].first }
             end
 
             FormField do
               FormFieldLabel(for: "venue_state") { "State / Province" }
-              Input(id: "venue_state", type: :text, name: "venue[state]", placeholder: "State")
-              FormFieldError { }
+              Input(id: "venue_state", type: :text, name: "venue[state]", value: @venue.state.to_s, placeholder: "State")
+              FormFieldError { @venue.errors[:state].first }
             end
 
             FormField do
               FormFieldLabel(for: "venue_country") { "Country" }
-              Input(id: "venue_country", type: :text, name: "venue[country]", placeholder: "Country")
-              FormFieldError { }
+              Input(id: "venue_country", type: :text, name: "venue[country]", value: @venue.country.to_s, placeholder: "Country")
+              FormFieldError { @venue.errors[:country].first }
             end
           end
 
           div(class: "grid grid-cols-2 gap-4") do
             FormField do
               FormFieldLabel(for: "venue_phone_number") { "Phone Number" }
-              Input(id: "venue_phone_number", type: :tel, name: "venue[phone_number]", placeholder: "+1 (555) 000-0000")
-              FormFieldError { }
+              Input(id: "venue_phone_number", type: :tel, name: "venue[phone_number]", value: @venue.phone_number.to_s, placeholder: "+1 (555) 000-0000")
+              FormFieldError { @venue.errors[:phone_number].first }
             end
 
             FormField do
               FormFieldLabel(for: "venue_website") { "Website" }
-              Input(id: "venue_website", type: :url, name: "venue[website]", placeholder: "https://example.com")
-              FormFieldError { }
+              Input(id: "venue_website", type: :url, name: "venue[website]", value: @venue.website.to_s, placeholder: "https://example.com")
+              FormFieldError { @venue.errors[:website].first }
             end
           end
         end

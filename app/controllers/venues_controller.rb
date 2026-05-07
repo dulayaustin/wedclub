@@ -90,7 +90,9 @@ class VenuesController < ApplicationController
   end
 
   def venue_params
-    params.expect(venue: [ :name, :venue_type, :address_line1, :address_line2,
-                           :city, :state, :country, :phone_number, :website, :notes ])
+    permitted = params.expect(venue: [ :name, :venue_type, :address_line1, :address_line2,
+                                       :city, :state, :country, :phone_number, :website, :notes ])
+    permitted.delete(:venue_type) if permitted[:venue_type].blank?
+    permitted
   end
 end

@@ -10,7 +10,7 @@ class EventVenuesController < ApplicationController
   def create
     event_venue = current_event.event_venues.new(event_venue_params)
 
-    if event_venue.venue_id.blank? && params[:venue].present?
+    if event_venue.venue_id.blank? && params[:new_venue_mode] == "1"
       venue = Venue.new(venue_params)
       if venue.save
         event_venue.venue_id = venue.id
@@ -19,6 +19,7 @@ class EventVenuesController < ApplicationController
           format.turbo_stream do
             render turbo_stream: turbo_stream.replace("event-venue-add-form",
               render_to_string(Views::EventVenues::Form.new(event_venue: event_venue,
+                venue: venue,
                 venues: Venue.order(:name),
                 available_roles: available_roles,
                 sheet_mode: true,
@@ -115,11 +116,14 @@ class EventVenuesController < ApplicationController
     permitted = params.expect(event_venue: [ :venue_id, :role, :start_at, :end_at, :notes ])
     venue_id = permitted[:venue_id]
     permitted.delete(:venue_id) if venue_id.present? && !Venue.exists?(venue_id.to_i)
+    permitted.delete(:role) if permitted[:role].blank?
     permitted
   end
 
   def venue_params
-    params.expect(venue: [ :name, :venue_type, :address_line1, :address_line2, :city, :state, :country, :phone_number, :website ])
+    permitted = params.expect(venue: [ :name, :venue_type, :address_line1, :address_line2, :city, :state, :country, :phone_number, :website ])
+    permitted.delete(:venue_type) if permitted[:venue_type].blank?
+    permitted
   end
 
   def available_roles
