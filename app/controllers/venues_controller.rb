@@ -45,8 +45,12 @@ class VenuesController < ApplicationController
     if @venue.update(venue_params)
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("venue-row-#{@venue.id}",
-            render_to_string(Views::Venues::VenueRow.new(venue: @venue), layout: false))
+          render turbo_stream: [
+            turbo_stream.replace("venue-row-#{@venue.id}",
+              render_to_string(Views::Venues::VenueRow.new(venue: @venue), layout: false)),
+            turbo_stream.replace("venue-show-content-#{@venue.id}",
+              render_to_string(Views::Venues::ShowContent.new(venue: @venue), layout: false))
+          ]
         end
         format.html { redirect_to venues_path, notice: "Venue updated." }
       end
