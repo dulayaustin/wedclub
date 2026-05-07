@@ -50,13 +50,13 @@ class Views::Home::Index < Views::Base
           Heading(level: 2) { "Quick Actions" }
           div(class: "flex gap-3") do
             Link(href: events_path, variant: :outline) { "View Events" }
-            Link(href: new_account_path, variant: :outline) { "New Account" }
+            Link(href: accounts_path, variant: :outline) { "New Account" }
           end
         end
       else
         div(class: "space-y-4") do
           Text { "You don't have any accounts yet." }
-          Link(href: new_account_path, variant: :primary) { "Create your first account" }
+          Link(href: accounts_path, variant: :primary) { "Create your first account" }
         end
       end
     end
