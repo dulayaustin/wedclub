@@ -1,40 +1,77 @@
 class GuestCategoriesController < ApplicationController
   before_action :require_account
   before_action :require_event
-  before_action :set_guest_category, only: [ :edit, :update, :destroy ]
+  before_action :set_guest_category, only: [ :update, :destroy ]
 
   def index
     render Views::GuestCategories::Index.new(guest_categories: current_event.guest_categories)
   end
 
-  def new
-    render Views::GuestCategories::New.new(guest_category: GuestCategory.new)
-  end
-
   def create
     guest_category = current_event.guest_categories.new(guest_category_params)
-    if guest_category.save
-      redirect_to guest_categories_path
-    else
-      render Views::GuestCategories::New.new(guest_category: guest_category), status: :unprocessable_entity
-    end
-  end
 
-  def edit
-    render Views::GuestCategories::Edit.new(guest_category: @guest_category)
+    if guest_category.save
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: [
+            turbo_stream.remove("guest-categories-empty-row"),
+            turbo_stream.append("guest-categories-table-body",
+              render_to_string(Views::GuestCategories::CategoryRow.new(guest_category: guest_category), layout: false)),
+            turbo_stream.replace("guest-category-add-form",
+              render_to_string(Views::GuestCategories::Form.new(guest_category: GuestCategory.new,
+                sheet_mode: true, form_id: "guest-category-add-form"), layout: false))
+          ]
+        end
+        format.html { redirect_to guest_categories_path }
+      end
+    else
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.replace("guest-category-add-form",
+            render_to_string(Views::GuestCategories::Form.new(guest_category: guest_category,
+              sheet_mode: true, form_id: "guest-category-add-form"), layout: false)),
+            status: :unprocessable_entity
+        end
+        format.html { redirect_to guest_categories_path, alert: "Could not add category." }
+      end
+    end
   end
 
   def update
     if @guest_category.update(guest_category_params)
-      redirect_to guest_categories_path
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.replace("guest-category-row-#{@guest_category.id}",
+            render_to_string(Views::GuestCategories::CategoryRow.new(guest_category: @guest_category), layout: false))
+        end
+        format.html { redirect_to guest_categories_path }
+      end
     else
-      render Views::GuestCategories::Edit.new(guest_category: @guest_category), status: :unprocessable_entity
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.replace("guest-category-edit-form-#{@guest_category.id}",
+            render_to_string(Views::GuestCategories::Form.new(guest_category: @guest_category,
+              sheet_mode: true, form_id: "guest-category-edit-form-#{@guest_category.id}"), layout: false)),
+            status: :unprocessable_entity
+        end
+        format.html { redirect_to guest_categories_path, alert: "Could not update category." }
+      end
     end
   end
 
   def destroy
     @guest_category.destroy
-    redirect_to guest_categories_path
+    respond_to do |format|
+      format.turbo_stream do
+        streams = [ turbo_stream.remove("guest-category-row-#{@guest_category.id}") ]
+        if current_event.guest_categories.empty?
+          streams << turbo_stream.append("guest-categories-table-body",
+            render_to_string(Views::GuestCategories::EmptyRow.new, layout: false))
+        end
+        render turbo_stream: streams
+      end
+      format.html { redirect_to guest_categories_path }
+    end
   end
 
   private

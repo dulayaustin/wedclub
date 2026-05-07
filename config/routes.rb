@@ -21,7 +21,7 @@ Rails.application.routes.draw do
   resources :accounts
   resources :events, only: [ :index, :show, :edit, :update ]
   resources :guests, except: [ :edit, :new ]
-  resources :guest_categories
+  resources :guest_categories, only: [ :index, :create, :update, :destroy ]
   resources :venues
   resources :event_venues
 end

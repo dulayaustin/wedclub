@@ -9,7 +9,24 @@ class Views::GuestCategories::Index < Views::Base
     render Views::Layouts::Sidebar::Event.new do
       div(class: "flex items-center justify-between mb-6") do
         Heading(level: 1) { "Guest Categories" }
-        Link(href: new_guest_category_path, variant: :primary) { "Add Category" }
+
+        Sheet do
+          SheetTrigger do
+            Button(variant: :primary) { "Add Category" }
+          end
+          SheetContent(side: :right, class: "sm:max-w-lg") do
+            SheetHeader do
+              SheetTitle { "Add Category" }
+            end
+            SheetMiddle do
+              render Views::GuestCategories::Form.new(
+                guest_category: GuestCategory.new,
+                sheet_mode: true,
+                form_id: "guest-category-add-form"
+              )
+            end
+          end
+        end
       end
 
       Table do
@@ -19,46 +36,13 @@ class Views::GuestCategories::Index < Views::Base
             TableHead { "Actions" }
           end
         end
-        TableBody do
+        TableBody(id: "guest-categories-table-body") do
           if @guest_categories.any?
             @guest_categories.each do |category|
-              TableRow do
-                TableCell { category.name }
-                TableCell do
-                  div(class: "flex items-center gap-2") do
-                    Link(href: edit_guest_category_path(category), variant: :ghost, size: :sm) { "Edit" }
-                    Form(action: guest_category_path(category), method: :post,
-                         id: "delete-category-#{category.id}", style: "display:none") do
-                      input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-                      input(type: :hidden, name: "_method", value: "delete")
-                      input(type: :submit, value: "Delete")
-                    end
-                    AlertDialog do
-                      AlertDialogTrigger do
-                        Button(variant: :ghost, size: :sm) { "Delete" }
-                      end
-                      AlertDialogContent do
-                        AlertDialogHeader do
-                          AlertDialogTitle { "Delete category?" }
-                          AlertDialogDescription { "This will permanently delete \"#{category.name}\"." }
-                        end
-                        AlertDialogFooter do
-                          AlertDialogCancel(size: :sm) { "Cancel" }
-                          Button(type: :submit, form: "delete-category-#{category.id}",
-                                 variant: :destructive, size: :sm) { "Delete" }
-                        end
-                      end
-                    end
-                  end
-                end
-              end
+              render Views::GuestCategories::CategoryRow.new(guest_category: category)
             end
           else
-            TableRow do
-              TableCell(class: "text-center text-muted-foreground py-8", colspan: "2") do
-                "No categories yet. Add your first category!"
-              end
-            end
+            render Views::GuestCategories::EmptyRow.new
           end
         end
       end

@@ -19,8 +19,8 @@ RSpec.describe "Guest Categories", type: :system do
       expect(page).to have_css("h1", text: "Guest Categories")
     end
 
-    it "has an Add Category link" do
-      expect(page).to have_link("Add Category", href: new_guest_category_path)
+    it "has an Add Category button" do
+      expect(page).to have_button("Add Category")
     end
 
     it "displays the default category names" do
@@ -29,17 +29,16 @@ RSpec.describe "Guest Categories", type: :system do
     end
 
     it "has Edit and Delete actions" do
-      expect(page).to have_link("Edit")
+      expect(page).to have_button("Edit")
       expect(page).to have_button("Delete")
     end
 
-    context "when deleting a category" do
-      it "removes the category and redirects to categories index" do
-        # AlertDialog requires JS; rack_test submits the hidden form directly
-        find("form[action='#{guest_category_path(category)}']", visible: :all).click_button("Delete", visible: :all)
+    context "when deleting a category", js: true do
+      it "removes the category row" do
+        within("#guest-category-row-#{category.id}") { click_button "Delete" }
+        find("[role='alertdialog'] button", text: "Delete").trigger("click")
 
-        expect(page).to have_current_path(guest_categories_path)
-        expect(page).not_to have_css("td", text: "Family")
+        expect(page).not_to have_css("td", exact_text: "Family")
       end
     end
 
@@ -55,70 +54,42 @@ RSpec.describe "Guest Categories", type: :system do
     end
   end
 
-  describe "GET /guest_categories/new" do
-    before { visit new_guest_category_path }
+  describe "adding a category via the sheet", js: true do
+    before { visit guest_categories_path }
 
-    it "loads the add category page" do
-      expect(page).to have_css("h1", text: "Add Category")
-    end
+    it "opens the Add Category sheet and creates a category" do
+      click_button "Add Category"
+      expect(page).to have_css("h3", text: "Add Category")
 
-    it "has a Name field and Add Category button" do
-      expect(page).to have_field("guest_category_name")
-      expect(page).to have_button("Add Category")
-    end
+      fill_in "guest_category_name", with: "VIP"
+      within("form#guest-category-add-form") { click_button "Add Category" }
 
-    context "with valid data" do
-      it "creates a category and redirects to categories index" do
-        fill_in "guest_category_name", with: "VIP"
-        click_button "Add Category"
-
-        expect(page).to have_current_path(guest_categories_path)
-        expect(page).to have_css("td", text: "VIP")
-      end
+      expect(page).to have_css("td", text: "VIP")
     end
 
     context "with blank name" do
-      it "re-renders with an error" do
-        fill_in "guest_category_name", with: ""
+      it "keeps the sheet open with an error" do
         click_button "Add Category"
+        fill_in "guest_category_name", with: ""
+        within("form#guest-category-add-form") { find("input[type=submit], button[type=submit]").click }
 
-        expect(page).to have_css("h1", text: "Add Category")
+        expect(page).to have_css("h3", text: "Add Category")
       end
     end
   end
 
-  describe "GET /guest_categories/:id/edit" do
-    before { visit edit_guest_category_path(category) }
+  describe "editing a category via the sheet", js: true do
+    before { visit guest_categories_path }
 
-    it "loads the edit category page" do
-      expect(page).to have_css("h1", text: "Edit Category")
-    end
+    it "opens the Edit Category sheet and updates the category" do
+      within("#guest-category-row-#{category.id}") { click_button "Edit" }
+      expect(page).to have_css("h3", text: "Edit Category")
 
-    it "pre-fills the Name field" do
-      expect(page).to have_field("guest_category_name", with: "Family")
-    end
+      fill_in "guest_category_name", with: "Close Family"
+      within("form#guest-category-edit-form-#{category.id}") { click_button "Update Category" }
 
-    it "has an Update Category button" do
-      expect(page).to have_button("Update Category")
-    end
-
-    context "with valid data" do
-      it "updates the category and redirects to categories index" do
-        fill_in "guest_category_name", with: "Close Family"
-        click_button "Update Category"
-
-        expect(page).to have_current_path(guest_categories_path)
-        expect(page).to have_css("td", text: "Close Family")
-      end
-    end
-
-    context "with blank name" do
-      it "re-renders with an error" do
-        fill_in "guest_category_name", with: ""
-        click_button "Update Category"
-
-        expect(page).to have_css("h1", text: "Edit Category")
-      end
+      expect(page).to have_css("td", text: "Close Family")
+      expect(page).not_to have_css("td", exact_text: "Family")
     end
   end
 end
