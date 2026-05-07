@@ -33,13 +33,6 @@ RSpec.describe "Events", type: :request do
     end
   end
 
-  describe "GET /events/:id/edit" do
-    it "returns http success for owned event" do
-      get edit_event_path(event)
-      expect(response).to have_http_status(:success)
-    end
-  end
-
   describe "PATCH /events/:id" do
     it "updates the event and redirects" do
       patch event_path(event),

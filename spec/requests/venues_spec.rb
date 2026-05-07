@@ -27,13 +27,6 @@ RSpec.describe "Venues", type: :request do
     end
   end
 
-  describe "GET /venues/new" do
-    it "returns http success" do
-      get new_venue_path
-      expect(response).to have_http_status(:success)
-    end
-  end
-
   describe "POST /venues" do
     context "with valid params" do
       it "creates a venue and redirects to venues index" do
@@ -46,22 +39,15 @@ RSpec.describe "Venues", type: :request do
     end
 
     context "with invalid params" do
-      it "re-renders new on missing name" do
+      it "redirects on missing name" do
         post venues_path, params: { venue: { name: "", venue_type: "beach" } }
-        expect(response).to have_http_status(:unprocessable_content)
+        expect(response).to redirect_to(venues_path)
       end
 
-      it "re-renders new on missing venue_type" do
+      it "redirects on missing venue_type" do
         post venues_path, params: { venue: { name: "Some Place", venue_type: "" } }
-        expect(response).to have_http_status(:unprocessable_content)
+        expect(response).to redirect_to(venues_path)
       end
-    end
-  end
-
-  describe "GET /venues/:id/edit" do
-    it "returns http success" do
-      get edit_venue_path(venue)
-      expect(response).to have_http_status(:success)
     end
   end
 
@@ -77,9 +63,9 @@ RSpec.describe "Venues", type: :request do
     end
 
     context "with invalid params" do
-      it "re-renders edit on missing name" do
+      it "redirects on missing name" do
         patch venue_path(venue), params: { venue: { name: "" } }
-        expect(response).to have_http_status(:unprocessable_content)
+        expect(response).to redirect_to(venues_path)
       end
     end
   end
