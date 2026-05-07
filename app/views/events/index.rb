@@ -19,23 +19,13 @@ class Views::Events::Index < Views::Base
             TableHead { "Actions" }
           end
         end
-        TableBody do
+        TableBody(id: "events-table-body") do
           if @events.any?
             @events.each do |event|
-              TableRow do
-                TableCell { event.title }
-                TableCell { event.event_date&.strftime("%b %-d, %Y") || "—" }
-                TableCell do
-                  Link(href: event_path(event), variant: :outline, size: :sm) { "Select" }
-                end
-              end
+              render Views::Events::EventRow.new(event: event)
             end
           else
-            TableRow do
-              TableCell(class: "text-center text-muted-foreground py-8", colspan: "3") do
-                "No events yet."
-              end
-            end
+            render Views::Events::EmptyRow.new
           end
         end
       end

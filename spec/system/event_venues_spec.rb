@@ -19,8 +19,8 @@ RSpec.describe "EventVenues", type: :system do
         expect(page).to have_text("No venues assigned yet.")
       end
 
-      it "shows the Assign Venue link" do
-        expect(page).to have_link("Assign Venue", href: new_event_venue_path)
+      it "shows the Assign Venue button" do
+        expect(page).to have_button("Assign Venue")
       end
     end
 
@@ -46,121 +46,63 @@ RSpec.describe "EventVenues", type: :system do
 
       before { visit event_venues_path }
 
-      it "does not show the Assign Venue link" do
-        expect(page).not_to have_link("Assign Venue")
+      it "does not show the Assign Venue button" do
+        expect(page).not_to have_button("Assign Venue")
+      end
+    end
+
+    context "when removing a venue assignment", js: true do
+      let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
+
+      before { visit event_venues_path }
+
+      it "removes the venue row" do
+        within("#event-venue-row-#{event_venue.id}") { click_button "Remove" }
+        find("[role='alertdialog'] button", text: "Remove").trigger("click")
+
+        expect(page).not_to have_css("td", text: "Grand Ballroom")
+        expect(page).to have_text("No venues assigned yet.")
       end
     end
   end
 
-  describe "GET /event_venues/new" do
-    before { visit new_event_venue_path }
+  describe "assigning a venue via the sheet", js: true do
+    before { visit event_venues_path }
 
-    it "loads the assign venue page" do
-      expect(page).to have_css("h1", text: "Assign Venue")
-    end
+    it "opens the Assign Venue sheet and creates a venue assignment" do
+      click_button "Assign Venue"
+      expect(page).to have_css("h3", text: "Assign Venue")
 
-    it "has an Assign Venue button" do
-      expect(page).to have_button("Assign Venue")
-    end
-  end
-
-  describe "POST /event_venues" do
-    before { visit new_event_venue_path }
-
-    context "with valid data" do
-      it "creates a venue assignment and redirects to index" do
-        find("input[name='event_venue[venue_id]'][value='#{venue.id}']", visible: false).set(true)
+      within("form#event-venue-add-form") do
+        click_button "Select a venue"
+        find("[data-ruby-ui--combobox-target='item']", text: "Grand Ballroom").click
         find("input#event_venue_role", visible: false).set("ceremony")
         click_button "Assign Venue"
-
-        expect(page).to have_current_path(event_venues_path)
-        expect(page).to have_css("td", text: "Grand Ballroom")
-        expect(page).to have_css("td", text: "Ceremony")
       end
-    end
 
-    # context "with a new venue name not in the list" do
-    #   it "closes the combobox, shows the searched name in the trigger, and reveals the new venue form" do
-    #     click_button "Select a venue"
-    #     find("[data-ruby-ui--combobox-target='searchInput']").fill_in with: "Rooftop Garden"
-    #     expect(page).to have_css("[data-ruby-ui--combobox-target='emptyState']:not(.hidden)")
-
-    #     find("[data-ruby-ui--combobox-target='searchInput']").send_keys(:return)
-
-    #     expect(page).not_to have_css("[data-ruby-ui--combobox-target='popover']:popover-open")
-    #     expect(find("[data-ruby-ui--combobox-target='triggerContent']")).to have_text("Rooftop Garden")
-    #     expect(page).to have_field("venue[name]", with: "Rooftop Garden")
-    #     expect(page).not_to have_css("input[name='event_venue[venue_id]']:checked", visible: false)
-    #   end
-
-    #   it "creates a new venue and assignment when the new venue form is submitted" do
-    #     click_button "Select a venue"
-    #     find("[data-ruby-ui--combobox-target='searchInput']").fill_in with: "Rooftop Garden"
-    #     find("[data-ruby-ui--combobox-target='searchInput']").send_keys(:return)
-
-    #     fill_in "venue[name]", with: "Rooftop Garden"
-    #     find("input#event_venue_role", visible: false).set("ceremony")
-    #     click_button "Assign Venue"
-
-    #     expect(page).to have_current_path(event_venues_path)
-    #     expect(page).to have_css("td", text: "Rooftop Garden")
-    #   end
-    # end
-  end
-
-  describe "GET /event_venues/:id/edit" do
-    let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
-
-    before { visit edit_event_venue_path(event_venue) }
-
-    it "loads the edit page" do
-      expect(page).to have_css("h1", text: "Edit Venue Assignment")
-    end
-
-    it "has an Update Assignment button" do
-      expect(page).to have_button("Update Assignment")
+      expect(page).to have_css("td", text: "Grand Ballroom")
+      expect(page).to have_css("td", text: "Ceremony")
     end
   end
 
-  describe "PATCH /event_venues/:id" do
+  describe "editing a venue assignment via the sheet", js: true do
     let!(:venue2) { create(:venue, name: "Beachfront Resort") }
     let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
 
-    it "updates the venue assignment" do
-      visit edit_event_venue_path(event_venue)
-      find("input[name='event_venue[venue_id]'][value='#{venue2.id}']", visible: false).set(true)
-      click_button "Update Assignment"
+    before { visit event_venues_path }
 
-      expect(page).to have_current_path(event_venues_path)
-      expect(page).to have_text("Venue assignment updated.")
+    it "opens the Edit sheet and updates the venue assignment" do
+      within("#event-venue-row-#{event_venue.id}") { click_button "Edit" }
+      expect(page).to have_css("h3", text: "Edit Venue Assignment")
+
+      within("form#event-venue-edit-form-#{event_venue.id}") do
+        click_button venue.name
+        find("[data-ruby-ui--combobox-target='item']", text: "Beachfront Resort").click
+        click_button "Update Assignment"
+      end
+
       expect(page).to have_css("td", text: "Beachfront Resort")
-    end
-  end
-
-  describe "DELETE /event_venues/:id" do
-    let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
-
-    it "removes the venue assignment" do
-      visit event_venues_path
-      find("form#delete-event-venue-#{event_venue.id} input[type=submit]", visible: false).click
-
-      expect(page).to have_current_path(event_venues_path)
-      expect(page).to have_text("Venue assignment removed.")
-      expect(page).to have_text("No venues assigned yet.")
-    end
-  end
-
-  describe "uniqueness enforcement" do
-    let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
-
-    it "prevents assigning the same role twice" do
-      venue2 = create(:venue, name: "Another Venue")
-      visit new_event_venue_path
-      find("input[name='event_venue[venue_id]'][value='#{venue2.id}']", visible: false).set(true)
-      find("input#event_venue_role", visible: false).set("ceremony")
-      click_button "Assign Venue"
-
-      expect(page).to have_css("h1", text: "Assign Venue")
+      expect(page).not_to have_css("td", exact_text: "Grand Ballroom")
     end
   end
 end

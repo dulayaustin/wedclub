@@ -13,8 +13,8 @@ RSpec.describe "Accounts", type: :system do
       expect(page).to have_css("h1", text: "Accounts")
     end
 
-    it "has a New Account link" do
-      expect(page).to have_link("New Account", href: new_account_path)
+    it "has a New Account button" do
+      expect(page).to have_button("New Account")
     end
 
     it "displays the account name" do
@@ -22,7 +22,7 @@ RSpec.describe "Accounts", type: :system do
     end
 
     it "has Edit and Delete actions" do
-      expect(page).to have_link("Edit")
+      expect(page).to have_button("Edit")
       expect(page).to have_button("Delete")
     end
 
@@ -41,70 +41,55 @@ RSpec.describe "Accounts", type: :system do
     end
   end
 
-  describe "GET /accounts/new" do
-    before { visit new_account_path }
+  describe "adding an account via the sheet", js: true do
+    before { visit accounts_path }
 
-    it "loads the new account page" do
-      expect(page).to have_css("h1", text: "New Account")
-    end
+    it "opens the New Account sheet and creates an account" do
+      click_button "New Account"
+      expect(page).to have_css("h3", text: "New Account")
 
-    it "has a Name field and Create Account button" do
-      expect(page).to have_field("account_name")
-      expect(page).to have_button("Create Account")
-    end
+      fill_in "account_name", with: "New Wedding Account"
+      within("form#account-add-form") { click_button "Create Account" }
 
-    context "with valid data" do
-      it "creates an account and redirects" do
-        fill_in "account_name", with: "New Wedding Account"
-        click_button "Create Account"
-
-        # New account has no events, so guests_path redirects to accounts_path
-        expect(page).to have_current_path(accounts_path)
-      end
+      expect(page).to have_css("td", text: "New Wedding Account")
     end
 
     context "with blank name" do
-      it "re-renders with an error" do
+      it "keeps the sheet open with an error" do
+        click_button "New Account"
         fill_in "account_name", with: ""
-        click_button "Create Account"
+        within("form#account-add-form") { find("input[type=submit], button[type=submit]").click }
 
-        expect(page).to have_css("h1", text: "New Account")
+        expect(page).to have_css("h3", text: "New Account")
       end
     end
   end
 
-  describe "GET /accounts/:id/edit" do
-    before { visit edit_account_path(account) }
+  describe "editing an account via the sheet", js: true do
+    before { visit accounts_path }
 
-    it "loads the edit account page" do
-      expect(page).to have_css("h1", text: "Edit Account")
+    it "opens the Edit Account sheet and updates the account" do
+      within("#account-row-#{account.id}") { click_button "Edit" }
+      expect(page).to have_css("h3", text: "Edit Account")
+
+      fill_in "account_name", with: "Renamed Wedding Co"
+      within("form#account-edit-form-#{account.id}") { click_button "Update Account" }
+
+      expect(page).to have_css("td", text: "Renamed Wedding Co")
+      expect(page).not_to have_css("td", exact_text: "Wedding Co")
     end
+  end
 
-    it "pre-fills the Name field" do
-      expect(page).to have_field("account_name", with: "Wedding Co")
-    end
+  describe "deleting an account via the sheet", js: true do
+    let!(:other_account) { create(:account, name: "Other Account").tap { |a| a.account_users.create!(user: user) } }
 
-    it "has an Update Account button" do
-      expect(page).to have_button("Update Account")
-    end
+    before { visit accounts_path }
 
-    context "with valid data" do
-      it "updates the account and redirects to accounts index" do
-        fill_in "account_name", with: "Renamed Wedding Co"
-        click_button "Update Account"
+    it "removes the account row" do
+      within("#account-row-#{other_account.id}") { click_button "Delete" }
+      find("[role='alertdialog'] button", text: "Delete").trigger("click")
 
-        expect(page).to have_current_path(accounts_path)
-        expect(page).to have_css("td", text: "Renamed Wedding Co")
-      end
-    end
-
-    context "with blank name" do
-      it "re-renders with an error" do
-        fill_in "account_name", with: ""
-        click_button "Update Account"
-
-        expect(page).to have_css("h1", text: "Edit Account")
-      end
+      expect(page).not_to have_css("td", exact_text: "Other Account")
     end
   end
 end

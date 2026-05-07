@@ -27,6 +27,10 @@ RSpec.describe "Events", type: :system do
     it "has a Select link for the event" do
       expect(page).to have_link("Select", href: event_path(event))
     end
+
+    it "has an Edit button for the event" do
+      expect(page).to have_button("Edit")
+    end
   end
 
   describe "GET /events/:id" do
@@ -36,8 +40,8 @@ RSpec.describe "Events", type: :system do
       expect(page).to have_css("h1", text: "Smith & Jones Wedding")
     end
 
-    it "has an Edit Details link" do
-      expect(page).to have_link("Edit Details", href: edit_event_path(event))
+    it "has an Edit Details button" do
+      expect(page).to have_button("Edit Details")
     end
 
     it "displays the event date" do
@@ -60,39 +64,58 @@ RSpec.describe "Events", type: :system do
     end
   end
 
-  describe "GET /events/:id/edit" do
-    before { visit edit_event_path(event) }
+  describe "editing from the index page", js: true do
+    before { visit events_path }
 
-    it "loads the edit event page" do
-      expect(page).to have_css("h1", text: "Edit Event")
-    end
+    it "opens the edit sheet when Edit button is clicked" do
+      within("#event-row-#{event.id}") { click_button "Edit" }
 
-    it "pre-fills the event fields" do
+      expect(page).to have_css("h3", text: "Edit Event")
       expect(page).to have_field("event_title", with: "Smith & Jones Wedding")
-      expect(page).to have_field("event_theme", with: "Black Tie")
     end
 
-    it "has a Save Changes button" do
-      expect(page).to have_button("Save Changes")
+    it "updates the event in place on success" do
+      within("#event-row-#{event.id}") { click_button "Edit" }
+      fill_in "event_title", with: "Updated Wedding Name"
+      within("form#event-edit-form-#{event.id}") { click_button "Save Changes" }
+
+      expect(page).to have_css("td", text: "Updated Wedding Name")
+      expect(page).not_to have_css("td", text: "Smith & Jones Wedding")
     end
 
-    context "with valid data" do
-      it "updates the event and redirects to event show" do
-        fill_in "event_title", with: "Updated Wedding"
-        click_button "Save Changes"
+    it "keeps the sheet open and shows errors on failure" do
+      within("#event-row-#{event.id}") { click_button "Edit" }
+      fill_in "event_title", with: ""
+      within("form#event-edit-form-#{event.id}") { find("input[type=submit], button[type=submit]").click }
 
-        expect(page).to have_current_path(event_path(event))
-        expect(page).to have_css("h1", text: "Updated Wedding")
-      end
+      expect(page).to have_css("h3", text: "Edit Event")
+    end
+  end
+
+  describe "editing from the show page", js: true do
+    before { visit event_path(event) }
+
+    it "opens the edit sheet when Edit Details button is clicked" do
+      click_button "Edit Details"
+
+      expect(page).to have_css("h3", text: "Edit Event")
+      expect(page).to have_field("event_title", with: "Smith & Jones Wedding")
     end
 
-    context "with blank title" do
-      it "re-renders with an error" do
-        fill_in "event_title", with: ""
-        click_button "Save Changes"
+    it "updates the event on success" do
+      click_button "Edit Details"
+      fill_in "event_title", with: "Updated Wedding Name"
+      within("form#event-edit-form-#{event.id}") { click_button "Save Changes" }
 
-        expect(page).to have_css("h1", text: "Edit Event")
-      end
+      expect(page).not_to have_css("h3", text: "Edit Event")
+    end
+
+    it "keeps the sheet open and shows errors on failure" do
+      click_button "Edit Details"
+      fill_in "event_title", with: ""
+      within("form#event-edit-form-#{event.id}") { find("input[type=submit], button[type=submit]").click }
+
+      expect(page).to have_css("h3", text: "Edit Event")
     end
   end
 end

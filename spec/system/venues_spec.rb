@@ -13,8 +13,8 @@ RSpec.describe "Venues", type: :system do
         expect(page).to have_css("h1", text: "Venues")
       end
 
-      it "has an Add Venue link" do
-        expect(page).to have_link("Add Venue", href: new_venue_path)
+      it "has an Add Venue button" do
+        expect(page).to have_button("Add Venue")
       end
 
       it "shows the empty state message" do
@@ -41,59 +41,8 @@ RSpec.describe "Venues", type: :system do
       end
 
       it "has Edit and Delete actions" do
-        expect(page).to have_link("Edit")
+        expect(page).to have_button("Edit")
         expect(page).to have_button("Delete")
-      end
-    end
-  end
-
-  describe "GET /venues/new" do
-    before { visit new_venue_path }
-
-    it "loads the add venue page" do
-      expect(page).to have_css("h1", text: "Add Venue")
-    end
-
-    it "has a Name field" do
-      expect(page).to have_field("venue_name")
-    end
-
-    it "has address fields" do
-      expect(page).to have_field("venue_address_line1")
-      expect(page).to have_field("venue_city")
-      expect(page).to have_field("venue_state")
-      expect(page).to have_field("venue_country")
-    end
-
-    it "has phone and website fields" do
-      expect(page).to have_field("venue_phone_number")
-      expect(page).to have_field("venue_website")
-    end
-
-    it "has an Add Venue button" do
-      expect(page).to have_button("Add Venue")
-    end
-
-    context "with valid data" do
-      it "creates a venue and redirects to venues index" do
-        fill_in "venue_name", with: "The Rosewood Estate"
-        # RubyUI SelectInput renders as a CSS-hidden input (class: "hidden"), not type="hidden"
-        find('input[name="venue[venue_type]"]', visible: :all).set("hotel")
-        fill_in "venue_city", with: "Beverly Hills"
-        fill_in "venue_country", with: "USA"
-        click_button "Add Venue"
-
-        expect(page).to have_current_path(venues_path)
-        expect(page).to have_css("td", text: "The Rosewood Estate")
-      end
-    end
-
-    context "with missing name" do
-      it "re-renders the form with an error" do
-        find('input[name="venue[venue_type]"]', visible: :all).set("beach")
-        click_button "Add Venue"
-
-        expect(page).to have_css("h1", text: "Add Venue")
       end
     end
   end
@@ -124,60 +73,74 @@ RSpec.describe "Venues", type: :system do
       expect(page).to have_text("Parking available")
     end
 
-    it "has Edit and Back links" do
-      expect(page).to have_link("Edit")
+    it "has Back link" do
       expect(page).to have_link("Back")
     end
   end
 
-  describe "GET /venues/:id/edit" do
-    let!(:venue) { create(:venue, name: "Old Barn", venue_type: :garden) }
+  describe "adding a venue via the sheet", js: true do
+    before { visit venues_path }
 
-    before { visit edit_venue_path(venue) }
+    it "opens the Add Venue sheet and creates a venue" do
+      click_button "Add Venue"
+      expect(page).to have_css("h3", text: "Add Venue")
 
-    it "loads the edit venue page" do
-      expect(page).to have_css("h1", text: "Edit Venue")
+      fill_in "venue_name", with: "The Rosewood Estate"
+      find('input[name="venue[venue_type]"]', visible: :all).set("hotel")
+      fill_in "venue_city", with: "Beverly Hills"
+      fill_in "venue_country", with: "USA"
+      within("form#venue-add-form") { click_button "Add Venue" }
+
+      expect(page).to have_css("td", text: "The Rosewood Estate")
     end
 
-    it "pre-fills the name field" do
-      expect(page).to have_field("venue_name", with: "Old Barn")
-    end
+    context "with missing name" do
+      it "keeps the sheet open with an error" do
+        click_button "Add Venue"
+        find('input[name="venue[venue_type]"]', visible: :all).set("beach")
+        within("form#venue-add-form") { find("input[type=submit], button[type=submit]").click }
 
-    it "has an Update Venue button" do
-      expect(page).to have_button("Update Venue")
-    end
-
-    context "with valid data" do
-      it "updates the venue and redirects to venues index" do
-        fill_in "venue_name", with: "New Barn"
-        fill_in "venue_city", with: "Nashville"
-        click_button "Update Venue"
-
-        expect(page).to have_current_path(venues_path)
-        expect(page).to have_css("td", text: "New Barn")
-      end
-    end
-
-    context "with blank name" do
-      it "re-renders the form with an error" do
-        fill_in "venue_name", with: ""
-        click_button "Update Venue"
-
-        expect(page).to have_css("h1", text: "Edit Venue")
+        expect(page).to have_css("h3", text: "Add Venue")
       end
     end
   end
 
-  describe "DELETE /venues/:id" do
+  describe "editing a venue via the sheet", js: true do
+    let!(:venue) { create(:venue, name: "Old Barn", venue_type: :garden) }
+
+    before { visit venues_path }
+
+    it "opens the Edit Venue sheet and updates the venue" do
+      within("#venue-row-#{venue.id}") { click_button "Edit" }
+      expect(page).to have_css("h3", text: "Edit Venue")
+
+      fill_in "venue_name", with: "New Barn"
+      within("form#venue-edit-form-#{venue.id}") { click_button "Update Venue" }
+
+      expect(page).to have_css("td", text: "New Barn")
+      expect(page).not_to have_css("td", exact_text: "Old Barn")
+    end
+
+    context "with blank name" do
+      it "keeps the sheet open with an error" do
+        within("#venue-row-#{venue.id}") { click_button "Edit" }
+        fill_in "venue_name", with: ""
+        within("form#venue-edit-form-#{venue.id}") { find("input[type=submit], button[type=submit]").click }
+
+        expect(page).to have_css("h3", text: "Edit Venue")
+      end
+    end
+  end
+
+  describe "deleting a venue", js: true do
     let!(:venue) { create(:venue, name: "The Teardown Terrace", venue_type: :beach) }
 
-    it "deletes the venue and returns to venues index" do
+    it "deletes the venue row" do
       visit venues_path
       expect(page).to have_css("td", text: "The Teardown Terrace")
 
-      # Submit the hidden delete form directly (AlertDialog confirmation requires JS)
-      page.driver.delete(venue_path(venue))
-      visit venues_path
+      within("#venue-row-#{venue.id}") { click_button "Delete" }
+      find("[role='alertdialog'] button", text: "Delete").trigger("click")
 
       expect(page).not_to have_css("td", text: "The Teardown Terrace")
     end

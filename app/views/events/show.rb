@@ -9,7 +9,23 @@ class Views::Events::Show < Views::Base
     render Views::Layouts::Sidebar::Event.new do
       div(class: "mb-6 flex items-center justify-between") do
         Heading(level: 1) { @event.title }
-        Link(href: edit_event_path(@event), variant: :outline, size: :sm) { "Edit Details" }
+        Sheet do
+          SheetTrigger do
+            Button(variant: :outline, size: :sm) { "Edit Details" }
+          end
+          SheetContent(side: :right, class: "sm:max-w-lg") do
+            SheetHeader do
+              SheetTitle { "Edit Event" }
+            end
+            SheetMiddle do
+              render Views::Events::Form.new(
+                event: @event,
+                sheet_mode: true,
+                form_id: "event-edit-form-#{@event.id}"
+              )
+            end
+          end
+        end
       end
 
       div(class: "grid grid-cols-2 gap-4 mb-8") do
@@ -43,8 +59,7 @@ class Views::Events::Show < Views::Base
             end
           end
         else
-          Text(class: "text-sm text-muted-foreground") { "No details set yet. " }
-          Link(href: edit_event_path(@event), variant: :ghost, size: :sm, class: "px-0") { "Add details →" }
+          Text(class: "text-sm text-muted-foreground") { "No details set yet. Use the Edit Details button above to add details." }
         end
       end
     end

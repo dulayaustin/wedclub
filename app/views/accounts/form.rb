@@ -1,12 +1,17 @@
 # frozen_string_literal: true
 
 class Views::Accounts::Form < Views::Base
-  def initialize(account:)
+  def initialize(account:, sheet_mode: false, form_id: nil)
     @account = account
+    @sheet_mode = sheet_mode
+    @form_id = form_id
   end
 
   def view_template
-    Form(action: form_url, method: :post, class: "space-y-4") do
+    form_attrs = { action: form_url, method: :post, class: "space-y-4" }
+    form_attrs[:id] = @form_id if @form_id
+    form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
+    Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch") if @account.persisted?
 
@@ -20,7 +25,7 @@ class Views::Accounts::Form < Views::Base
           placeholder: "Enter account name",
           required: true
         )
-        FormFieldError { @account.errors[:name].first } if @account.errors[:name].any?
+        FormFieldError { @account.errors[:name].first }
       end
 
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }

@@ -1,14 +1,19 @@
 # frozen_string_literal: true
 
 class Views::EventVenues::Form < Views::Base
-  def initialize(event_venue:, venues:, available_roles:)
+  def initialize(event_venue:, venues:, available_roles:, sheet_mode: false, form_id: nil)
     @event_venue = event_venue
     @venues = venues
     @available_roles = available_roles
+    @sheet_mode = sheet_mode
+    @form_id = form_id
   end
 
   def view_template
-    Form(action: form_url, method: :post, class: "space-y-4") do
+    form_attrs = { action: form_url, method: :post, class: "space-y-4" }
+    form_attrs[:id] = @form_id if @form_id
+    form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
+    Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch") if @event_venue.persisted?
 
@@ -47,7 +52,7 @@ class Views::EventVenues::Form < Views::Base
               end
             end
           end
-          FormFieldError { @event_venue.errors[:venue_id].first } if @event_venue.errors[:venue_id].any?
+          FormFieldError { @event_venue.errors[:venue_id].first }
         end
 
         # Read-only details panel — shown when an existing venue is selected
@@ -98,6 +103,7 @@ class Views::EventVenues::Form < Views::Base
                 placeholder: "Enter venue name",
                 data: { venue_details_target: "newVenueName" }
               )
+              FormFieldError { }
             end
 
             FormField do
@@ -115,33 +121,39 @@ class Views::EventVenues::Form < Views::Base
                   end
                 end
               end
+              FormFieldError { }
             end
           end
 
           FormField do
             FormFieldLabel(for: "venue_address_line1") { "Address Line 1" }
             Input(id: "venue_address_line1", type: :text, name: "venue[address_line1]", placeholder: "Street address")
+            FormFieldError { }
           end
 
           FormField do
             FormFieldLabel(for: "venue_address_line2") { "Address Line 2" }
             Input(id: "venue_address_line2", type: :text, name: "venue[address_line2]", placeholder: "Apt, suite, unit, etc.")
+            FormFieldError { }
           end
 
           div(class: "grid grid-cols-3 gap-4") do
             FormField do
               FormFieldLabel(for: "venue_city") { "City" }
               Input(id: "venue_city", type: :text, name: "venue[city]", placeholder: "City")
+              FormFieldError { }
             end
 
             FormField do
               FormFieldLabel(for: "venue_state") { "State / Province" }
               Input(id: "venue_state", type: :text, name: "venue[state]", placeholder: "State")
+              FormFieldError { }
             end
 
             FormField do
               FormFieldLabel(for: "venue_country") { "Country" }
               Input(id: "venue_country", type: :text, name: "venue[country]", placeholder: "Country")
+              FormFieldError { }
             end
           end
 
@@ -149,11 +161,13 @@ class Views::EventVenues::Form < Views::Base
             FormField do
               FormFieldLabel(for: "venue_phone_number") { "Phone Number" }
               Input(id: "venue_phone_number", type: :tel, name: "venue[phone_number]", placeholder: "+1 (555) 000-0000")
+              FormFieldError { }
             end
 
             FormField do
               FormFieldLabel(for: "venue_website") { "Website" }
               Input(id: "venue_website", type: :url, name: "venue[website]", placeholder: "https://example.com")
+              FormFieldError { }
             end
           end
         end
@@ -175,7 +189,7 @@ class Views::EventVenues::Form < Views::Base
               end
             end
           end
-          FormFieldError { @event_venue.errors[:role].first } if @event_venue.errors[:role].any?
+          FormFieldError { @event_venue.errors[:role].first }
         end
       end
 
@@ -188,7 +202,7 @@ class Views::EventVenues::Form < Views::Base
             name: "event_venue[start_at]",
             value: @event_venue.start_at&.strftime("%Y-%m-%dT%H:%M").to_s
           )
-          FormFieldError { @event_venue.errors[:start_at].first } if @event_venue.errors[:start_at].any?
+          FormFieldError { @event_venue.errors[:start_at].first }
         end
 
         FormField do
@@ -199,14 +213,14 @@ class Views::EventVenues::Form < Views::Base
             name: "event_venue[end_at]",
             value: @event_venue.end_at&.strftime("%Y-%m-%dT%H:%M").to_s
           )
-          FormFieldError { @event_venue.errors[:end_at].first } if @event_venue.errors[:end_at].any?
+          FormFieldError { @event_venue.errors[:end_at].first }
         end
       end
 
       FormField do
         FormFieldLabel(for: "event_venue_notes") { "Notes" }
         Textarea(id: "event_venue_notes", name: "event_venue[notes]", rows: "3") { @event_venue.notes.to_s }
-        FormFieldError { @event_venue.errors[:notes].first } if @event_venue.errors[:notes].any?
+        FormFieldError { @event_venue.errors[:notes].first }
       end
 
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }

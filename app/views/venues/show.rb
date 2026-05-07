@@ -10,7 +10,23 @@ class Views::Venues::Show < Views::Base
       div(class: "flex items-center justify-between mb-6") do
         Heading(level: 1) { @venue.name }
         div(class: "flex items-center gap-2") do
-          Link(href: edit_venue_path(@venue), variant: :outline) { "Edit" }
+          Sheet do
+            SheetTrigger do
+              Button(variant: :outline) { "Edit" }
+            end
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Edit Venue" }
+              end
+              SheetMiddle do
+                render Views::Venues::Form.new(
+                  venue: @venue,
+                  sheet_mode: true,
+                  form_id: "venue-edit-form-#{@venue.id}"
+                )
+              end
+            end
+          end
           Link(href: venues_path, variant: :ghost) { "Back" }
         end
       end

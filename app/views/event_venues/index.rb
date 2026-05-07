@@ -9,7 +9,28 @@ class Views::EventVenues::Index < Views::Base
     render Views::Layouts::Sidebar::Event.new do
       div(class: "flex items-center justify-between mb-6") do
         Heading(level: 1) { "Venues" }
-        Link(href: new_event_venue_path, variant: :primary) { "Assign Venue" } if @event_venues.size < 2
+
+        if @event_venues.size < 2
+          Sheet do
+            SheetTrigger do
+              Button(variant: :primary) { "Assign Venue" }
+            end
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Assign Venue" }
+              end
+              SheetMiddle do
+                render Views::EventVenues::Form.new(
+                  event_venue: EventVenue.new,
+                  venues: Venue.order(:name),
+                  available_roles: available_roles,
+                  sheet_mode: true,
+                  form_id: "event-venue-add-form"
+                )
+              end
+            end
+          end
+        end
       end
 
       Table do
@@ -23,55 +44,23 @@ class Views::EventVenues::Index < Views::Base
             TableHead { "Actions" }
           end
         end
-        TableBody do
+        TableBody(id: "event-venues-table-body") do
           if @event_venues.any?
             @event_venues.each do |ev|
-              TableRow do
-                TableCell do
-                  Badge(variant: :outline) { ev.role.humanize }
-                end
-                TableCell { ev.venue.name }
-                TableCell { ev.start_at&.strftime("%b %-d, %Y %l:%M %p") }
-                TableCell { ev.end_at&.strftime("%b %-d, %Y %l:%M %p") }
-                TableCell { ev.notes&.truncate(50) }
-                TableCell do
-                  div(class: "flex items-center gap-2") do
-                    Link(href: edit_event_venue_path(ev), variant: :ghost, size: :sm) { "Edit" }
-                    Form(action: event_venue_path(ev), method: :post,
-                         id: "delete-event-venue-#{ev.id}", style: "display:none") do
-                      input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-                      input(type: :hidden, name: "_method", value: "delete")
-                      input(type: :submit, value: "Delete")
-                    end
-                    AlertDialog do
-                      AlertDialogTrigger do
-                        Button(variant: :ghost, size: :sm) { "Remove" }
-                      end
-                      AlertDialogContent do
-                        AlertDialogHeader do
-                          AlertDialogTitle { "Remove venue assignment?" }
-                          AlertDialogDescription { "This will remove #{ev.venue.name} as the #{ev.role} venue. This action cannot be undone." }
-                        end
-                        AlertDialogFooter do
-                          AlertDialogCancel(size: :sm) { "Cancel" }
-                          Button(type: :submit, form: "delete-event-venue-#{ev.id}",
-                                 variant: :destructive, size: :sm) { "Remove" }
-                        end
-                      end
-                    end
-                  end
-                end
-              end
+              render Views::EventVenues::EventVenueRow.new(event_venue: ev)
             end
           else
-            TableRow do
-              TableCell(class: "text-center text-muted-foreground py-8", colspan: "6") do
-                "No venues assigned yet."
-              end
-            end
+            render Views::EventVenues::EmptyRow.new
           end
         end
       end
     end
+  end
+
+  private
+
+  def available_roles
+    taken = @event_venues.map(&:role)
+    EventVenue.roles.keys.reject { |r| taken.include?(r) }
   end
 end

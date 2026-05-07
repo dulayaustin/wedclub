@@ -18,10 +18,10 @@ Rails.application.routes.draw do
   root "home#index"
 
   resource :account_session, only: [ :create, :destroy ]
-  resources :accounts
-  resources :events, only: [ :index, :show, :edit, :update ]
+  resources :accounts, only: [ :index, :show, :create, :update, :destroy ]
+  resources :events, only: [ :index, :show, :update ]
   resources :guests, except: [ :edit, :new ]
   resources :guest_categories, only: [ :index, :create, :update, :destroy ]
-  resources :venues
-  resources :event_venues
+  resources :venues, only: [ :index, :show, :create, :update, :destroy ]
+  resources :event_venues, only: [ :index, :create, :update, :destroy ]
 end

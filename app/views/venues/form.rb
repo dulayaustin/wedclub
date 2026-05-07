@@ -1,12 +1,17 @@
 # frozen_string_literal: true
 
 class Views::Venues::Form < Views::Base
-  def initialize(venue:)
+  def initialize(venue:, sheet_mode: false, form_id: nil)
     @venue = venue
+    @sheet_mode = sheet_mode
+    @form_id = form_id
   end
 
   def view_template
-    Form(action: form_url, method: :post, class: "space-y-4") do
+    form_attrs = { action: form_url, method: :post, class: "space-y-4" }
+    form_attrs[:id] = @form_id if @form_id
+    form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
+    Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch") if @venue.persisted?
 
@@ -21,7 +26,7 @@ class Views::Venues::Form < Views::Base
             placeholder: "Enter venue name",
             required: true
           )
-          FormFieldError { @venue.errors[:name].first } if @venue.errors[:name].any?
+          FormFieldError { @venue.errors[:name].first }
         end
 
         FormField do
@@ -39,7 +44,7 @@ class Views::Venues::Form < Views::Base
               end
             end
           end
-          FormFieldError { @venue.errors[:venue_type].first } if @venue.errors[:venue_type].any?
+          FormFieldError { @venue.errors[:venue_type].first }
         end
       end
 
@@ -52,6 +57,7 @@ class Views::Venues::Form < Views::Base
           value: @venue.address_line1.to_s,
           placeholder: "Street address"
         )
+        FormFieldError { @venue.errors[:address_line1].first }
       end
 
       FormField do
@@ -63,6 +69,7 @@ class Views::Venues::Form < Views::Base
           value: @venue.address_line2.to_s,
           placeholder: "Apt, suite, unit, etc."
         )
+        FormFieldError { @venue.errors[:address_line2].first }
       end
 
       div(class: "grid grid-cols-3 gap-4") do
@@ -75,6 +82,7 @@ class Views::Venues::Form < Views::Base
             value: @venue.city.to_s,
             placeholder: "City"
           )
+          FormFieldError { @venue.errors[:city].first }
         end
 
         FormField do
@@ -86,6 +94,7 @@ class Views::Venues::Form < Views::Base
             value: @venue.state.to_s,
             placeholder: "State"
           )
+          FormFieldError { @venue.errors[:state].first }
         end
 
         FormField do
@@ -97,6 +106,7 @@ class Views::Venues::Form < Views::Base
             value: @venue.country.to_s,
             placeholder: "Country"
           )
+          FormFieldError { @venue.errors[:country].first }
         end
       end
 
@@ -110,6 +120,7 @@ class Views::Venues::Form < Views::Base
             value: @venue.phone_number.to_s,
             placeholder: "+1 (555) 000-0000"
           )
+          FormFieldError { @venue.errors[:phone_number].first }
         end
 
         FormField do
@@ -121,6 +132,7 @@ class Views::Venues::Form < Views::Base
             value: @venue.website.to_s,
             placeholder: "https://example.com"
           )
+          FormFieldError { @venue.errors[:website].first }
         end
       end
 
@@ -132,6 +144,7 @@ class Views::Venues::Form < Views::Base
           placeholder: "Any additional notes about the venue",
           rows: "3"
         ) { @venue.notes.to_s }
+        FormFieldError { @venue.errors[:notes].first }
       end
 
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }

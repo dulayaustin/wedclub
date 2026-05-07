@@ -1,18 +1,10 @@
 class EventVenuesController < ApplicationController
   before_action :require_account
   before_action :require_event
-  before_action :set_event_venue, only: [ :edit, :update, :destroy ]
+  before_action :set_event_venue, only: [ :update, :destroy ]
 
   def index
     render Views::EventVenues::Index.new(event_venues: current_event.event_venues.includes(:venue).order(:role))
-  end
-
-  def new
-    render Views::EventVenues::New.new(
-      event_venue: EventVenue.new,
-      venues: Venue.order(:name),
-      available_roles: available_roles
-    )
   end
 
   def create
@@ -23,49 +15,93 @@ class EventVenuesController < ApplicationController
       if venue.save
         event_venue.venue_id = venue.id
       else
-        render Views::EventVenues::New.new(
-          event_venue: event_venue,
-          venues: Venue.order(:name),
-          available_roles: available_roles
-        ), status: :unprocessable_entity
+        respond_to do |format|
+          format.turbo_stream do
+            render turbo_stream: turbo_stream.replace("event-venue-add-form",
+              render_to_string(Views::EventVenues::Form.new(event_venue: event_venue,
+                venues: Venue.order(:name),
+                available_roles: available_roles,
+                sheet_mode: true,
+                form_id: "event-venue-add-form"), layout: false)),
+              status: :unprocessable_entity
+          end
+          format.html { redirect_to event_venues_path, alert: "Could not add venue." }
+        end
         return
       end
     end
 
     if event_venue.save
-      redirect_to event_venues_path
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: [
+            turbo_stream.remove("event-venues-empty-row"),
+            turbo_stream.append("event-venues-table-body",
+              render_to_string(Views::EventVenues::EventVenueRow.new(event_venue: event_venue), layout: false)),
+            turbo_stream.replace("event-venue-add-form",
+              render_to_string(Views::EventVenues::Form.new(event_venue: EventVenue.new,
+                venues: Venue.order(:name),
+                available_roles: available_roles,
+                sheet_mode: true,
+                form_id: "event-venue-add-form"), layout: false))
+          ]
+        end
+        format.html { redirect_to event_venues_path }
+      end
     else
-      render Views::EventVenues::New.new(
-        event_venue: event_venue,
-        venues: Venue.order(:name),
-        available_roles: available_roles
-      ), status: :unprocessable_entity
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.replace("event-venue-add-form",
+            render_to_string(Views::EventVenues::Form.new(event_venue: event_venue,
+              venues: Venue.order(:name),
+              available_roles: available_roles,
+              sheet_mode: true,
+              form_id: "event-venue-add-form"), layout: false)),
+            status: :unprocessable_entity
+        end
+        format.html { redirect_to event_venues_path, alert: "Could not add venue." }
+      end
     end
-  end
-
-  def edit
-    render Views::EventVenues::Edit.new(
-      event_venue: @event_venue,
-      venues: Venue.order(:name),
-      available_roles: available_roles_for_edit
-    )
   end
 
   def update
     if @event_venue.update(event_venue_params)
-      redirect_to event_venues_path, notice: "Venue assignment updated."
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.replace("event-venue-row-#{@event_venue.id}",
+            render_to_string(Views::EventVenues::EventVenueRow.new(event_venue: @event_venue), layout: false))
+        end
+        format.html { redirect_to event_venues_path }
+      end
     else
-      render Views::EventVenues::Edit.new(
-        event_venue: @event_venue,
-        venues: Venue.order(:name),
-        available_roles: available_roles_for_edit
-      ), status: :unprocessable_entity
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.replace("event-venue-edit-form-#{@event_venue.id}",
+            render_to_string(Views::EventVenues::Form.new(event_venue: @event_venue,
+              venues: Venue.order(:name),
+              available_roles: available_roles_for_edit,
+              sheet_mode: true,
+              form_id: "event-venue-edit-form-#{@event_venue.id}"), layout: false)),
+            status: :unprocessable_entity
+        end
+        format.html { redirect_to event_venues_path, alert: "Could not update venue." }
+      end
     end
   end
 
   def destroy
     @event_venue.destroy
-    redirect_to event_venues_path, notice: "Venue assignment removed."
+    respond_to do |format|
+      format.turbo_stream do
+        streams = [ turbo_stream.remove("event-venue-row-#{@event_venue.id}") ]
+        if current_event.event_venues.empty?
+          streams << turbo_stream.append("event-venues-table-body",
+            render_to_string(Views::EventVenues::EmptyRow.new, layout: false))
+        end
+        render turbo_stream: streams
+      end
+      format.html { redirect_to event_venues_path }
+    end
   end
 
   private

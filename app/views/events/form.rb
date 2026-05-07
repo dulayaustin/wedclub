@@ -1,12 +1,17 @@
 # frozen_string_literal: true
 
 class Views::Events::Form < Views::Base
-  def initialize(event:)
+  def initialize(event:, sheet_mode: false, form_id: nil)
     @event = event
+    @sheet_mode = sheet_mode
+    @form_id = form_id
   end
 
   def view_template
-    Form(action: form_url, method: :post, class: "space-y-4") do
+    form_attrs = { action: form_url, method: :post, class: "space-y-4" }
+    form_attrs[:id] = @form_id if @form_id
+    form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
+    Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch") if @event.persisted?
 
@@ -14,7 +19,7 @@ class Views::Events::Form < Views::Base
         FormField do
           FormFieldLabel(for: "event_title") { "Event Name" }
           Input(id: "event_title", type: :text, name: "event[title]", value: @event.title.to_s, required: true)
-          FormFieldError { @event.errors[:title].first } if @event.errors[:title].any?
+          FormFieldError { @event.errors[:title].first }
         end
 
         FormField do
@@ -34,14 +39,14 @@ class Views::Events::Form < Views::Base
               Calendar(input_id: "#event_event_date", selected_date: @event.event_date&.to_date)
             end
           end
-          FormFieldError { @event.errors[:event_date].first } if @event.errors[:event_date].any?
+          FormFieldError { @event.errors[:event_date].first }
         end
       end
 
       FormField do
         FormFieldLabel(for: "event_theme") { "Theme" }
         Input(id: "event_theme", type: :text, name: "event[theme]", value: @event.theme.to_s)
-        FormFieldError { @event.errors[:theme].first } if @event.errors[:theme].any?
+        FormFieldError { @event.errors[:theme].first }
       end
 
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }

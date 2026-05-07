@@ -1,0 +1,70 @@
+# frozen_string_literal: true
+
+class Views::EventVenues::EventVenueRow < Views::Base
+  def initialize(event_venue:)
+    @event_venue = event_venue
+  end
+
+  def view_template
+    TableRow(id: "event-venue-row-#{@event_venue.id}") do
+      TableCell do
+        Badge(variant: :outline) { @event_venue.role.humanize }
+      end
+      TableCell { @event_venue.venue.name }
+      TableCell { @event_venue.start_at&.strftime("%b %-d, %Y %l:%M %p") }
+      TableCell { @event_venue.end_at&.strftime("%b %-d, %Y %l:%M %p") }
+      TableCell { @event_venue.notes&.truncate(50) }
+      TableCell do
+        div(class: "flex items-center gap-2") do
+          Sheet do
+            SheetTrigger do
+              Button(variant: :ghost, size: :sm) { "Edit" }
+            end
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Edit Venue Assignment" }
+              end
+              SheetMiddle do
+                render Views::EventVenues::Form.new(
+                  event_venue: @event_venue,
+                  venues: Venue.order(:name),
+                  available_roles: available_roles_for_edit,
+                  sheet_mode: true,
+                  form_id: "event-venue-edit-form-#{@event_venue.id}"
+                )
+              end
+            end
+          end
+
+          AlertDialog do
+            AlertDialogTrigger do
+              Button(variant: :ghost, size: :sm) { "Remove" }
+            end
+            AlertDialogContent do
+              AlertDialogHeader do
+                AlertDialogTitle { "Remove venue assignment?" }
+                AlertDialogDescription { "This will remove #{@event_venue.venue.name} as the #{@event_venue.role} venue. This action cannot be undone." }
+              end
+              AlertDialogFooter do
+                AlertDialogCancel(size: :sm) { "Cancel" }
+                Form(action: event_venue_path(@event_venue), method: :post,
+                     data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
+                  input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+                  input(type: :hidden, name: "_method", value: "delete")
+                  Button(type: :submit, variant: :destructive, size: :sm) { "Remove" }
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+
+  private
+
+  def available_roles_for_edit
+    taken = @event_venue.event.event_venues.where.not(id: @event_venue.id).pluck(:role)
+    EventVenue.roles.keys.reject { |r| taken.include?(r) }
+  end
+end
