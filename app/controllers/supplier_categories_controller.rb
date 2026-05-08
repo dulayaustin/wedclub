@@ -17,7 +17,7 @@ class SupplierCategoriesController < ApplicationController
             turbo_stream.remove("supplier-categories-empty-row"),
             turbo_stream.append("supplier-categories-table-body",
               render_to_string(
-                Views::SupplierCategories::SupplierCategoryRow.new(supplier_category: supplier_category),
+                Views::SupplierCategories::Row.new(supplier_category: supplier_category),
                 layout: false
               )),
             turbo_stream.replace("supplier-category-add-form",
@@ -59,7 +59,7 @@ class SupplierCategoriesController < ApplicationController
           render turbo_stream: turbo_stream.replace(
             "supplier-category-row-#{@supplier_category.id}",
             render_to_string(
-              Views::SupplierCategories::SupplierCategoryRow.new(supplier_category: @supplier_category),
+              Views::SupplierCategories::Row.new(supplier_category: @supplier_category),
               layout: false
             ))
         end

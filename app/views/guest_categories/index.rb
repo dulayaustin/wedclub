@@ -39,7 +39,7 @@ class Views::GuestCategories::Index < Views::Base
         TableBody(id: "guest-categories-table-body") do
           if @guest_categories.any?
             @guest_categories.each do |category|
-              render Views::GuestCategories::CategoryRow.new(guest_category: category)
+              render Views::GuestCategories::Row.new(guest_category: category)
             end
           else
             render Views::GuestCategories::EmptyRow.new

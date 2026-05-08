@@ -16,7 +16,7 @@ class EventsController < ApplicationController
         format.turbo_stream do
           render turbo_stream: [
             turbo_stream.replace("event-row-#{@event.id}",
-              render_to_string(Views::Events::EventRow.new(event: @event), layout: false)),
+              render_to_string(Views::Events::Row.new(event: @event), layout: false)),
             turbo_stream.replace("event-show-content-#{@event.id}",
               render_to_string(Views::Events::ShowContent.new(event: @event), layout: false))
           ]

@@ -1,13 +1,16 @@
 # frozen_string_literal: true
 
-class Views::GuestCategories::CategoryRow < Views::Base
-  def initialize(guest_category:)
-    @guest_category = guest_category
+class Views::SupplierCategories::Row < Views::Base
+  def initialize(supplier_category:)
+    @supplier_category = supplier_category
   end
 
   def view_template
-    TableRow(id: "guest-category-row-#{@guest_category.id}") do
-      TableCell { @guest_category.name }
+    TableRow(id: "supplier-category-row-#{@supplier_category.id}") do
+      TableCell { @supplier_category.name }
+      TableCell do
+        Badge(variant: badge_variant) { @supplier_category.status.humanize }
+      end
       TableCell do
         div(class: "flex items-center gap-2") do
           Sheet do
@@ -16,13 +19,13 @@ class Views::GuestCategories::CategoryRow < Views::Base
             end
             SheetContent(side: :right, class: "sm:max-w-lg") do
               SheetHeader do
-                SheetTitle { "Edit Category" }
+                SheetTitle { "Edit Supplier Category" }
               end
               SheetMiddle do
-                render Views::GuestCategories::Form.new(
-                  guest_category: @guest_category,
+                render Views::SupplierCategories::Form.new(
+                  supplier_category: @supplier_category,
                   sheet_mode: true,
-                  form_id: "guest-category-edit-form-#{@guest_category.id}"
+                  form_id: "supplier-category-edit-form-#{@supplier_category.id}"
                 )
               end
             end
@@ -34,12 +37,12 @@ class Views::GuestCategories::CategoryRow < Views::Base
             end
             AlertDialogContent do
               AlertDialogHeader do
-                AlertDialogTitle { "Delete category?" }
-                AlertDialogDescription { "This will permanently delete \"#{@guest_category.name}\"." }
+                AlertDialogTitle { "Delete supplier category?" }
+                AlertDialogDescription { "This will permanently delete \"#{@supplier_category.name}\". This action cannot be undone." }
               end
               AlertDialogFooter do
                 AlertDialogCancel(size: :sm) { "Cancel" }
-                Form(action: guest_category_path(@guest_category), method: :post,
+                Form(action: supplier_category_path(@supplier_category), method: :post,
                      data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
                   input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
                   input(type: :hidden, name: "_method", value: "delete")
@@ -50,6 +53,17 @@ class Views::GuestCategories::CategoryRow < Views::Base
           end
         end
       end
+    end
+  end
+
+  private
+
+  def badge_variant
+    case @supplier_category.status
+    when "active"   then :default
+    when "inactive" then :outline
+    when "deleted"  then :destructive
+    else :outline
     end
   end
 end

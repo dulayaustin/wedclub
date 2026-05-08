@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class Views::EventVenues::EventVenueRow < Views::Base
+class Views::EventVenues::Row < Views::Base
   def initialize(event_venue:)
     @event_venue = event_venue
   end

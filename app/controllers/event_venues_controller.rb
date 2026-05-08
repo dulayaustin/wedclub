@@ -38,7 +38,7 @@ class EventVenuesController < ApplicationController
           render turbo_stream: [
             turbo_stream.remove("event-venues-empty-row"),
             turbo_stream.append("event-venues-table-body",
-              render_to_string(Views::EventVenues::EventVenueRow.new(event_venue: event_venue), layout: false)),
+              render_to_string(Views::EventVenues::Row.new(event_venue: event_venue), layout: false)),
             turbo_stream.replace("event-venue-add-form",
               render_to_string(Views::EventVenues::Form.new(event_venue: EventVenue.new,
                 venues: Venue.order(:name),
@@ -70,7 +70,7 @@ class EventVenuesController < ApplicationController
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("event-venue-row-#{@event_venue.id}",
-            render_to_string(Views::EventVenues::EventVenueRow.new(event_venue: @event_venue), layout: false))
+            render_to_string(Views::EventVenues::Row.new(event_venue: @event_venue), layout: false))
         end
         format.html { redirect_to event_venues_path }
       end

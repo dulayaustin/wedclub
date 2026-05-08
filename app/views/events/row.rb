@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class Views::Events::EventRow < Views::Base
+class Views::Events::Row < Views::Base
   def initialize(event:)
     @event = event
   end

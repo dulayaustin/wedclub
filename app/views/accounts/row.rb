@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class Views::Accounts::AccountRow < Views::Base
+class Views::Accounts::Row < Views::Base
   def initialize(account:, current_account:)
     @account = account
     @current_account = current_account

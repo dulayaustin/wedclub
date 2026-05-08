@@ -47,7 +47,7 @@ class Views::EventVenues::Index < Views::Base
         TableBody(id: "event-venues-table-body") do
           if @event_venues.any?
             @event_venues.each do |ev|
-              render Views::EventVenues::EventVenueRow.new(event_venue: ev)
+              render Views::EventVenues::Row.new(event_venue: ev)
             end
           else
             render Views::EventVenues::EmptyRow.new

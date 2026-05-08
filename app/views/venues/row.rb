@@ -1,16 +1,20 @@
 # frozen_string_literal: true
 
-class Views::SupplierCategories::SupplierCategoryRow < Views::Base
-  def initialize(supplier_category:)
-    @supplier_category = supplier_category
+class Views::Venues::Row < Views::Base
+  def initialize(venue:)
+    @venue = venue
   end
 
   def view_template
-    TableRow(id: "supplier-category-row-#{@supplier_category.id}") do
-      TableCell { @supplier_category.name }
+    TableRow(id: "venue-row-#{@venue.id}") do
       TableCell do
-        Badge(variant: badge_variant) { @supplier_category.status.humanize }
+        Link(href: venue_path(@venue), variant: :ghost) { @venue.name }
       end
+      TableCell do
+        Badge(variant: :outline) { @venue.venue_type.humanize }
+      end
+      TableCell { @venue.city }
+      TableCell { @venue.country }
       TableCell do
         div(class: "flex items-center gap-2") do
           Sheet do
@@ -19,13 +23,13 @@ class Views::SupplierCategories::SupplierCategoryRow < Views::Base
             end
             SheetContent(side: :right, class: "sm:max-w-lg") do
               SheetHeader do
-                SheetTitle { "Edit Supplier Category" }
+                SheetTitle { "Edit Venue" }
               end
               SheetMiddle do
-                render Views::SupplierCategories::Form.new(
-                  supplier_category: @supplier_category,
+                render Views::Venues::Form.new(
+                  venue: @venue,
                   sheet_mode: true,
-                  form_id: "supplier-category-edit-form-#{@supplier_category.id}"
+                  form_id: "venue-edit-form-#{@venue.id}"
                 )
               end
             end
@@ -37,12 +41,12 @@ class Views::SupplierCategories::SupplierCategoryRow < Views::Base
             end
             AlertDialogContent do
               AlertDialogHeader do
-                AlertDialogTitle { "Delete supplier category?" }
-                AlertDialogDescription { "This will permanently delete \"#{@supplier_category.name}\". This action cannot be undone." }
+                AlertDialogTitle { "Delete venue?" }
+                AlertDialogDescription { "This will permanently delete \"#{@venue.name}\". This action cannot be undone." }
               end
               AlertDialogFooter do
                 AlertDialogCancel(size: :sm) { "Cancel" }
-                Form(action: supplier_category_path(@supplier_category), method: :post,
+                Form(action: venue_path(@venue), method: :post,
                      data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
                   input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
                   input(type: :hidden, name: "_method", value: "delete")
@@ -53,17 +57,6 @@ class Views::SupplierCategories::SupplierCategoryRow < Views::Base
           end
         end
       end
-    end
-  end
-
-  private
-
-  def badge_variant
-    case @supplier_category.status
-    when "active"   then :default
-    when "inactive" then :outline
-    when "deleted"  then :destructive
-    else :outline
     end
   end
 end

@@ -22,7 +22,7 @@ class Views::Events::Index < Views::Base
         TableBody(id: "events-table-body") do
           if @events.any?
             @events.each do |event|
-              render Views::Events::EventRow.new(event: event)
+              render Views::Events::Row.new(event: event)
             end
           else
             render Views::Events::EmptyRow.new

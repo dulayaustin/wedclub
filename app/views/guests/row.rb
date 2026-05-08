@@ -1,20 +1,21 @@
 # frozen_string_literal: true
 
-class Views::Venues::VenueRow < Views::Base
-  def initialize(venue:)
-    @venue = venue
+class Views::Guests::Row < Views::Base
+  def initialize(guest:)
+    @guest = guest
   end
 
   def view_template
-    TableRow(id: "venue-row-#{@venue.id}") do
+    TableRow(id: "guest-row-#{@guest.id}") do
+      TableCell { @guest.first_name }
+      TableCell { @guest.last_name }
       TableCell do
-        Link(href: venue_path(@venue), variant: :ghost) { @venue.name }
+        Badge(variant: :outline) { @guest.age_group.humanize } if @guest.age_group
       end
       TableCell do
-        Badge(variant: :outline) { @venue.venue_type.humanize }
+        Badge(variant: :outline) { @guest.guest_of.humanize } if @guest.guest_of
       end
-      TableCell { @venue.city }
-      TableCell { @venue.country }
+      TableCell { @guest.guest_category&.name }
       TableCell do
         div(class: "flex items-center gap-2") do
           Sheet do
@@ -23,13 +24,14 @@ class Views::Venues::VenueRow < Views::Base
             end
             SheetContent(side: :right, class: "sm:max-w-lg") do
               SheetHeader do
-                SheetTitle { "Edit Venue" }
+                SheetTitle { "Edit Guest" }
               end
               SheetMiddle do
-                render Views::Venues::Form.new(
-                  venue: @venue,
+                render Views::Guests::Form.new(
+                  guest: @guest,
+                  categories: @guest.event.guest_categories,
                   sheet_mode: true,
-                  form_id: "venue-edit-form-#{@venue.id}"
+                  form_id: "guest-edit-form-#{@guest.id}"
                 )
               end
             end
@@ -41,12 +43,12 @@ class Views::Venues::VenueRow < Views::Base
             end
             AlertDialogContent do
               AlertDialogHeader do
-                AlertDialogTitle { "Delete venue?" }
-                AlertDialogDescription { "This will permanently delete \"#{@venue.name}\". This action cannot be undone." }
+                AlertDialogTitle { "Delete guest?" }
+                AlertDialogDescription { "This will permanently delete #{@guest.first_name} #{@guest.last_name}. This action cannot be undone." }
               end
               AlertDialogFooter do
                 AlertDialogCancel(size: :sm) { "Cancel" }
-                Form(action: venue_path(@venue), method: :post,
+                Form(action: guest_path(@guest), method: :post,
                      data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
                   input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
                   input(type: :hidden, name: "_method", value: "delete")

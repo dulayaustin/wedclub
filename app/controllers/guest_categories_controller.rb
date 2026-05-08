@@ -16,7 +16,7 @@ class GuestCategoriesController < ApplicationController
           render turbo_stream: [
             turbo_stream.remove("guest-categories-empty-row"),
             turbo_stream.append("guest-categories-table-body",
-              render_to_string(Views::GuestCategories::CategoryRow.new(guest_category: guest_category), layout: false)),
+              render_to_string(Views::GuestCategories::Row.new(guest_category: guest_category), layout: false)),
             turbo_stream.replace("guest-category-add-form",
               render_to_string(Views::GuestCategories::Form.new(guest_category: GuestCategory.new,
                 sheet_mode: true, form_id: "guest-category-add-form"), layout: false))
@@ -42,7 +42,7 @@ class GuestCategoriesController < ApplicationController
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("guest-category-row-#{@guest_category.id}",
-            render_to_string(Views::GuestCategories::CategoryRow.new(guest_category: @guest_category), layout: false))
+            render_to_string(Views::GuestCategories::Row.new(guest_category: @guest_category), layout: false))
         end
         format.html { redirect_to guest_categories_path }
       end

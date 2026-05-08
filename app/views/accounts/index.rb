@@ -40,7 +40,7 @@ class Views::Accounts::Index < Views::Base
         TableBody(id: "accounts-table-body") do
           if @accounts.any?
             @accounts.each do |account|
-              render Views::Accounts::AccountRow.new(account: account, current_account: current_account)
+              render Views::Accounts::Row.new(account: account, current_account: current_account)
             end
           else
             render Views::Accounts::EmptyRow.new

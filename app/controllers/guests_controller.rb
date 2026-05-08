@@ -17,7 +17,7 @@ class GuestsController < ApplicationController
           render turbo_stream: [
             turbo_stream.remove("guests-empty-row"),
             turbo_stream.append("guests-table-body",
-              render_to_string(Views::Guests::GuestRow.new(guest: guest), layout: false)),
+              render_to_string(Views::Guests::Row.new(guest: guest), layout: false)),
             turbo_stream.replace("guest-add-form",
               render_to_string(Views::Guests::Form.new(guest: Guest.new, categories: categories,
                 sheet_mode: true, form_id: "guest-add-form"), layout: false))
@@ -43,7 +43,7 @@ class GuestsController < ApplicationController
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("guest-row-#{@guest.id}",
-            render_to_string(Views::Guests::GuestRow.new(guest: @guest), layout: false))
+            render_to_string(Views::Guests::Row.new(guest: @guest), layout: false))
         end
         format.html { redirect_to guests_path, notice: "Guest updated." }
       end

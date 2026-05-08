@@ -20,7 +20,7 @@ class VenuesController < ApplicationController
           render turbo_stream: [
             turbo_stream.remove("venues-empty-row"),
             turbo_stream.append("venues-table-body",
-              render_to_string(Views::Venues::VenueRow.new(venue: venue), layout: false)),
+              render_to_string(Views::Venues::Row.new(venue: venue), layout: false)),
             turbo_stream.replace("venue-add-form",
               render_to_string(Views::Venues::Form.new(venue: Venue.new,
                 sheet_mode: true, form_id: "venue-add-form"), layout: false))
@@ -47,7 +47,7 @@ class VenuesController < ApplicationController
         format.turbo_stream do
           render turbo_stream: [
             turbo_stream.replace("venue-row-#{@venue.id}",
-              render_to_string(Views::Venues::VenueRow.new(venue: @venue), layout: false)),
+              render_to_string(Views::Venues::Row.new(venue: @venue), layout: false)),
             turbo_stream.replace("venue-show-content-#{@venue.id}",
               render_to_string(Views::Venues::ShowContent.new(venue: @venue), layout: false))
           ]

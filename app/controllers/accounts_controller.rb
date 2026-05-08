@@ -20,7 +20,7 @@ class AccountsController < ApplicationController
           render turbo_stream: [
             turbo_stream.remove("accounts-empty-row"),
             turbo_stream.append("accounts-table-body",
-              render_to_string(Views::Accounts::AccountRow.new(account: account,
+              render_to_string(Views::Accounts::Row.new(account: account,
                 current_account: current_account), layout: false)),
             turbo_stream.replace("account-add-form",
               render_to_string(Views::Accounts::Form.new(account: Account.new,
@@ -50,7 +50,7 @@ class AccountsController < ApplicationController
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("account-row-#{@account.id}",
-            render_to_string(Views::Accounts::AccountRow.new(account: @account,
+            render_to_string(Views::Accounts::Row.new(account: @account,
               current_account: current_account), layout: false))
         end
         format.html { redirect_to accounts_path }

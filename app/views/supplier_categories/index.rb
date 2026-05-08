@@ -40,7 +40,7 @@ class Views::SupplierCategories::Index < Views::Base
         TableBody(id: "supplier-categories-table-body") do
           if @supplier_categories.any?
             @supplier_categories.each do |supplier_category|
-              render Views::SupplierCategories::SupplierCategoryRow.new(supplier_category: supplier_category)
+              render Views::SupplierCategories::Row.new(supplier_category: supplier_category)
             end
           else
             render Views::SupplierCategories::EmptyRow.new
