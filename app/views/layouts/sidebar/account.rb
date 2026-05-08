@@ -51,6 +51,12 @@ class Views::Layouts::Sidebar::Account < Views::Base
               span { "Venues" }
             end
           end
+          SidebarMenuItem do
+            SidebarMenuButton(as: :a, href: supplier_categories_path, active: active_link?(supplier_categories_path)) do
+              heroicon "tag", variant: :outline, options: { class: "size-4" }
+              span { "Supplier Categories" }
+            end
+          end
         end
       end
     end
