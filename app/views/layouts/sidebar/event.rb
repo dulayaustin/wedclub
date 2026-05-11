@@ -54,6 +54,12 @@ class Views::Layouts::Sidebar::Event < Views::Base
               span { "Venues" }
             end
           end
+          SidebarMenuItem do
+            SidebarMenuButton(as: :a, href: event_suppliers_path, active: active_link?(event_suppliers_path)) do
+              heroicon "briefcase", variant: :outline, options: { class: "size-4" }
+              span { "Suppliers" }
+            end
+          end
         end
       end
     end

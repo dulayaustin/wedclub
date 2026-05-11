@@ -1,0 +1,100 @@
+require "rails_helper"
+
+RSpec.describe EventSupplier, type: :model do
+  describe "associations" do
+    it { should belong_to(:event) }
+    it { should belong_to(:supplier_category).optional }
+  end
+
+  describe "enums" do
+    it do
+      should define_enum_for(:status)
+        .with_values({ prospective: 0, booked: 1, cancelled: 2 })
+        .with_prefix
+    end
+  end
+
+  describe "validations" do
+    subject { create(:event_supplier) }
+
+    it { should validate_presence_of(:name) }
+
+    it "enforces uniqueness of name scoped to event" do
+      event = create(:event)
+      create(:event_supplier, event: event, name: "Bloom Florists")
+      duplicate = build(:event_supplier, event: event, name: "Bloom Florists")
+      expect(duplicate).not_to be_valid
+      expect(duplicate.errors[:name]).to be_present
+    end
+
+    it "allows the same name on different events" do
+      event1 = create(:event)
+      event2 = create(:event)
+      create(:event_supplier, event: event1, name: "Bloom Florists")
+      other = build(:event_supplier, event: event2, name: "Bloom Florists")
+      expect(other).to be_valid
+    end
+
+    it "validates numericality of actual_cost when present" do
+      es = build(:event_supplier, actual_cost: -1)
+      expect(es).not_to be_valid
+      expect(es.errors[:actual_cost]).to be_present
+    end
+
+    it "allows nil actual_cost" do
+      es = build(:event_supplier, actual_cost: nil)
+      expect(es).to be_valid
+    end
+
+    it "allows zero actual_cost" do
+      es = build(:event_supplier, actual_cost: 0)
+      expect(es).to be_valid
+    end
+  end
+
+  describe "status timestamp callbacks" do
+    context "when status changes to booked" do
+      it "sets booked_at" do
+        es = create(:event_supplier, status: :prospective)
+        expect { es.update!(status: :booked) }.to change { es.reload.booked_at }.from(nil)
+      end
+
+      it "does not set cancelled_at" do
+        es = create(:event_supplier, status: :prospective)
+        es.update!(status: :booked)
+        expect(es.reload.cancelled_at).to be_nil
+      end
+    end
+
+    context "when status changes to cancelled" do
+      it "sets cancelled_at" do
+        es = create(:event_supplier, status: :prospective)
+        expect { es.update!(status: :cancelled) }.to change { es.reload.cancelled_at }.from(nil)
+      end
+
+      it "does not set booked_at" do
+        es = create(:event_supplier, status: :prospective)
+        es.update!(status: :cancelled)
+        expect(es.reload.booked_at).to be_nil
+      end
+    end
+
+    context "when status does not change" do
+      it "does not overwrite booked_at on re-save" do
+        es = create(:event_supplier, status: :prospective)
+        es.update!(status: :booked)
+        original_booked_at = es.reload.booked_at
+
+        es.update!(name: "Updated Name")
+        expect(es.reload.booked_at).to eq(original_booked_at)
+      end
+    end
+
+    context "on initial create with status: :booked" do
+      it "sets booked_at at creation" do
+        es = create(:event_supplier, status: :booked)
+        expect(es.reload.booked_at).not_to be_nil
+      end
+    end
+  end
+end

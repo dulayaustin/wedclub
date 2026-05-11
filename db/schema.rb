@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_08_072141) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_11_155128) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -29,6 +29,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_08_072141) do
     t.datetime "created_at", null: false
     t.string "name", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "active_storage_attachments", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.bigint "record_id", null: false
+    t.string "record_type", null: false
+    t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
+    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+  end
+
+  create_table "active_storage_blobs", force: :cascade do |t|
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.string "content_type"
+    t.datetime "created_at", null: false
+    t.string "filename", null: false
+    t.string "key", null: false
+    t.text "metadata"
+    t.string "service_name", null: false
+    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
+  end
+
+  create_table "active_storage_variant_records", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.string "variation_digest", null: false
+    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "event_suppliers", force: :cascade do |t|
+    t.decimal "actual_cost", precision: 10, scale: 2
+    t.datetime "booked_at"
+    t.datetime "cancelled_at"
+    t.datetime "created_at", null: false
+    t.bigint "event_id", null: false
+    t.string "name", null: false
+    t.integer "status", default: 0, null: false
+    t.bigint "supplier_category_id"
+    t.datetime "updated_at", null: false
+    t.index ["event_id", "name"], name: "index_event_suppliers_on_event_id_and_name", unique: true
+    t.index ["event_id"], name: "index_event_suppliers_on_event_id"
+    t.index ["supplier_category_id"], name: "index_event_suppliers_on_supplier_category_id"
   end
 
   create_table "event_venues", force: :cascade do |t|
@@ -116,6 +159,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_08_072141) do
 
   add_foreign_key "account_users", "accounts"
   add_foreign_key "account_users", "users"
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "event_suppliers", "events"
+  add_foreign_key "event_suppliers", "supplier_categories"
   add_foreign_key "event_venues", "events"
   add_foreign_key "event_venues", "venues"
   add_foreign_key "events", "accounts"

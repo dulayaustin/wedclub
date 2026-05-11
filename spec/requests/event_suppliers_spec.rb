@@ -1,0 +1,99 @@
+require "rails_helper"
+
+RSpec.describe "EventSuppliers", type: :request do
+  include Devise::Test::IntegrationHelpers
+
+  let(:user)             { create(:user) }
+  let!(:account)         { create(:account).tap { |a| a.account_users.create!(user: user) } }
+  let!(:event)           { create(:event, account: account) }
+  let!(:event_supplier)  { create(:event_supplier, event: event, name: "Bloom Florists") }
+
+  before do
+    sign_in user
+    # Sets both account and event session (AccountSessionsController picks account.events.first)
+    post account_session_path, params: { account_id: account.id }
+  end
+
+  describe "GET /event_suppliers" do
+    it "requires authentication" do
+      sign_out user
+      get event_suppliers_path
+      expect(response).to redirect_to(new_user_session_path)
+    end
+
+    it "returns http success" do
+      get event_suppliers_path
+      expect(response).to have_http_status(:success)
+    end
+  end
+
+  describe "POST /event_suppliers" do
+    context "with valid params" do
+      it "creates an event_supplier and redirects" do
+        expect {
+          post event_suppliers_path, params: { event_supplier: { name: "DJ Max", status: "prospective" } }
+        }.to change(EventSupplier, :count).by(1)
+
+        expect(response).to redirect_to(event_suppliers_path)
+      end
+    end
+
+    context "with invalid params — blank name" do
+      it "redirects (html fallback)" do
+        post event_suppliers_path, params: { event_supplier: { name: "" } }
+        expect(response).to redirect_to(event_suppliers_path)
+      end
+    end
+  end
+
+  describe "PATCH /event_suppliers/:id" do
+    context "with valid params" do
+      it "updates the event_supplier and redirects" do
+        patch event_supplier_path(event_supplier),
+              params: { event_supplier: { name: "Updated Florists" } }
+
+        expect(response).to redirect_to(event_supplier_path(event_supplier))
+        expect(event_supplier.reload.name).to eq("Updated Florists")
+      end
+    end
+
+    context "status change to booked" do
+      it "sets booked_at via model callback" do
+        patch event_supplier_path(event_supplier),
+              params: { event_supplier: { status: "booked" } }
+
+        expect(event_supplier.reload.booked_at).not_to be_nil
+      end
+    end
+
+    context "with blank name" do
+      it "redirects (html fallback)" do
+        patch event_supplier_path(event_supplier),
+              params: { event_supplier: { name: "" } }
+        expect(response).to redirect_to(event_supplier_path(event_supplier))
+      end
+    end
+
+    context "for a supplier belonging to another event" do
+      let(:other_event)   { create(:event, account: account) }
+      let!(:other_supplier) { create(:event_supplier, event: other_event, name: "Other Supplier") }
+
+      it "redirects with alert (IDOR protection)" do
+        patch event_supplier_path(other_supplier),
+              params: { event_supplier: { name: "Hijack" } }
+        expect(response).to redirect_to(event_suppliers_path)
+        expect(other_supplier.reload.name).to eq("Other Supplier")
+      end
+    end
+  end
+
+  describe "DELETE /event_suppliers/:id" do
+    it "destroys the event_supplier and redirects" do
+      expect {
+        delete event_supplier_path(event_supplier)
+      }.to change(EventSupplier, :count).by(-1)
+
+      expect(response).to redirect_to(event_suppliers_path)
+    end
+  end
+end
