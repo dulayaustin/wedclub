@@ -63,3 +63,32 @@ Create/edit forms are embedded in RubyUI `Sheet` components on the index page ra
 4. `FormFieldError` must **always** be rendered (not conditionally) for every form field, even when there are no errors. RubyUI's `form-field` Stimulus controller needs the error target element present in the DOM to display client-side HTML5 validation messages. The component has `empty:hidden` so it's invisible when there's no message.
 
 5. Row views that embed an edit sheet should fetch their own categories (or related data) via the model association (e.g. `guest.event.guest_categories`) rather than accepting them as constructor arguments passed down from the index view.
+
+### Service objects for complex controller actions
+
+When a controller action grows complex — multiple conditional branches, early returns, nested saves, or business logic that doesn't belong in a model — extract that logic into a service object under `app/services/<resource>/<verb>.rb`. Common triggers: creating more than one model, orchestrating conditional side effects, or any action where the controller is doing more than "call save, respond". Use the `Result = Data.define(:success, ...)` pattern with a `success?` helper so the controller only branches on success/failure.
+
+```ruby
+module MyResource
+  class Create
+    Result = Data.define(:success, :record) do
+      def success? = success
+    end
+
+    def initialize(params:)
+      @params = params
+    end
+
+    def call
+      record = MyModel.new(@params)
+      if record.save
+        Result.new(success: true, record: record)
+      else
+        Result.new(success: false, record: record)
+      end
+    end
+  end
+end
+```
+
+The controller receives pre-filtered params (from its own `*_params` private methods) and passes them in — services never access `params` directly. Always return all built objects in the Result even on failure so the controller can re-render forms with validation errors. See `app/services/accounts/create.rb` and `app/services/event_venues/create.rb` for reference.
