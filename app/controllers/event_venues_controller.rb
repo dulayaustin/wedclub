@@ -8,37 +8,20 @@ class EventVenuesController < ApplicationController
   end
 
   def create
-    event_venue = current_event.event_venues.new(event_venue_params)
+    result = EventVenues::Create.new(
+      event:              current_event,
+      event_venue_params: event_venue_params,
+      venue_params:       venue_params,
+      new_venue_mode:     params[:new_venue_mode] == "1"
+    ).call
 
-    if event_venue.venue_id.blank? && params[:new_venue_mode] == "1"
-      venue = Venue.new(venue_params)
-      if venue.save
-        event_venue.venue_id = venue.id
-      else
-        respond_to do |format|
-          format.turbo_stream do
-            render turbo_stream: turbo_stream.replace("event-venue-add-form",
-              render_to_string(Views::EventVenues::Form.new(event_venue: event_venue,
-                venue: venue,
-                venues: Venue.order(:name),
-                available_roles: available_roles,
-                sheet_mode: true,
-                form_id: "event-venue-add-form"), layout: false)),
-              status: :unprocessable_entity
-          end
-          format.html { redirect_to event_venues_path, alert: "Could not add venue." }
-        end
-        return
-      end
-    end
-
-    if event_venue.save
+    if result.success?
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: [
             turbo_stream.remove("event-venues-empty-row"),
             turbo_stream.append("event-venues-table-body",
-              render_to_string(Views::EventVenues::Row.new(event_venue: event_venue), layout: false)),
+              render_to_string(Views::EventVenues::Row.new(event_venue: result.event_venue), layout: false)),
             turbo_stream.replace("event-venue-add-form",
               render_to_string(Views::EventVenues::Form.new(event_venue: EventVenue.new,
                 venues: Venue.order(:name),
@@ -53,7 +36,8 @@ class EventVenuesController < ApplicationController
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("event-venue-add-form",
-            render_to_string(Views::EventVenues::Form.new(event_venue: event_venue,
+            render_to_string(Views::EventVenues::Form.new(event_venue: result.event_venue,
+              venue: result.venue,
               venues: Venue.order(:name),
               available_roles: available_roles,
               sheet_mode: true,
