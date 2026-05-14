@@ -11,9 +11,6 @@ USER root
 RUN curl -fsSL https://deb.nodesource.com/setup_lts.x | bash - \
     && apt-get install -y nodejs chromium
 
-# Match the bundler version pinned in Gemfile.lock so `bundle` doesn't have to install it on first run
-RUN gem install bundler -v 4.0.8
-
 # Point Playwright to the system Chromium (required on ARM64 — no Google Chrome binary available)
 ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium
 
