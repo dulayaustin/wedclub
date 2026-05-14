@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:rubyui.com)",
+      "Bash(bundle exec:*)",
+      "Bash(bin/bundler-audit)",
+      "Bash(bin/bundler-audit 2>&1)",
+      "Bash(yes)"
+    ],
+    "deny": []
+  }
+}
