@@ -30,6 +30,9 @@ export default class extends Controller {
   }
 
   handleEnter(event) {
+    // Only act when Enter is pressed inside the combobox search input
+    if (event.target.getAttribute("data-ruby-ui--combobox-target") !== "searchInput") return
+
     // Only act when the combobox has no matching results (empty state is visible)
     const emptyState = this.element.querySelector("[data-ruby-ui--combobox-target='emptyState']")
     if (!emptyState || emptyState.classList.contains("hidden")) return

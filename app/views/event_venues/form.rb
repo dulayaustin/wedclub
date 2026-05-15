@@ -105,6 +105,7 @@ class Views::EventVenues::Form < Views::Base
                 name: "venue[name]",
                 value: @venue.name.to_s,
                 placeholder: "Enter venue name",
+                autocomplete: "organization",
                 data: { venue_details_target: "newVenueName" }
               )
               FormFieldError { @venue.errors[:name].first }
@@ -131,32 +132,32 @@ class Views::EventVenues::Form < Views::Base
 
           FormField do
             FormFieldLabel(for: "venue_address_line1") { "Address Line 1" }
-            Input(id: "venue_address_line1", type: :text, name: "venue[address_line1]", value: @venue.address_line1.to_s, placeholder: "Street address")
+            Input(id: "venue_address_line1", type: :text, name: "venue[address_line1]", value: @venue.address_line1.to_s, placeholder: "Street address", autocomplete: "organization")
             FormFieldError { @venue.errors[:address_line1].first }
           end
 
           FormField do
             FormFieldLabel(for: "venue_address_line2") { "Address Line 2" }
-            Input(id: "venue_address_line2", type: :text, name: "venue[address_line2]", value: @venue.address_line2.to_s, placeholder: "Apt, suite, unit, etc.")
+            Input(id: "venue_address_line2", type: :text, name: "venue[address_line2]", value: @venue.address_line2.to_s, placeholder: "Apt, suite, unit, etc.", autocomplete: "organization")
             FormFieldError { @venue.errors[:address_line2].first }
           end
 
           div(class: "grid grid-cols-3 gap-4") do
             FormField do
               FormFieldLabel(for: "venue_city") { "City" }
-              Input(id: "venue_city", type: :text, name: "venue[city]", value: @venue.city.to_s, placeholder: "City")
+              Input(id: "venue_city", type: :text, name: "venue[city]", value: @venue.city.to_s, placeholder: "City", autocomplete: "organization")
               FormFieldError { @venue.errors[:city].first }
             end
 
             FormField do
               FormFieldLabel(for: "venue_state") { "State / Province" }
-              Input(id: "venue_state", type: :text, name: "venue[state]", value: @venue.state.to_s, placeholder: "State")
+              Input(id: "venue_state", type: :text, name: "venue[state]", value: @venue.state.to_s, placeholder: "State", autocomplete: "organization")
               FormFieldError { @venue.errors[:state].first }
             end
 
             FormField do
               FormFieldLabel(for: "venue_country") { "Country" }
-              Input(id: "venue_country", type: :text, name: "venue[country]", value: @venue.country.to_s, placeholder: "Country")
+              Input(id: "venue_country", type: :text, name: "venue[country]", value: @venue.country.to_s, placeholder: "Country", autocomplete: "organization")
               FormFieldError { @venue.errors[:country].first }
             end
           end
@@ -164,13 +165,13 @@ class Views::EventVenues::Form < Views::Base
           div(class: "grid grid-cols-2 gap-4") do
             FormField do
               FormFieldLabel(for: "venue_phone_number") { "Phone Number" }
-              Input(id: "venue_phone_number", type: :tel, name: "venue[phone_number]", value: @venue.phone_number.to_s, placeholder: "+1 (555) 000-0000")
+              Input(id: "venue_phone_number", type: :tel, name: "venue[phone_number]", value: @venue.phone_number.to_s, placeholder: "+1 (555) 000-0000", autocomplete: "organization")
               FormFieldError { @venue.errors[:phone_number].first }
             end
 
             FormField do
               FormFieldLabel(for: "venue_website") { "Website" }
-              Input(id: "venue_website", type: :url, name: "venue[website]", value: @venue.website.to_s, placeholder: "https://example.com")
+              Input(id: "venue_website", type: :url, name: "venue[website]", value: @venue.website.to_s, placeholder: "https://example.com", autocomplete: "organization")
               FormFieldError { @venue.errors[:website].first }
             end
           end
