@@ -119,6 +119,6 @@ class EventSuppliersController < ApplicationController
   end
 
   def supplier_categories
-    SupplierCategory.active.order(:name)
+    SupplierCategory.active
   end
 end

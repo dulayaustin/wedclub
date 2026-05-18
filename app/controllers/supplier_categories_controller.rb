@@ -3,7 +3,7 @@ class SupplierCategoriesController < ApplicationController
 
   def index
     render Views::SupplierCategories::Index.new(
-      supplier_categories: SupplierCategory.order(:name)
+      supplier_categories: SupplierCategory.all
     )
   end
 
