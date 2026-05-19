@@ -148,6 +148,11 @@ class Views::EventSuppliers::Form < Views::Base
         FormFieldError { @event_supplier.errors[:packages].first }
       end
 
+      render Views::Shared::PaymentTermsSection.new(
+        payable:      @event_supplier,
+        parent_param: "event_supplier"
+      )
+
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end

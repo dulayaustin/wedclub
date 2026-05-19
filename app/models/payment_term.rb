@@ -1,0 +1,48 @@
+# == Schema Information
+#
+# Table name: payment_terms
+#
+#  id               :bigint           not null, primary key
+#  payable_type     :string           not null
+#  payable_id       :bigint           not null
+#  position         :integer          default(0), not null
+#  description      :string
+#  amount_type      :integer          default(0), not null
+#  amount_value     :decimal(10, 2)   not null
+#  offset_value     :integer          default(0), not null
+#  offset_unit      :integer          default(0), not null
+#  offset_direction :integer          default(0), not null
+#  anchor           :integer          default(0), not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#
+class PaymentTerm < ApplicationRecord
+  belongs_to :payable, polymorphic: true
+
+  enum :amount_type,      { percentage: 0, fixed: 1 },                       prefix: true
+  enum :offset_unit,      { days: 0, weeks: 1, months: 2 },                  prefix: true
+  enum :offset_direction, { before: 0, after: 1 },                           prefix: true
+  enum :anchor,           { event_date: 0, booked_date: 1 },                 prefix: true
+
+  validates :amount_value, presence: true, numericality: { greater_than: 0 }
+  validates :amount_value, numericality: { less_than_or_equal_to: 100 }, if: :amount_type_percentage?
+  validates :offset_value, presence: true, numericality: { greater_than_or_equal_to: 0, only_integer: true }
+
+  def due_date
+    anchor_date = payable.payment_terms_anchor_date(anchor.to_sym)
+    return nil if anchor_date.blank?
+
+    delta = offset_value.send(offset_unit)
+    offset_direction_before? ? anchor_date - delta : anchor_date + delta
+  end
+
+  def absolute_amount
+    if amount_type_percentage?
+      total = payable.payment_terms_total
+      return nil if total.blank?
+      (amount_value / 100.0) * total
+    else
+      amount_value
+    end
+  end
+end

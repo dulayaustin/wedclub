@@ -110,7 +110,11 @@ class EventSuppliersController < ApplicationController
 
   def event_supplier_params
     permitted = params.expect(
-      event_supplier: [ :name, :supplier_category_id, :actual_cost, :status, :contract, { packages: [] } ]
+      event_supplier: [
+        :name, :supplier_category_id, :actual_cost, :status, :contract,
+        { packages: [] },
+        { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :offset_value, :offset_unit, :offset_direction, :anchor, :position ] ] }
+      ]
     )
     permitted.delete(:supplier_category_id) if permitted[:supplier_category_id].blank?
     permitted.delete(:status) if permitted[:status].blank?

@@ -4,6 +4,25 @@ RSpec.describe EventSupplier, type: :model do
   describe "associations" do
     it { should belong_to(:event) }
     it { should belong_to(:supplier_category).optional }
+    it { should have_many(:payment_terms).dependent(:destroy) }
+  end
+
+  describe "payment terms" do
+    it "destroys associated payment terms when destroyed" do
+      supplier = create(:event_supplier)
+      create(:payment_term, payable: supplier)
+      expect { supplier.destroy }.to change(PaymentTerm, :count).by(-1)
+    end
+
+    it "accepts nested attributes for payment terms" do
+      supplier = create(:event_supplier, actual_cost: 1000)
+      supplier.update!(payment_terms_attributes: [
+        { description: "Deposit", amount_type: "percentage", amount_value: 50,
+          offset_value: 1, offset_unit: "months", offset_direction: "before", anchor: "event_date" }
+      ])
+      expect(supplier.payment_terms.size).to eq(1)
+      expect(supplier.payment_terms.first.description).to eq("Deposit")
+    end
   end
 
   describe "enums" do

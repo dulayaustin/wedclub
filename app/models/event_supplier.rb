@@ -25,6 +25,8 @@
 #  supplier_category_id (supplier_category_id => supplier_categories.id)
 #
 class EventSupplier < ApplicationRecord
+  include Payable
+
   belongs_to :event
   belongs_to :supplier_category, optional: true
 
@@ -37,6 +39,13 @@ class EventSupplier < ApplicationRecord
   validates :actual_cost, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
 
   before_save :set_status_timestamps
+
+  def payment_terms_anchor_date(anchor)
+    case anchor
+    when :event_date  then event&.event_date
+    when :booked_date then booked_at
+    end
+  end
 
   private
 

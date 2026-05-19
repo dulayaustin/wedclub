@@ -97,10 +97,16 @@ class EventVenuesController < ApplicationController
   end
 
   def event_venue_params
-    permitted = params.expect(event_venue: [ :venue_id, :role, :start_at, :end_at, :notes ])
+    permitted = params.expect(
+      event_venue: [
+        :venue_id, :role, :start_at, :end_at, :notes, :actual_cost,
+        { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :offset_value, :offset_unit, :offset_direction, :anchor, :position ] ] }
+      ]
+    )
     venue_id = permitted[:venue_id]
     permitted.delete(:venue_id) if venue_id.present? && !Venue.exists?(venue_id.to_i)
     permitted.delete(:role) if permitted[:role].blank?
+    permitted.delete(:actual_cost) if permitted[:actual_cost].blank?
     permitted
   end
 

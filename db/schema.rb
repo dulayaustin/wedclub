@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_11_155128) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_19_140058) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -75,6 +75,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_11_155128) do
   end
 
   create_table "event_venues", force: :cascade do |t|
+    t.decimal "actual_cost", precision: 10, scale: 2
     t.datetime "created_at", null: false
     t.datetime "end_at"
     t.bigint "event_id", null: false
@@ -117,6 +118,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_11_155128) do
     t.datetime "updated_at", null: false
     t.index ["event_id"], name: "index_guests_on_event_id"
     t.index ["guest_category_id"], name: "index_guests_on_guest_category_id"
+  end
+
+  create_table "payment_terms", force: :cascade do |t|
+    t.integer "amount_type", default: 0, null: false
+    t.decimal "amount_value", precision: 10, scale: 2, null: false
+    t.integer "anchor", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.string "description"
+    t.integer "offset_direction", default: 0, null: false
+    t.integer "offset_unit", default: 0, null: false
+    t.integer "offset_value", default: 0, null: false
+    t.bigint "payable_id", null: false
+    t.string "payable_type", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["payable_type", "payable_id", "position"], name: "index_payment_terms_on_payable_and_position"
+    t.index ["payable_type", "payable_id"], name: "index_payment_terms_on_payable"
   end
 
   create_table "supplier_categories", force: :cascade do |t|

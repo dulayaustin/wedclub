@@ -3,14 +3,14 @@
 # Table name: event_venues
 #
 #  id         :bigint           not null, primary key
-#  end_at     :datetime
-#  notes      :text
-#  role       :integer          not null
-#  start_at   :datetime
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
 #  event_id   :bigint           not null
 #  venue_id   :bigint           not null
+#  role       :integer          not null
+#  start_at   :datetime
+#  end_at     :datetime
+#  notes      :text
+#  created_at :datetime         not null
+#  updated_at :datetime         not null
 #
 # Indexes
 #
@@ -19,6 +19,8 @@
 #  index_event_venues_on_venue_id           (venue_id)
 #
 class EventVenue < ApplicationRecord
+  include Payable
+
   belongs_to :event
   belongs_to :venue
 
@@ -26,6 +28,7 @@ class EventVenue < ApplicationRecord
 
   validates :role, presence: true, uniqueness: { scope: :event_id }
   validates :venue_id, presence: true
+  validates :actual_cost, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :end_at_after_start_at, if: -> { start_at.present? && end_at.present? }
 
   private

@@ -223,10 +223,29 @@ class Views::EventVenues::Form < Views::Base
       end
 
       FormField do
+        FormFieldLabel(for: "event_venue_actual_cost") { "Actual Cost" }
+        Input(
+          id:          "event_venue_actual_cost",
+          type:        :number,
+          name:        "event_venue[actual_cost]",
+          value:       @event_venue.actual_cost.to_s,
+          placeholder: "0.00",
+          step:        "0.01",
+          min:         "0"
+        )
+        FormFieldError { @event_venue.errors[:actual_cost].first }
+      end
+
+      FormField do
         FormFieldLabel(for: "event_venue_notes") { "Notes" }
         Textarea(id: "event_venue_notes", name: "event_venue[notes]", rows: "3") { @event_venue.notes.to_s }
         FormFieldError { @event_venue.errors[:notes].first }
       end
+
+      render Views::Shared::PaymentTermsSection.new(
+        payable:      @event_venue,
+        parent_param: "event_venue"
+      )
 
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end

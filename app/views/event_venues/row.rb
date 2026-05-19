@@ -13,6 +13,15 @@ class Views::EventVenues::Row < Views::Base
       TableCell { @event_venue.venue.name }
       TableCell { @event_venue.start_at&.strftime("%b %-d, %Y %l:%M %p") }
       TableCell { @event_venue.end_at&.strftime("%b %-d, %Y %l:%M %p") }
+      TableCell do
+        div do
+          plain "$#{'%.2f' % @event_venue.actual_cost}" if @event_venue.actual_cost
+        end
+        terms = @event_venue.payment_terms.to_a
+        if terms.any?
+          p(class: "text-xs text-muted-foreground mt-0.5") { "#{terms.size} payment #{'term'.pluralize(terms.size)}" }
+        end
+      end
       TableCell { @event_venue.notes&.truncate(50) }
       TableCell do
         div(class: "flex items-center gap-2") do

@@ -15,7 +15,13 @@ class Views::EventSuppliers::Row < Views::Base
         Badge(variant: status_badge_variant) { @event_supplier.status.humanize }
       end
       TableCell do
-        plain "$#{'%.2f' % @event_supplier.actual_cost}" if @event_supplier.actual_cost
+        div do
+          plain "$#{'%.2f' % @event_supplier.actual_cost}" if @event_supplier.actual_cost
+        end
+        terms = @event_supplier.payment_terms.to_a
+        if terms.any?
+          p(class: "text-xs text-muted-foreground mt-0.5") { "#{terms.size} payment #{'term'.pluralize(terms.size)}" }
+        end
       end
       TableCell do
         div(class: "flex items-center gap-2") do

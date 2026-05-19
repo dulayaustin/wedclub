@@ -1,0 +1,116 @@
+require "rails_helper"
+
+RSpec.describe PaymentTerm, type: :model do
+  describe "associations" do
+    it { should belong_to(:payable) }
+  end
+
+  describe "enums" do
+    it { should define_enum_for(:amount_type).with_values({ percentage: 0, fixed: 1 }).with_prefix }
+    it { should define_enum_for(:offset_unit).with_values({ days: 0, weeks: 1, months: 2 }).with_prefix }
+    it { should define_enum_for(:offset_direction).with_values({ before: 0, after: 1 }).with_prefix }
+    it { should define_enum_for(:anchor).with_values({ event_date: 0, booked_date: 1 }).with_prefix }
+  end
+
+  describe "validations" do
+    subject { build(:payment_term) }
+
+    it { should validate_presence_of(:amount_value) }
+
+    it "requires amount_value > 0" do
+      term = build(:payment_term, amount_value: 0)
+      expect(term).not_to be_valid
+      expect(term.errors[:amount_value]).to be_present
+    end
+
+    it "rejects percentage amount_value > 100" do
+      term = build(:payment_term, :percentage, amount_value: 150)
+      expect(term).not_to be_valid
+      expect(term.errors[:amount_value]).to be_present
+    end
+
+    it "allows percentage amount_value <= 100" do
+      term = build(:payment_term, :percentage, amount_value: 100)
+      expect(term).to be_valid
+    end
+
+    it "allows fixed amount_value > 100" do
+      term = build(:payment_term, :fixed, amount_value: 5000)
+      expect(term).to be_valid
+    end
+
+    it "rejects negative offset_value" do
+      term = build(:payment_term, offset_value: -1)
+      expect(term).not_to be_valid
+      expect(term.errors[:offset_value]).to be_present
+    end
+
+    it "allows offset_value 0" do
+      term = build(:payment_term, offset_value: 0)
+      expect(term).to be_valid
+    end
+  end
+
+  describe "#due_date" do
+    let(:event_date) { Date.new(2026, 12, 1) }
+    let(:event)      { create(:event, event_date: event_date) }
+    let(:supplier)   { create(:event_supplier, event: event) }
+
+    it "subtracts days before event_date" do
+      term = build(:payment_term, payable: supplier, offset_value: 7, offset_unit: :days,
+                                  offset_direction: :before, anchor: :event_date)
+      expect(term.due_date.to_date).to eq(event_date - 7.days)
+    end
+
+    it "subtracts weeks before event_date" do
+      term = build(:payment_term, payable: supplier, offset_value: 2, offset_unit: :weeks,
+                                  offset_direction: :before, anchor: :event_date)
+      expect(term.due_date.to_date).to eq(event_date - 2.weeks)
+    end
+
+    it "subtracts months before event_date" do
+      term = build(:payment_term, payable: supplier, offset_value: 3, offset_unit: :months,
+                                  offset_direction: :before, anchor: :event_date)
+      expect(term.due_date.to_date).to eq(event_date - 3.months)
+    end
+
+    it "adds days after event_date" do
+      term = build(:payment_term, payable: supplier, offset_value: 5, offset_unit: :days,
+                                  offset_direction: :after, anchor: :event_date)
+      expect(term.due_date.to_date).to eq(event_date + 5.days)
+    end
+
+    it "returns nil when anchor date is missing" do
+      supplier_no_event = create(:event_supplier, event: create(:event, event_date: nil))
+      term = build(:payment_term, payable: supplier_no_event, anchor: :event_date)
+      expect(term.due_date).to be_nil
+    end
+
+    it "uses booked_at when anchor is booked_date on a supplier" do
+      booked_supplier = create(:event_supplier, :booked, event: event)
+      term = build(:payment_term, payable: booked_supplier, offset_value: 1, offset_unit: :days,
+                                  offset_direction: :after, anchor: :booked_date)
+      expect(term.due_date.to_date).to eq((booked_supplier.booked_at + 1.day).to_date)
+    end
+  end
+
+  describe "#absolute_amount" do
+    let(:supplier) { create(:event_supplier, actual_cost: 10_000) }
+
+    it "returns percentage of payable total" do
+      term = build(:payment_term, payable: supplier, amount_type: :percentage, amount_value: 25)
+      expect(term.absolute_amount).to eq(2_500)
+    end
+
+    it "returns fixed amount as-is" do
+      term = build(:payment_term, payable: supplier, amount_type: :fixed, amount_value: 1_234.56)
+      expect(term.absolute_amount).to eq(1_234.56)
+    end
+
+    it "returns 0 for percentage when total is 0" do
+      supplier_no_cost = create(:event_supplier, actual_cost: nil)
+      term = build(:payment_term, payable: supplier_no_cost, amount_type: :percentage, amount_value: 50)
+      expect(term.absolute_amount).to eq(0)
+    end
+  end
+end
