@@ -42,7 +42,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
             @event_supplier.actual_cost ? "$#{'%.2f' % @event_supplier.actual_cost}" : "—"
           end
           if @event_supplier.status_booked?
-            detail_item("Booked At") { @event_supplier.booked_at&.strftime("%b %-d, %Y %-l:%M %p") }
+            detail_item("Booked At") { @event_supplier.booked_at&.strftime("%b %-d, %Y") }
           end
           if @event_supplier.status_cancelled?
             detail_item("Cancelled At") { @event_supplier.cancelled_at&.strftime("%b %-d, %Y %-l:%M %p") }

@@ -222,44 +222,77 @@ class Views::EventVenues::Form < Views::Base
         end
       end
 
-      div(class: "grid grid-cols-2 gap-4") do
-        FormField do
-          FormFieldLabel { "Status" }
-          Select do
-            SelectInput(
-              name:  "event_venue[status]",
-              value: @event_venue.status.to_s,
-              id:    "event_venue_status"
-            )
-            SelectTrigger do
-              SelectValue(
-                placeholder: "Select status",
-                id:          "event_venue_status"
-              ) { @event_venue.status&.humanize }
-            end
-            SelectContent(outlet_id: "event_venue_status") do
-              SelectGroup do
-                EventVenue.statuses.each_key do |s|
-                  SelectItem(value: s) { s.humanize }
+      div(data: { controller: "booked-at-toggle" }) do
+        div(class: "grid grid-cols-2 gap-4") do
+          FormField do
+            FormFieldLabel { "Status" }
+            Select do
+              SelectInput(
+                name:  "event_venue[status]",
+                value: @event_venue.status.to_s,
+                id:    "event_venue_status",
+                data:  {
+                  booked_at_toggle_target: "statusInput",
+                  action:                  "change->booked-at-toggle#update"
+                }
+              )
+              SelectTrigger do
+                SelectValue(
+                  placeholder: "Select status",
+                  id:          "event_venue_status"
+                ) { @event_venue.status&.humanize }
+              end
+              SelectContent(outlet_id: "event_venue_status") do
+                SelectGroup do
+                  EventVenue.statuses.each_key do |s|
+                    SelectItem(value: s) { s.humanize }
+                  end
                 end
               end
             end
+            FormFieldError { @event_venue.errors[:status].first }
           end
-          FormFieldError { @event_venue.errors[:status].first }
+
+          FormField do
+            FormFieldLabel(for: "event_venue_actual_cost") { "Actual Cost" }
+            Input(
+              id:          "event_venue_actual_cost",
+              type:        :number,
+              name:        "event_venue[actual_cost]",
+              value:       @event_venue.actual_cost.to_s,
+              placeholder: "0.00",
+              step:        "0.01",
+              min:         "0"
+            )
+            FormFieldError { @event_venue.errors[:actual_cost].first }
+          end
         end
 
-        FormField do
-          FormFieldLabel(for: "event_venue_actual_cost") { "Actual Cost" }
-          Input(
-            id:          "event_venue_actual_cost",
-            type:        :number,
-            name:        "event_venue[actual_cost]",
-            value:       @event_venue.actual_cost.to_s,
-            placeholder: "0.00",
-            step:        "0.01",
-            min:         "0"
-          )
-          FormFieldError { @event_venue.errors[:actual_cost].first }
+        div(
+          class:  "grid grid-cols-2 gap-4 mt-4",
+          hidden: !@event_venue.status_booked?,
+          data:   { booked_at_toggle_target: "field" }
+        ) do
+          FormField do
+            FormFieldLabel(for: "event_venue_booked_at") { "Booked At" }
+            Popover(options: { trigger: "click" }) do
+              PopoverTrigger(class: "w-full") do
+                Input(
+                  type:            :string,
+                  placeholder:     "Select a date",
+                  id:              "event_venue_booked_at",
+                  name:            "event_venue[booked_at]",
+                  value:           @event_venue.booked_at&.to_date&.to_s,
+                  disabled:        !@event_venue.status_booked?,
+                  data_controller: "ruby-ui--calendar-input"
+                )
+              end
+              PopoverContent do
+                Calendar(input_id: "#event_venue_booked_at", selected_date: @event_venue.booked_at&.to_date)
+              end
+            end
+            FormFieldError { @event_venue.errors[:booked_at].first }
+          end
         end
       end
 

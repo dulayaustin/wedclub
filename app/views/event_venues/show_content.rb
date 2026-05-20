@@ -46,7 +46,7 @@ class Views::EventVenues::ShowContent < Views::Base
           end
           detail_item("Notes") { @event_venue.notes.presence || "—" }
           if @event_venue.status_booked?
-            detail_item("Booked At") { @event_venue.booked_at&.strftime("%b %-d, %Y %-l:%M %p") }
+            detail_item("Booked At") { @event_venue.booked_at&.strftime("%b %-d, %Y") }
           end
           if @event_venue.status_cancelled?
             detail_item("Cancelled At") { @event_venue.cancelled_at&.strftime("%b %-d, %Y %-l:%M %p") }

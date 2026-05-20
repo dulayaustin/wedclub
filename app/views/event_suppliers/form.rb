@@ -62,44 +62,77 @@ class Views::EventSuppliers::Form < Views::Base
         FormFieldError { @event_supplier.errors[:supplier_category_id].first }
       end
 
-      div(class: "grid grid-cols-2 gap-4") do
-        FormField do
-          FormFieldLabel { "Status" }
-          Select do
-            SelectInput(
-              name:  "event_supplier[status]",
-              value: @event_supplier.status.to_s,
-              id:    "event_supplier_status"
-            )
-            SelectTrigger do
-              SelectValue(
-                placeholder: "Select status",
-                id:          "event_supplier_status"
-              ) { @event_supplier.status&.humanize }
-            end
-            SelectContent(outlet_id: "event_supplier_status") do
-              SelectGroup do
-                EventSupplier.statuses.each_key do |s|
-                  SelectItem(value: s) { s.humanize }
+      div(data: { controller: "booked-at-toggle" }) do
+        div(class: "grid grid-cols-2 gap-4") do
+          FormField do
+            FormFieldLabel { "Status" }
+            Select do
+              SelectInput(
+                name:  "event_supplier[status]",
+                value: @event_supplier.status.to_s,
+                id:    "event_supplier_status",
+                data:  {
+                  booked_at_toggle_target: "statusInput",
+                  action:                  "change->booked-at-toggle#update"
+                }
+              )
+              SelectTrigger do
+                SelectValue(
+                  placeholder: "Select status",
+                  id:          "event_supplier_status"
+                ) { @event_supplier.status&.humanize }
+              end
+              SelectContent(outlet_id: "event_supplier_status") do
+                SelectGroup do
+                  EventSupplier.statuses.each_key do |s|
+                    SelectItem(value: s) { s.humanize }
+                  end
                 end
               end
             end
+            FormFieldError { @event_supplier.errors[:status].first }
           end
-          FormFieldError { @event_supplier.errors[:status].first }
+
+          FormField do
+            FormFieldLabel(for: "event_supplier_actual_cost") { "Actual Cost" }
+            Input(
+              id:          "event_supplier_actual_cost",
+              type:        :number,
+              name:        "event_supplier[actual_cost]",
+              value:       @event_supplier.actual_cost.to_s,
+              placeholder: "0.00",
+              step:        "0.01",
+              min:         "0"
+            )
+            FormFieldError { @event_supplier.errors[:actual_cost].first }
+          end
         end
 
-        FormField do
-          FormFieldLabel(for: "event_supplier_actual_cost") { "Actual Cost" }
-          Input(
-            id:          "event_supplier_actual_cost",
-            type:        :number,
-            name:        "event_supplier[actual_cost]",
-            value:       @event_supplier.actual_cost.to_s,
-            placeholder: "0.00",
-            step:        "0.01",
-            min:         "0"
-          )
-          FormFieldError { @event_supplier.errors[:actual_cost].first }
+        div(
+          class:  "grid grid-cols-2 gap-4 mt-4",
+          hidden: !@event_supplier.status_booked?,
+          data:   { booked_at_toggle_target: "field" }
+        ) do
+          FormField do
+            FormFieldLabel(for: "event_supplier_booked_at") { "Booked At" }
+            Popover(options: { trigger: "click" }) do
+              PopoverTrigger(class: "w-full") do
+                Input(
+                  type:            :string,
+                  placeholder:     "Select a date",
+                  id:              "event_supplier_booked_at",
+                  name:            "event_supplier[booked_at]",
+                  value:           @event_supplier.booked_at&.to_date&.to_s,
+                  disabled:        !@event_supplier.status_booked?,
+                  data_controller: "ruby-ui--calendar-input"
+                )
+              end
+              PopoverContent do
+                Calendar(input_id: "#event_supplier_booked_at", selected_date: @event_supplier.booked_at&.to_date)
+              end
+            end
+            FormFieldError { @event_supplier.errors[:booked_at].first }
+          end
         end
       end
 

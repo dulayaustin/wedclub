@@ -44,7 +44,7 @@ class EventSupplier < ApplicationRecord
 
   def set_status_timestamps
     return unless status_changed?
-    self.booked_at    = Time.current if status_booked?
-    self.cancelled_at = Time.current if status_cancelled?
+    self.booked_at    = Time.current if status_booked?    && booked_at.blank?
+    self.cancelled_at = Time.current if status_cancelled? && cancelled_at.blank?
   end
 end
