@@ -10,7 +10,12 @@ class Views::EventVenues::Row < Views::Base
       TableCell do
         Badge(variant: :outline) { @event_venue.role.humanize }
       end
-      TableCell { @event_venue.venue.name }
+      TableCell do
+        Link(href: event_venue_path(@event_venue), variant: :ghost) { @event_venue.venue.name }
+      end
+      TableCell do
+        Badge(variant: status_badge_variant) { @event_venue.status.humanize }
+      end
       TableCell { @event_venue.start_at&.strftime("%b %-d, %Y %l:%M %p") }
       TableCell { @event_venue.end_at&.strftime("%b %-d, %Y %l:%M %p") }
       TableCell do
@@ -25,6 +30,7 @@ class Views::EventVenues::Row < Views::Base
       TableCell { @event_venue.notes&.truncate(50) }
       TableCell do
         div(class: "flex items-center gap-2") do
+          Link(href: event_venue_path(@event_venue), variant: :ghost, size: :sm) { "View" }
           Sheet do
             SheetTrigger do
               Button(variant: :ghost, size: :sm) { "Edit" }
@@ -71,6 +77,15 @@ class Views::EventVenues::Row < Views::Base
   end
 
   private
+
+  def status_badge_variant
+    case @event_venue.status
+    when "prospective" then :outline
+    when "booked"      then :default
+    when "cancelled"   then :destructive
+    else :outline
+    end
+  end
 
   def available_roles_for_edit
     taken = @event_venue.event.event_venues.where.not(id: @event_venue.id).pluck(:role)

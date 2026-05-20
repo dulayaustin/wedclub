@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_19_140058) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_20_131809) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -76,12 +76,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_19_140058) do
 
   create_table "event_venues", force: :cascade do |t|
     t.decimal "actual_cost", precision: 10, scale: 2
+    t.datetime "booked_at"
+    t.datetime "cancelled_at"
     t.datetime "created_at", null: false
     t.datetime "end_at"
     t.bigint "event_id", null: false
     t.text "notes"
     t.integer "role", null: false
     t.datetime "start_at"
+    t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.bigint "venue_id", null: false
     t.index ["event_id", "role"], name: "index_event_venues_on_event_id_and_role", unique: true

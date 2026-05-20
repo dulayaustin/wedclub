@@ -1,10 +1,14 @@
 class EventVenuesController < ApplicationController
   before_action :require_account
   before_action :require_event
-  before_action :set_event_venue, only: [ :update, :destroy ]
+  before_action :set_event_venue, only: [ :show, :update, :destroy ]
 
   def index
     render Views::EventVenues::Index.new(event_venues: current_event.event_venues.includes(:venue).order(:role))
+  end
+
+  def show
+    render Views::EventVenues::Show.new(event_venue: @event_venue)
   end
 
   def create
@@ -53,8 +57,12 @@ class EventVenuesController < ApplicationController
     if @event_venue.update(event_venue_params)
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("event-venue-row-#{@event_venue.id}",
-            render_to_string(Views::EventVenues::Row.new(event_venue: @event_venue), layout: false))
+          render turbo_stream: [
+            turbo_stream.replace("event-venue-row-#{@event_venue.id}",
+              render_to_string(Views::EventVenues::Row.new(event_venue: @event_venue), layout: false)),
+            turbo_stream.replace("event-venue-show-content-#{@event_venue.id}",
+              render_to_string(Views::EventVenues::ShowContent.new(event_venue: @event_venue), layout: false))
+          ]
         end
         format.html { redirect_to event_venues_path }
       end
@@ -99,13 +107,15 @@ class EventVenuesController < ApplicationController
   def event_venue_params
     permitted = params.expect(
       event_venue: [
-        :venue_id, :role, :start_at, :end_at, :notes, :actual_cost,
+        :venue_id, :role, :start_at, :end_at, :notes, :actual_cost, :status, :contract,
+        { packages: [] },
         { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :offset_value, :offset_unit, :offset_direction, :anchor, :position ] ] }
       ]
     )
     venue_id = permitted[:venue_id]
     permitted.delete(:venue_id) if venue_id.present? && !Venue.exists?(venue_id.to_i)
     permitted.delete(:role) if permitted[:role].blank?
+    permitted.delete(:status) if permitted[:status].blank?
     permitted.delete(:actual_cost) if permitted[:actual_cost].blank?
     permitted
   end

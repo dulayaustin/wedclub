@@ -37,6 +37,24 @@ RSpec.describe "EventVenues", type: :system do
         expect(page).to have_css("td", text: "Grand Ballroom")
         expect(page).to have_css("td", text: "Ceremony")
       end
+
+      it "displays the status badge" do
+        expect(page).to have_css("td", text: "Prospective")
+      end
+    end
+
+    context "viewing the show page for a booked venue" do
+      let!(:event_venue) do
+        create(:event_venue, :booked, event: event, venue: venue, role: :ceremony)
+      end
+
+      before { visit event_venue_path(event_venue) }
+
+      it "renders the show page with status badge and Booked At timestamp" do
+        expect(page).to have_css("h1", text: "Grand Ballroom")
+        expect(page).to have_text("Booked")
+        expect(page).to have_text("Booked At")
+      end
     end
 
     context "with both roles taken" do

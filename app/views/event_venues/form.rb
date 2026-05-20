@@ -11,7 +11,7 @@ class Views::EventVenues::Form < Views::Base
   end
 
   def view_template
-    form_attrs = { action: form_url, method: :post, class: "space-y-4" }
+    form_attrs = { action: form_url, method: :post, enctype: "multipart/form-data", class: "space-y-4" }
     form_attrs[:id] = @form_id if @form_id
     form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
     Form(**form_attrs) do
@@ -222,24 +222,96 @@ class Views::EventVenues::Form < Views::Base
         end
       end
 
-      FormField do
-        FormFieldLabel(for: "event_venue_actual_cost") { "Actual Cost" }
-        Input(
-          id:          "event_venue_actual_cost",
-          type:        :number,
-          name:        "event_venue[actual_cost]",
-          value:       @event_venue.actual_cost.to_s,
-          placeholder: "0.00",
-          step:        "0.01",
-          min:         "0"
-        )
-        FormFieldError { @event_venue.errors[:actual_cost].first }
+      div(class: "grid grid-cols-2 gap-4") do
+        FormField do
+          FormFieldLabel { "Status" }
+          Select do
+            SelectInput(
+              name:  "event_venue[status]",
+              value: @event_venue.status.to_s,
+              id:    "event_venue_status"
+            )
+            SelectTrigger do
+              SelectValue(
+                placeholder: "Select status",
+                id:          "event_venue_status"
+              ) { @event_venue.status&.humanize }
+            end
+            SelectContent(outlet_id: "event_venue_status") do
+              SelectGroup do
+                EventVenue.statuses.each_key do |s|
+                  SelectItem(value: s) { s.humanize }
+                end
+              end
+            end
+          end
+          FormFieldError { @event_venue.errors[:status].first }
+        end
+
+        FormField do
+          FormFieldLabel(for: "event_venue_actual_cost") { "Actual Cost" }
+          Input(
+            id:          "event_venue_actual_cost",
+            type:        :number,
+            name:        "event_venue[actual_cost]",
+            value:       @event_venue.actual_cost.to_s,
+            placeholder: "0.00",
+            step:        "0.01",
+            min:         "0"
+          )
+          FormFieldError { @event_venue.errors[:actual_cost].first }
+        end
       end
 
       FormField do
         FormFieldLabel(for: "event_venue_notes") { "Notes" }
         Textarea(id: "event_venue_notes", name: "event_venue[notes]", rows: "3") { @event_venue.notes.to_s }
         FormFieldError { @event_venue.errors[:notes].first }
+      end
+
+      FormField do
+        FormFieldLabel(for: "event_venue_contract") { "Contract" }
+        if @event_venue.persisted? && @event_venue.contract.attached?
+          div(class: "mb-2 text-sm text-muted-foreground") do
+            a(
+              href:   rails_blob_path(@event_venue.contract, disposition: :attachment),
+              target: "_blank",
+              class:  "underline hover:text-foreground"
+            ) { @event_venue.contract.filename.to_s }
+            span(class: "ml-2 text-xs") { "(replace below)" }
+          end
+        end
+        Input(
+          id:   "event_venue_contract",
+          type: :file,
+          name: "event_venue[contract]"
+        )
+        FormFieldError { @event_venue.errors[:contract].first }
+      end
+
+      FormField do
+        FormFieldLabel(for: "event_venue_packages") { "Packages" }
+        if @event_venue.persisted? && @event_venue.packages.attached?
+          ul(class: "mb-2 space-y-1") do
+            @event_venue.packages.each do |pkg|
+              li(class: "text-sm text-muted-foreground") do
+                a(
+                  href:   rails_blob_path(pkg, disposition: :attachment),
+                  target: "_blank",
+                  class:  "underline hover:text-foreground"
+                ) { pkg.filename.to_s }
+              end
+            end
+          end
+          p(class: "text-xs text-muted-foreground mb-2") { "Uploading new files adds to existing." }
+        end
+        Input(
+          id:       "event_venue_packages",
+          type:     :file,
+          name:     "event_venue[packages][]",
+          multiple: true
+        )
+        FormFieldError { @event_venue.errors[:packages].first }
       end
 
       render Views::Shared::PaymentTermsSection.new(

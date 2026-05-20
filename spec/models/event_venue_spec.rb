@@ -35,6 +35,12 @@ RSpec.describe EventVenue, type: :model do
 
   describe "enums" do
     it { should define_enum_for(:role).with_values({ ceremony: 0, reception: 1 }).with_prefix }
+
+    it do
+      should define_enum_for(:status)
+        .with_values({ prospective: 0, booked: 1, cancelled: 2 })
+        .with_prefix
+    end
   end
 
   describe "validations" do
@@ -71,6 +77,52 @@ RSpec.describe EventVenue, type: :model do
       it "is valid" do
         event_venue = create(:event_venue, start_at: nil, end_at: nil)
         expect(event_venue).to be_valid
+      end
+    end
+  end
+
+  describe "status timestamp callbacks" do
+    context "when status changes to booked" do
+      it "sets booked_at" do
+        ev = create(:event_venue, status: :prospective)
+        expect { ev.update!(status: :booked) }.to change { ev.reload.booked_at }.from(nil)
+      end
+
+      it "does not set cancelled_at" do
+        ev = create(:event_venue, status: :prospective)
+        ev.update!(status: :booked)
+        expect(ev.reload.cancelled_at).to be_nil
+      end
+    end
+
+    context "when status changes to cancelled" do
+      it "sets cancelled_at" do
+        ev = create(:event_venue, status: :prospective)
+        expect { ev.update!(status: :cancelled) }.to change { ev.reload.cancelled_at }.from(nil)
+      end
+
+      it "does not set booked_at" do
+        ev = create(:event_venue, status: :prospective)
+        ev.update!(status: :cancelled)
+        expect(ev.reload.booked_at).to be_nil
+      end
+    end
+
+    context "when status does not change" do
+      it "does not overwrite booked_at on re-save" do
+        ev = create(:event_venue, status: :prospective)
+        ev.update!(status: :booked)
+        original_booked_at = ev.reload.booked_at
+
+        ev.update!(notes: "Updated notes")
+        expect(ev.reload.booked_at).to eq(original_booked_at)
+      end
+    end
+
+    context "on initial create with status: :booked" do
+      it "sets booked_at at creation" do
+        ev = create(:event_venue, status: :booked)
+        expect(ev.reload.booked_at).not_to be_nil
       end
     end
   end

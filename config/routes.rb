@@ -23,7 +23,7 @@ Rails.application.routes.draw do
   resources :guests, only: [ :index, :create, :update, :destroy ]
   resources :guest_categories, only: [ :index, :create, :update, :destroy ]
   resources :venues, only: [ :index, :show, :create, :update, :destroy ]
-  resources :event_venues, only: [ :index, :create, :update, :destroy ]
+  resources :event_venues, only: [ :index, :show, :create, :update, :destroy ]
   resources :supplier_categories, only: [ :index, :create, :update, :destroy ]
   resources :event_suppliers, only: [ :index, :show, :create, :update, :destroy ]
 end

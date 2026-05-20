@@ -38,6 +38,7 @@ class Views::EventVenues::Index < Views::Base
           TableRow do
             TableHead { "Role" }
             TableHead { "Venue" }
+            TableHead { "Status" }
             TableHead { "Start" }
             TableHead { "End" }
             TableHead { "Cost" }
