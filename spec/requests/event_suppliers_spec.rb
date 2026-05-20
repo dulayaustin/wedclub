@@ -64,6 +64,34 @@ RSpec.describe "EventSuppliers", type: :request do
 
         expect(event_supplier.reload.booked_at).not_to be_nil
       end
+
+      it "honors a user-supplied booked_at" do
+        chosen = 5.days.ago.change(usec: 0)
+        patch event_supplier_path(event_supplier),
+              params: { event_supplier: { status: "booked", booked_at: chosen.iso8601 } }
+
+        expect(event_supplier.reload.booked_at).to be_within(1.second).of(chosen)
+      end
+
+      it "falls back to the model default when booked_at is blank" do
+        patch event_supplier_path(event_supplier),
+              params: { event_supplier: { status: "booked", booked_at: "" } }
+
+        expect(event_supplier.reload.booked_at).to be_within(5.seconds).of(Time.current)
+      end
+    end
+
+    context "editing booked_at on an already-booked supplier" do
+      before { event_supplier.update!(status: :booked) }
+
+      it "updates booked_at without changing status" do
+        chosen = 10.days.ago.change(usec: 0)
+        patch event_supplier_path(event_supplier),
+              params: { event_supplier: { booked_at: chosen.iso8601 } }
+
+        expect(event_supplier.reload.booked_at).to be_within(1.second).of(chosen)
+        expect(event_supplier.status).to eq("booked")
+      end
     end
 
     context "with blank name" do

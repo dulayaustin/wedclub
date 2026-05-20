@@ -96,6 +96,64 @@ RSpec.describe "EventSuppliers", type: :system do
     end
   end
 
+  describe "editable booked_at via the sheet", js: true do
+    let!(:event_supplier) { create(:event_supplier, event: event, name: "Bloom Florists", status: :prospective) }
+
+    before { visit event_suppliers_path }
+
+    it "hides booked_at until status is Booked, then persists the chosen date" do
+      within("#event-supplier-row-#{event_supplier.id}") { click_button "Edit" }
+      expect(page).to have_css("h3", text: "Edit Supplier")
+
+      form = "form#event-supplier-edit-form-#{event_supplier.id}"
+
+      expect(page).not_to have_field("event_supplier_booked_at", visible: true)
+
+      within(form) do
+        find("[data-ruby-ui--select-target='trigger']").click
+        find("[data-ruby-ui--select-target='item']", text: "Booked").click
+      end
+
+      expect(page).to have_field("event_supplier_booked_at", visible: true)
+      expect(find("#event_supplier_booked_at").value).to eq(Date.current.iso8601)
+
+      find("#event_supplier_booked_at").set("2024-03-15")
+      within(form) { click_button "Update Supplier" }
+
+      expect(page).to have_css("td", text: "Bloom Florists")
+      expect(event_supplier.reload.booked_at.to_date).to eq(Date.new(2024, 3, 15))
+      expect(event_supplier.status).to eq("booked")
+    end
+
+    context "when reverting status away from Booked" do
+      let!(:event_supplier) do
+        create(:event_supplier, event: event, name: "Bloom Florists",
+                                status: :booked, booked_at: 2.days.ago)
+      end
+
+      it "hides the field and preserves the stored booked_at on save" do
+        original = event_supplier.booked_at
+
+        within("#event-supplier-row-#{event_supplier.id}") { click_button "Edit" }
+        form = "form#event-supplier-edit-form-#{event_supplier.id}"
+
+        expect(page).to have_field("event_supplier_booked_at", visible: true)
+
+        within(form) do
+          find("[data-ruby-ui--select-target='trigger']").click
+          find("[data-ruby-ui--select-target='item']", text: "Prospective").click
+        end
+
+        expect(page).not_to have_field("event_supplier_booked_at", visible: true)
+
+        within(form) { click_button "Update Supplier" }
+
+        expect(page).to have_css("td", text: "Bloom Florists")
+        expect(event_supplier.reload.booked_at).to be_within(1.second).of(original)
+      end
+    end
+  end
+
   describe "deleting a supplier", js: true do
     let!(:event_supplier) { create(:event_supplier, event: event, name: "Teardown Supplier") }
 

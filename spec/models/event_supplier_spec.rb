@@ -115,5 +115,36 @@ RSpec.describe EventSupplier, type: :model do
         expect(es.reload.booked_at).not_to be_nil
       end
     end
+
+    context "with a user-supplied booked_at" do
+      it "preserves the provided booked_at when transitioning to booked" do
+        chosen   = 3.days.ago.change(usec: 0)
+        es       = create(:event_supplier, status: :prospective)
+        es.update!(status: :booked, booked_at: chosen)
+        expect(es.reload.booked_at).to be_within(1.second).of(chosen)
+      end
+
+      it "preserves the provided booked_at when created already booked" do
+        chosen = 1.week.ago.change(usec: 0)
+        es     = create(:event_supplier, status: :booked, booked_at: chosen)
+        expect(es.reload.booked_at).to be_within(1.second).of(chosen)
+      end
+
+      it "allows editing booked_at on an already-booked record" do
+        es     = create(:event_supplier, status: :booked)
+        chosen = 2.days.ago.change(usec: 0)
+        es.update!(booked_at: chosen)
+        expect(es.reload.booked_at).to be_within(1.second).of(chosen)
+      end
+    end
+
+    context "with a user-supplied cancelled_at" do
+      it "preserves the provided cancelled_at when transitioning to cancelled" do
+        chosen = 4.days.ago.change(usec: 0)
+        es     = create(:event_supplier, status: :prospective)
+        es.update!(status: :cancelled, cancelled_at: chosen)
+        expect(es.reload.cancelled_at).to be_within(1.second).of(chosen)
+      end
+    end
   end
 end
