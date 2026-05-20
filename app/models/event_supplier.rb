@@ -40,13 +40,6 @@ class EventSupplier < ApplicationRecord
 
   before_save :set_status_timestamps
 
-  def payment_terms_anchor_date(anchor)
-    case anchor
-    when :event_date  then event&.event_date
-    when :booked_date then booked_at
-    end
-  end
-
   private
 
   def set_status_timestamps
