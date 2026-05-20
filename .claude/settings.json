@@ -5,6 +5,7 @@
       "Bash(bundle exec:*)",
       "Bash(bin/bundler-audit)",
       "Bash(bin/bundler-audit 2>&1)",
+      "Bash(bin/rubocop:*)",
       "Bash(yes)"
     ],
     "deny": []
