@@ -51,7 +51,7 @@ RSpec.describe PaymentTerm, type: :model do
     end
   end
 
-  describe "#due_date" do
+  describe "#computed_due_date" do
     let(:event_date) { Date.new(2026, 12, 1) }
     let(:event)      { create(:event, event_date: event_date) }
     let(:supplier)   { create(:event_supplier, event: event) }
@@ -59,38 +59,78 @@ RSpec.describe PaymentTerm, type: :model do
     it "subtracts days before event_date" do
       term = build(:payment_term, payable: supplier, offset_value: 7, offset_unit: :days,
                                   offset_direction: :before, anchor: :event_date)
-      expect(term.due_date.to_date).to eq(event_date - 7.days)
+      expect(term.computed_due_date.to_date).to eq(event_date - 7.days)
     end
 
     it "subtracts weeks before event_date" do
       term = build(:payment_term, payable: supplier, offset_value: 2, offset_unit: :weeks,
                                   offset_direction: :before, anchor: :event_date)
-      expect(term.due_date.to_date).to eq(event_date - 2.weeks)
+      expect(term.computed_due_date.to_date).to eq(event_date - 2.weeks)
     end
 
     it "subtracts months before event_date" do
       term = build(:payment_term, payable: supplier, offset_value: 3, offset_unit: :months,
                                   offset_direction: :before, anchor: :event_date)
-      expect(term.due_date.to_date).to eq(event_date - 3.months)
+      expect(term.computed_due_date.to_date).to eq(event_date - 3.months)
     end
 
     it "adds days after event_date" do
       term = build(:payment_term, payable: supplier, offset_value: 5, offset_unit: :days,
                                   offset_direction: :after, anchor: :event_date)
-      expect(term.due_date.to_date).to eq(event_date + 5.days)
+      expect(term.computed_due_date.to_date).to eq(event_date + 5.days)
     end
 
     it "returns nil when anchor date is missing" do
       supplier_no_event = create(:event_supplier, event: create(:event, event_date: nil))
       term = build(:payment_term, payable: supplier_no_event, anchor: :event_date)
-      expect(term.due_date).to be_nil
+      expect(term.computed_due_date).to be_nil
     end
 
     it "uses booked_at when anchor is booked_date on a supplier" do
       booked_supplier = create(:event_supplier, :booked, event: event)
       term = build(:payment_term, payable: booked_supplier, offset_value: 1, offset_unit: :days,
                                   offset_direction: :after, anchor: :booked_date)
-      expect(term.due_date.to_date).to eq((booked_supplier.booked_at + 1.day).to_date)
+      expect(term.computed_due_date.to_date).to eq((booked_supplier.booked_at + 1.day).to_date)
+    end
+  end
+
+  describe "#due_date" do
+    let(:event_date) { Date.new(2026, 12, 1) }
+    let(:event)      { create(:event, event_date: event_date) }
+    let(:supplier)   { create(:event_supplier, event: event) }
+
+    it "falls back to the computed value when no override is stored" do
+      term = build(:payment_term, payable: supplier, offset_value: 7, offset_unit: :days,
+                                  offset_direction: :before, anchor: :event_date)
+      expect(term.due_date.to_date).to eq(event_date - 7.days)
+    end
+
+    it "returns the stored override when present, ignoring offset fields" do
+      override = Date.new(2026, 6, 15)
+      term = build(:payment_term, payable: supplier, offset_value: 7, offset_unit: :days,
+                                  offset_direction: :before, anchor: :event_date,
+                                  due_date: override)
+      expect(term.due_date).to eq(override)
+    end
+
+    it "returns nil when there is no override and no anchor date" do
+      supplier_no_event = create(:event_supplier, event: create(:event, event_date: nil))
+      term = build(:payment_term, payable: supplier_no_event, anchor: :event_date)
+      expect(term.due_date).to be_nil
+    end
+  end
+
+  describe "#due_date_overridden?" do
+    let(:supplier) { create(:event_supplier) }
+
+    it "is true when a due_date is stored" do
+      term = build(:payment_term, payable: supplier, due_date: Date.new(2026, 6, 15))
+      expect(term.due_date_overridden?).to be(true)
+    end
+
+    it "is false when no due_date is stored" do
+      term = build(:payment_term, payable: supplier, due_date: nil)
+      expect(term.due_date_overridden?).to be(false)
     end
   end
 

@@ -113,7 +113,7 @@ class EventSuppliersController < ApplicationController
       event_supplier: [
         :name, :supplier_category_id, :actual_cost, :status, :booked_at, :contract,
         { packages: [] },
-        { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :offset_value, :offset_unit, :offset_direction, :anchor, :position ] ] }
+        { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :offset_value, :offset_unit, :offset_direction, :anchor, :due_date, :position ] ] }
       ]
     )
     permitted.delete(:supplier_category_id) if permitted[:supplier_category_id].blank?

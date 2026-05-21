@@ -29,11 +29,21 @@ class PaymentTerm < ApplicationRecord
   validates :offset_value, presence: true, numericality: { greater_than_or_equal_to: 0, only_integer: true }
 
   def due_date
+    self[:due_date] || computed_due_date
+  end
+
+  def computed_due_date
+    return nil if payable.nil?
+
     anchor_date = payable.payment_terms_anchor_date(anchor.to_sym)
     return nil if anchor_date.blank?
 
     delta = offset_value.send(offset_unit)
     offset_direction_before? ? anchor_date - delta : anchor_date + delta
+  end
+
+  def due_date_overridden?
+    self[:due_date].present?
   end
 
   def absolute_amount

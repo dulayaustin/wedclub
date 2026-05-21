@@ -13,6 +13,14 @@ class Views::Shared::PaymentTermsFields < Views::Base
     @available_anchors = available_anchors
   end
 
+  def override_dom_id
+    "#{@parent_param}_payment_terms_#{@index}_override_due_date"
+  end
+
+  def due_date_dom_id
+    "#{@parent_param}_payment_terms_#{@index}_due_date"
+  end
+
   def view_template
     row_attrs = {
       class: "rounded-md border p-3 space-y-2 bg-muted/30",
@@ -101,6 +109,45 @@ class Views::Shared::PaymentTermsFields < Views::Base
           FormFieldLabel { "Anchor" }
           native_select(field_name(:anchor), @available_anchors, @payment_term.anchor)
           FormFieldError { @payment_term.errors[:anchor].first }
+        end
+      end
+
+      div(class: "space-y-2", data: { controller: "due-date-override" }) do
+        div(class: "flex items-center gap-2") do
+          Checkbox(
+            id:      override_dom_id,
+            checked: @payment_term.due_date_overridden?,
+            data:    {
+              due_date_override_target: "checkbox",
+              action:                   "change->due-date-override#toggle"
+            }
+          )
+          FormFieldLabel(for: override_dom_id) { "Customize due date" }
+        end
+
+        FormField do
+          FormFieldLabel(for: due_date_dom_id) { "Due date" }
+          input(type: :hidden, name: field_name(:due_date), value: "")
+          Popover(options: { trigger: "click" }) do
+            PopoverTrigger(class: "w-full") do
+              Input(
+                type:        :string,
+                placeholder: "Select a date",
+                id:          due_date_dom_id,
+                name:        field_name(:due_date),
+                value:       @payment_term.due_date&.to_date&.to_s,
+                disabled:    !@payment_term.due_date_overridden?,
+                data:        {
+                  controller:               "ruby-ui--calendar-input",
+                  due_date_override_target: "input"
+                }
+              )
+            end
+            PopoverContent do
+              Calendar(input_id: "##{due_date_dom_id}", selected_date: @payment_term.due_date&.to_date)
+            end
+          end
+          FormFieldError { @payment_term.errors[:due_date].first }
         end
       end
     end
