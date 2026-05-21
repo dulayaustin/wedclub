@@ -259,7 +259,7 @@ class Views::EventVenues::Form < Views::Base
               id:          "event_venue_actual_cost",
               type:        :number,
               name:        "event_venue[actual_cost]",
-              value:       @event_venue.actual_cost.to_s,
+              value:       helpers.number_with_precision(@event_venue.actual_cost, precision: 2),
               placeholder: "0.00",
               step:        "0.01",
               min:         "0"

@@ -107,7 +107,7 @@ class Views::Shared::PaymentTermsFields < Views::Base
             Input(
               type:        :number,
               name:        field_name(:amount_value),
-              value:       @payment_term.amount_value.to_s,
+              value:       helpers.number_with_precision(@payment_term.amount_value, precision: 2),
               placeholder: "0.00",
               step:        "0.01",
               min:         "0",
