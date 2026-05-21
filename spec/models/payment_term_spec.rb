@@ -6,10 +6,10 @@ RSpec.describe PaymentTerm, type: :model do
   end
 
   describe "enums" do
-    it { should define_enum_for(:amount_type).with_values({ percentage: 0, fixed: 1 }).with_prefix }
+    it { should define_enum_for(:amount_type).with_values({ fixed: 0, percentage: 1 }).with_prefix }
     it { should define_enum_for(:offset_unit).with_values({ days: 0, weeks: 1, months: 2 }).with_prefix }
-    it { should define_enum_for(:offset_direction).with_values({ before: 0, after: 1 }).with_prefix }
-    it { should define_enum_for(:anchor).with_values({ event_date: 0, booked_date: 1 }).with_prefix }
+    it { should define_enum_for(:offset_direction).with_values({ after: 0, before: 1 }).with_prefix }
+    it { should define_enum_for(:anchor).with_values({ booked_date: 0, event_date: 1 }).with_prefix }
   end
 
   describe "validations" do
