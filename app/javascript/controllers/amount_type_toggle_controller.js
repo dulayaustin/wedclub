@@ -16,6 +16,7 @@ export default class extends Controller {
     this.percentageFieldTarget.hidden = !isPercentage
     this.percentageInputTarget.disabled = !isPercentage
     this.amountValueTarget.readOnly = isPercentage
+    this.amountValueTarget.setAttribute("aria-disabled", isPercentage)
     if (isPercentage) this.recompute()
   }
 

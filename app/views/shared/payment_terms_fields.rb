@@ -112,6 +112,7 @@ class Views::Shared::PaymentTermsFields < Views::Base
               step:        "0.01",
               min:         "0",
               readonly:    @payment_term.amount_type_percentage?,
+              aria:        { disabled: @payment_term.amount_type_percentage? },
               data:        { amount_type_toggle_target: "amountValue" }
             )
             FormFieldError { @payment_term.errors[:amount_value].first }
