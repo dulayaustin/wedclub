@@ -23,8 +23,8 @@ class PaymentTerm < ApplicationRecord
 
   enum :amount_type,      { fixed: 0, percentage: 1 },                       prefix: true
   enum :offset_unit,      { days: 0, weeks: 1, months: 2 },                  prefix: true
-  enum :offset_direction, { before: 0, after: 1 },                           prefix: true
-  enum :anchor,           { event_date: 0, booked_date: 1 },                 prefix: true
+  enum :offset_direction, { after: 0, before: 1 },                           prefix: true
+  enum :anchor,           { booked_date: 0, event_date: 1 },                 prefix: true
 
   validates :amount_value, presence: true, numericality: { greater_than: 0 }
   validates :percentage, presence: true, numericality: { greater_than: 0, less_than_or_equal_to: 100, only_integer: true }, if: :amount_type_percentage?
