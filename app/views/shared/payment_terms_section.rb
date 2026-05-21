@@ -8,7 +8,13 @@ class Views::Shared::PaymentTermsSection < Views::Base
   end
 
   def view_template
-    div(class: "space-y-2", data: { controller: "nested-form" }) do
+    div(
+      class: "space-y-2",
+      data:  {
+        controller: "nested-form payment-terms-remaining",
+        action:     "input->payment-terms-remaining#recompute click->payment-terms-remaining#scheduleRecompute"
+      }
+    ) do
       div(class: "flex items-center justify-between") do
         p(class: "text-sm font-medium") { "Payment Terms" }
         Button(
@@ -17,6 +23,15 @@ class Views::Shared::PaymentTermsSection < Views::Base
           size:    :sm,
           data:    { action: "click->nested-form#add" }
         ) { "Add Payment Term" }
+      end
+
+      remaining = initial_remaining
+      div(
+        class: "text-sm #{remaining_color_class(remaining)}",
+        data:  { payment_terms_remaining_target: "container" }
+      ) do
+        plain "Remaining: "
+        span(data: { payment_terms_remaining_target: "value" }) { format_currency(remaining) }
       end
 
       if percentage_overflow_warning
@@ -53,5 +68,27 @@ class Views::Shared::PaymentTermsSection < Views::Base
                         .sum { |t| t.percentage.to_i }
     return nil if pct_total.zero? || pct_total == 100
     "Percentage payment terms add up to #{pct_total}%, not 100%."
+  end
+
+  def initial_remaining
+    allocated = @payable.payment_terms
+                        .reject(&:marked_for_destruction?)
+                        .sum { |t| t.absolute_amount.to_f }
+    @payable.actual_cost.to_f - allocated
+  end
+
+  def format_currency(value)
+    sign = value.negative? ? "-" : ""
+    "#{sign}$#{'%.2f' % value.abs}"
+  end
+
+  def remaining_color_class(value)
+    if value.negative?
+      "text-red-600"
+    elsif value.positive?
+      "text-green-600"
+    else
+      "text-muted-foreground"
+    end
   end
 end

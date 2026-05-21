@@ -25,6 +25,7 @@ export default class extends Controller {
     const total = this.actualCost()
     if (isNaN(pct) || isNaN(total)) return
     this.amountValueTarget.value = ((pct / 100) * total).toFixed(2)
+    this.amountValueTarget.dispatchEvent(new Event("input", { bubbles: true }))
   }
 
   actualCost() {
