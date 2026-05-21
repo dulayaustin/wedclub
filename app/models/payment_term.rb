@@ -13,6 +13,7 @@
 #  offset_unit      :integer          default(0), not null
 #  offset_direction :integer          default(0), not null
 #  anchor           :integer          default(0), not null
+#  due_date         :date
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
 #
