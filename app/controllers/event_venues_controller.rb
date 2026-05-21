@@ -109,7 +109,7 @@ class EventVenuesController < ApplicationController
       event_venue: [
         :venue_id, :role, :start_at, :end_at, :notes, :actual_cost, :status, :booked_at, :contract,
         { packages: [] },
-        { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :offset_value, :offset_unit, :offset_direction, :anchor, :due_date, :position ] ] }
+        { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :percentage, :offset_value, :offset_unit, :offset_direction, :anchor, :due_date, :position ] ] }
       ]
     )
     venue_id = permitted[:venue_id]

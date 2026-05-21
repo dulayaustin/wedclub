@@ -6,6 +6,7 @@ FactoryBot.define do
     description      { "Reservation" }
     amount_type      { :percentage }
     amount_value     { 50 }
+    percentage       { 50 }
     offset_value     { 2 }
     offset_unit      { :months }
     offset_direction { :before }
@@ -14,11 +15,13 @@ FactoryBot.define do
     trait :percentage do
       amount_type  { :percentage }
       amount_value { 50 }
+      percentage   { 50 }
     end
 
     trait :fixed do
       amount_type  { :fixed }
       amount_value { 1000 }
+      percentage   { nil }
     end
 
     trait :before_event do

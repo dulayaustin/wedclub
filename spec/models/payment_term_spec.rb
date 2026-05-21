@@ -23,19 +23,36 @@ RSpec.describe PaymentTerm, type: :model do
       expect(term.errors[:amount_value]).to be_present
     end
 
-    it "rejects percentage amount_value > 100" do
-      term = build(:payment_term, :percentage, amount_value: 150)
-      expect(term).not_to be_valid
-      expect(term.errors[:amount_value]).to be_present
-    end
-
-    it "allows percentage amount_value <= 100" do
-      term = build(:payment_term, :percentage, amount_value: 100)
+    it "allows fixed amount_value > 100" do
+      term = build(:payment_term, :fixed, amount_value: 5000)
       expect(term).to be_valid
     end
 
-    it "allows fixed amount_value > 100" do
-      term = build(:payment_term, :fixed, amount_value: 5000)
+    it "requires percentage when amount_type is percentage" do
+      term = build(:payment_term, :percentage, percentage: nil)
+      expect(term).not_to be_valid
+      expect(term.errors[:percentage]).to be_present
+    end
+
+    it "rejects percentage > 100" do
+      term = build(:payment_term, :percentage, percentage: 150)
+      expect(term).not_to be_valid
+      expect(term.errors[:percentage]).to be_present
+    end
+
+    it "rejects percentage <= 0" do
+      term = build(:payment_term, :percentage, percentage: 0)
+      expect(term).not_to be_valid
+      expect(term.errors[:percentage]).to be_present
+    end
+
+    it "allows percentage between 1 and 100" do
+      term = build(:payment_term, :percentage, percentage: 100)
+      expect(term).to be_valid
+    end
+
+    it "does not require percentage when amount_type is fixed" do
+      term = build(:payment_term, :fixed, percentage: nil)
       expect(term).to be_valid
     end
 
@@ -137,20 +154,25 @@ RSpec.describe PaymentTerm, type: :model do
   describe "#absolute_amount" do
     let(:supplier) { create(:event_supplier, actual_cost: 10_000) }
 
-    it "returns percentage of payable total" do
-      term = build(:payment_term, payable: supplier, amount_type: :percentage, amount_value: 25)
+    it "returns percentage of payable total based on percentage column" do
+      term = build(:payment_term, payable: supplier, amount_type: :percentage, percentage: 25, amount_value: 1)
       expect(term.absolute_amount).to eq(2_500)
     end
 
     it "returns fixed amount as-is" do
-      term = build(:payment_term, payable: supplier, amount_type: :fixed, amount_value: 1_234.56)
+      term = build(:payment_term, payable: supplier, amount_type: :fixed, amount_value: 1_234.56, percentage: nil)
       expect(term.absolute_amount).to eq(1_234.56)
     end
 
     it "returns 0 for percentage when total is 0" do
       supplier_no_cost = create(:event_supplier, actual_cost: nil)
-      term = build(:payment_term, payable: supplier_no_cost, amount_type: :percentage, amount_value: 50)
+      term = build(:payment_term, payable: supplier_no_cost, amount_type: :percentage, percentage: 50)
       expect(term.absolute_amount).to eq(0)
+    end
+
+    it "returns nil for percentage when percentage is blank" do
+      term = build(:payment_term, payable: supplier, amount_type: :percentage, percentage: nil)
+      expect(term.absolute_amount).to be_nil
     end
   end
 end

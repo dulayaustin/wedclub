@@ -59,24 +59,63 @@ class Views::Shared::PaymentTermsFields < Views::Base
         ) { "Remove" }
       end
 
-      div(class: "grid grid-cols-2 gap-2") do
-        FormField do
-          FormFieldLabel { "Type" }
-          native_select(field_name(:amount_type), AMOUNT_TYPES, @payment_term.amount_type)
-          FormFieldError { @payment_term.errors[:amount_type].first }
+      div(data: { controller: "amount-type-toggle" }, class: "flex gap-2") do
+        div(class: "flex-1") do
+          FormField do
+            FormFieldLabel { "Type" }
+            native_select(
+              field_name(:amount_type),
+              AMOUNT_TYPES,
+              @payment_term.amount_type,
+              data: {
+                amount_type_toggle_target: "amountType",
+                action:                    "change->amount-type-toggle#toggle"
+              }
+            )
+            FormFieldError { @payment_term.errors[:amount_type].first }
+          end
         end
 
-        FormField do
-          FormFieldLabel { "Amount" }
-          Input(
-            type:        :number,
-            name:        field_name(:amount_value),
-            value:       @payment_term.amount_value.to_s,
-            placeholder: "0.00",
-            step:        "0.01",
-            min:         "0"
-          )
-          FormFieldError { @payment_term.errors[:amount_value].first }
+        div(
+          class:  "flex-1",
+          data:   { amount_type_toggle_target: "percentageField" },
+          hidden: !@payment_term.amount_type_percentage?
+        ) do
+          FormField do
+            FormFieldLabel { "Percentage (%)" }
+            Input(
+              type:        :number,
+              name:        field_name(:percentage),
+              value:       @payment_term.percentage.to_s,
+              placeholder: "0",
+              step:        "1",
+              min:         "1",
+              max:         "100",
+              disabled:    !@payment_term.amount_type_percentage?,
+              data:        {
+                amount_type_toggle_target: "percentageInput",
+                action:                    "input->amount-type-toggle#recompute"
+              }
+            )
+            FormFieldError { @payment_term.errors[:percentage].first }
+          end
+        end
+
+        div(class: "flex-1") do
+          FormField do
+            FormFieldLabel { "Amount" }
+            Input(
+              type:        :number,
+              name:        field_name(:amount_value),
+              value:       @payment_term.amount_value.to_s,
+              placeholder: "0.00",
+              step:        "0.01",
+              min:         "0",
+              readonly:    @payment_term.amount_type_percentage?,
+              data:        { amount_type_toggle_target: "amountValue" }
+            )
+            FormFieldError { @payment_term.errors[:amount_value].first }
+          end
         end
       end
 
@@ -159,10 +198,11 @@ class Views::Shared::PaymentTermsFields < Views::Base
     "#{@parent_param}[payment_terms_attributes][#{@index}][#{attr}]"
   end
 
-  def native_select(name, options, selected)
+  def native_select(name, options, selected, **extra_attrs)
     select(
       name:  name,
-      class: "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+      class: "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs",
+      **extra_attrs
     ) do
       options.each do |value|
         option_attrs = { value: value }

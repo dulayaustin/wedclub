@@ -17,7 +17,7 @@ RSpec.describe EventSupplier, type: :model do
     it "accepts nested attributes for payment terms" do
       supplier = create(:event_supplier, actual_cost: 1000)
       supplier.update!(payment_terms_attributes: [
-        { description: "Deposit", amount_type: "percentage", amount_value: 50,
+        { description: "Deposit", amount_type: "percentage", amount_value: 500, percentage: 50,
           offset_value: 1, offset_unit: "months", offset_direction: "before", anchor: "event_date" }
       ])
       expect(supplier.payment_terms.size).to eq(1)

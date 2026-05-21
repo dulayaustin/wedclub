@@ -26,20 +26,20 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
       payment_rows = all("[data-nested-form-target='row']")
       within(payment_rows[0]) do
         find("input[name*='[description]']").set("Reservation")
-        find("input[name*='[amount_value]']").set("50")
+        find("input[name*='[percentage]']").set("50")
         find("input[name*='[offset_value]']").set("6")
         find("select[name*='[offset_unit]']").find("option[value='months']").select_option
       end
 
       within(payment_rows[1]) do
         find("input[name*='[description]']").set("Interim")
-        find("input[name*='[amount_value]']").set("25")
+        find("input[name*='[percentage]']").set("25")
         find("input[name*='[offset_value]']").set("2")
         find("select[name*='[offset_unit]']").find("option[value='months']").select_option
       end
       within(payment_rows[2]) do
         find("input[name*='[description]']").set("Final")
-        find("input[name*='[amount_value]']").set("25")
+        find("input[name*='[percentage]']").set("25")
         find("input[name*='[offset_value]']").set("0")
         find("select[name*='[offset_unit]']").find("option[value='days']").select_option
       end
@@ -57,10 +57,10 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
   it "removes a persisted payment term on edit" do
     supplier = create(:event_supplier, event: event, name: "Catering Co", actual_cost: 5000)
     create(:payment_term, payable: supplier, position: 0, description: "Deposit",
-                          amount_type: :percentage, amount_value: 50,
+                          amount_type: :percentage, amount_value: 2500, percentage: 50,
                           offset_value: 1, offset_unit: :months, offset_direction: :before, anchor: :event_date)
     create(:payment_term, payable: supplier, position: 1, description: "Balance",
-                          amount_type: :percentage, amount_value: 50,
+                          amount_type: :percentage, amount_value: 2500, percentage: 50,
                           offset_value: 0, offset_unit: :days, offset_direction: :before, anchor: :event_date)
 
     visit event_suppliers_path
@@ -75,5 +75,38 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
     expect(page).to have_css("td", text: "Catering Co")
     expect(supplier.reload.payment_terms.size).to eq(1)
     expect(supplier.payment_terms.first.description).to eq("Deposit")
+  end
+
+  it "toggles the percentage field and amount readonly based on amount_type" do
+    visit event_suppliers_path
+    click_button "Add Supplier"
+
+    within("form#event-supplier-add-form") do
+      fill_in "event_supplier_name", with: "Photo Co"
+      fill_in "event_supplier_actual_cost", with: "4000"
+
+      click_button "Add Payment Term"
+      row = all("[data-nested-form-target='row']").first
+
+      within(row) do
+        percentage_input = find("input[name*='[percentage]']", visible: :all)
+        amount_input = find("input[name*='[amount_value]']")
+        amount_type_select = find("select[name*='[amount_type]']")
+
+        expect(percentage_input).to be_visible
+        expect(amount_input[:readonly]).to be_truthy
+
+        percentage_input.set("25")
+        expect(amount_input.value).to eq("1000.00")
+
+        amount_type_select.find("option[value='fixed']").select_option
+        expect(percentage_input).not_to be_visible
+        expect(amount_input[:readonly]).to be_falsey
+
+        amount_type_select.find("option[value='percentage']").select_option
+        expect(percentage_input).to be_visible
+        expect(amount_input[:readonly]).to be_truthy
+      end
+    end
   end
 end

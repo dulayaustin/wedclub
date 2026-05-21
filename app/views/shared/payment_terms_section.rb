@@ -49,8 +49,8 @@ class Views::Shared::PaymentTermsSection < Views::Base
 
   def percentage_overflow_warning
     pct_total = @payable.payment_terms
-                        .select { |t| t.amount_type.to_s == "percentage" && t.amount_value.present? }
-                        .sum { |t| t.amount_value.to_d }
+                        .select { |t| t.amount_type.to_s == "percentage" && t.percentage.present? }
+                        .sum { |t| t.percentage.to_i }
     return nil if pct_total.zero? || pct_total == 100
     "Percentage payment terms add up to #{pct_total}%, not 100%."
   end

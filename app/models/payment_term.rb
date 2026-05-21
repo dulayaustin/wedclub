@@ -14,6 +14,7 @@
 #  offset_direction :integer          default(0), not null
 #  anchor           :integer          default(0), not null
 #  due_date         :date
+#  percentage       :integer
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
 #
@@ -26,7 +27,7 @@ class PaymentTerm < ApplicationRecord
   enum :anchor,           { event_date: 0, booked_date: 1 },                 prefix: true
 
   validates :amount_value, presence: true, numericality: { greater_than: 0 }
-  validates :amount_value, numericality: { less_than_or_equal_to: 100 }, if: :amount_type_percentage?
+  validates :percentage, presence: true, numericality: { greater_than: 0, less_than_or_equal_to: 100, only_integer: true }, if: :amount_type_percentage?
   validates :offset_value, presence: true, numericality: { greater_than_or_equal_to: 0, only_integer: true }
 
   def due_date
@@ -49,9 +50,9 @@ class PaymentTerm < ApplicationRecord
 
   def absolute_amount
     if amount_type_percentage?
-      total = payable.payment_terms_total
-      return nil if total.blank?
-      (amount_value / 100.0) * total
+      total = payable&.payment_terms_total
+      return nil if total.blank? || percentage.blank?
+      (percentage / 100.0) * total
     else
       amount_value
     end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_21_123357) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_21_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -135,6 +135,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_21_123357) do
     t.integer "offset_value", default: 0, null: false
     t.bigint "payable_id", null: false
     t.string "payable_type", null: false
+    t.integer "percentage"
     t.integer "position", default: 0, null: false
     t.datetime "updated_at", null: false
     t.index ["payable_type", "payable_id", "position"], name: "index_payment_terms_on_payable_and_position"
