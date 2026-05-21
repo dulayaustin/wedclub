@@ -39,7 +39,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
         div(class: "grid grid-cols-2 gap-4") do
           detail_item("Category") { @event_supplier.supplier_category&.name || "—" }
           detail_item("Actual Cost") do
-            @event_supplier.actual_cost ? "$#{'%.2f' % @event_supplier.actual_cost}" : "—"
+            helpers.number_to_currency(@event_supplier.actual_cost) || "—"
           end
           if @event_supplier.status_booked?
             detail_item("Booked At") { @event_supplier.booked_at&.strftime("%b %-d, %Y") }
@@ -109,7 +109,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
 
   def format_amount(term)
     abs = term.absolute_amount
-    formatted_abs = abs ? "$#{'%.2f' % abs}" : "—"
+    formatted_abs = helpers.number_to_currency(abs) || "—"
     if term.amount_type_percentage?
       "#{formatted_abs} (#{term.amount_value}%)"
     else

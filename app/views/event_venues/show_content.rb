@@ -42,7 +42,7 @@ class Views::EventVenues::ShowContent < Views::Base
           detail_item("Start") { @event_venue.start_at&.strftime("%b %-d, %Y %-l:%M %p") || "—" }
           detail_item("End")   { @event_venue.end_at&.strftime("%b %-d, %Y %-l:%M %p") || "—" }
           detail_item("Actual Cost") do
-            @event_venue.actual_cost ? "$#{'%.2f' % @event_venue.actual_cost}" : "—"
+            helpers.number_to_currency(@event_venue.actual_cost) || "—"
           end
           detail_item("Notes") { @event_venue.notes.presence || "—" }
           if @event_venue.status_booked?
@@ -113,7 +113,7 @@ class Views::EventVenues::ShowContent < Views::Base
 
   def format_amount(term)
     abs = term.absolute_amount
-    formatted_abs = abs ? "$#{'%.2f' % abs}" : "—"
+    formatted_abs = helpers.number_to_currency(abs) || "—"
     if term.amount_type_percentage?
       "#{formatted_abs} (#{term.amount_value}%)"
     else

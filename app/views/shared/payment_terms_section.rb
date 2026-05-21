@@ -78,8 +78,7 @@ class Views::Shared::PaymentTermsSection < Views::Base
   end
 
   def format_currency(value)
-    sign = value.negative? ? "-" : ""
-    "#{sign}$#{'%.2f' % value.abs}"
+    helpers.number_to_currency(value)
   end
 
   def remaining_color_class(value)

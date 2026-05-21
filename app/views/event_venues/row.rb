@@ -20,7 +20,7 @@ class Views::EventVenues::Row < Views::Base
       TableCell { @event_venue.end_at&.strftime("%b %-d, %Y %l:%M %p") }
       TableCell do
         div do
-          plain "$#{'%.2f' % @event_venue.actual_cost}" if @event_venue.actual_cost
+          plain helpers.number_to_currency(@event_venue.actual_cost) if @event_venue.actual_cost
         end
         terms = @event_venue.payment_terms.to_a
         if terms.any?
