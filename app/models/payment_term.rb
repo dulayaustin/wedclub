@@ -21,7 +21,7 @@
 class PaymentTerm < ApplicationRecord
   belongs_to :payable, polymorphic: true
 
-  enum :amount_type,      { percentage: 0, fixed: 1 },                       prefix: true
+  enum :amount_type,      { fixed: 0, percentage: 1 },                       prefix: true
   enum :offset_unit,      { days: 0, weeks: 1, months: 2 },                  prefix: true
   enum :offset_direction, { before: 0, after: 1 },                           prefix: true
   enum :anchor,           { event_date: 0, booked_date: 1 },                 prefix: true
