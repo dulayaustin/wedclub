@@ -77,45 +77,12 @@ class Views::EventSuppliers::ShowContent < Views::Base
           end
         end
 
-        terms = @event_supplier.payment_terms.to_a
-        if terms.any?
-          div do
-            p(class: "text-sm font-medium text-muted-foreground mb-2") { "Payment Terms" }
-            Table do
-              TableHeader do
-                TableRow do
-                  TableHead { "Description" }
-                  TableHead { "Amount" }
-                  TableHead { "Due" }
-                end
-              end
-              TableBody do
-                terms.each do |term|
-                  TableRow do
-                    TableCell { term.description.presence || "—" }
-                    TableCell { format_amount(term) }
-                    TableCell { term.due_date&.strftime("%b %-d, %Y") || "—" }
-                  end
-                end
-              end
-            end
-          end
-        end
+        render Views::Shared::PaymentsSection.new(payable: @event_supplier)
       end
     end
   end
 
   private
-
-  def format_amount(term)
-    abs = term.absolute_amount
-    formatted_abs = number_to_currency(abs) || "—"
-    if term.amount_type_percentage?
-      "#{formatted_abs} (#{term.amount_value}%)"
-    else
-      formatted_abs
-    end
-  end
 
   def status_badge_variant
     case @event_supplier.status

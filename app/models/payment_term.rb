@@ -20,6 +20,7 @@
 #
 class PaymentTerm < ApplicationRecord
   belongs_to :payable, polymorphic: true
+  has_many :payments, dependent: :destroy
 
   enum :amount_type,      { fixed: 0, percentage: 1 },                       prefix: true
   enum :offset_unit,      { days: 0, weeks: 1, months: 2 },                  prefix: true
@@ -56,5 +57,22 @@ class PaymentTerm < ApplicationRecord
     else
       amount_value
     end
+  end
+
+  def paid_amount
+    payments.sum(:amount)
+  end
+
+  def remaining_amount
+    total = absolute_amount
+    return nil if total.blank?
+    total - paid_amount
+  end
+
+  def payment_status
+    return :unpaid if payments.none?
+    total = absolute_amount
+    return :paid if total.present? && total.positive? && paid_amount >= total
+    :partial
   end
 end

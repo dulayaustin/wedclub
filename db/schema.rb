@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_21_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_22_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -142,6 +142,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_21_150000) do
     t.index ["payable_type", "payable_id"], name: "index_payment_terms_on_payable"
   end
 
+  create_table "payments", force: :cascade do |t|
+    t.decimal "amount", precision: 10, scale: 2, null: false
+    t.datetime "created_at", null: false
+    t.text "notes"
+    t.date "paid_at", null: false
+    t.string "paid_by"
+    t.bigint "payable_id", null: false
+    t.string "payable_type", null: false
+    t.string "payment_method"
+    t.bigint "payment_term_id"
+    t.string "reference"
+    t.datetime "updated_at", null: false
+    t.index ["payable_type", "payable_id", "paid_at"], name: "index_payments_on_payable_and_paid_at"
+    t.index ["payable_type", "payable_id"], name: "index_payments_on_payable"
+    t.index ["payment_term_id"], name: "index_payments_on_payment_term_id"
+  end
+
   create_table "supplier_categories", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", null: false
@@ -191,4 +208,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_21_150000) do
   add_foreign_key "events", "accounts"
   add_foreign_key "guest_categories", "events"
   add_foreign_key "guests", "events"
+  add_foreign_key "payments", "payment_terms"
 end

@@ -5,6 +5,7 @@ RSpec.describe EventSupplier, type: :model do
     it { should belong_to(:event) }
     it { should belong_to(:supplier_category).optional }
     it { should have_many(:payment_terms).dependent(:destroy) }
+    it { should have_many(:payments).dependent(:destroy) }
   end
 
   describe "payment terms" do
@@ -22,6 +23,59 @@ RSpec.describe EventSupplier, type: :model do
       ])
       expect(supplier.payment_terms.size).to eq(1)
       expect(supplier.payment_terms.first.description).to eq("Deposit")
+    end
+  end
+
+  describe "payment helpers" do
+    let(:supplier) { create(:event_supplier, actual_cost: 10_000) }
+
+    it "destroys associated payments when destroyed" do
+      create(:payment, payable: supplier, amount: 100)
+      expect { supplier.destroy }.to change(Payment, :count).by(-1)
+    end
+
+    describe "#paid_amount" do
+      it "sums payments directly against the payable (no term)" do
+        create(:payment, payable: supplier, amount: 300)
+        create(:payment, payable: supplier, amount: 200)
+        expect(supplier.paid_amount).to eq(500)
+      end
+
+      it "includes payments allocated to terms" do
+        term = create(:payment_term, payable: supplier)
+        create(:payment, payable: supplier, payment_term: term, amount: 400)
+        create(:payment, payable: supplier, amount: 100)
+        expect(supplier.paid_amount).to eq(500)
+      end
+    end
+
+    describe "#remaining_amount" do
+      it "is the actual_cost minus paid_amount" do
+        create(:payment, payable: supplier, amount: 2500)
+        expect(supplier.remaining_amount).to eq(7500)
+      end
+    end
+
+    describe "#payment_status" do
+      it "is :unpaid with no payments" do
+        expect(supplier.payment_status).to eq(:unpaid)
+      end
+
+      it "is :partial when payments exist but total is not reached" do
+        create(:payment, payable: supplier, amount: 1000)
+        expect(supplier.payment_status).to eq(:partial)
+      end
+
+      it "is :paid when payments reach the total" do
+        create(:payment, payable: supplier, amount: 10_000)
+        expect(supplier.payment_status).to eq(:paid)
+      end
+
+      it "is :partial when payments exist but actual_cost is nil" do
+        no_cost = create(:event_supplier, actual_cost: nil)
+        create(:payment, payable: no_cost, amount: 100)
+        expect(no_cost.payment_status).to eq(:partial)
+      end
     end
   end
 

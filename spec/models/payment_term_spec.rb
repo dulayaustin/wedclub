@@ -3,6 +3,7 @@ require "rails_helper"
 RSpec.describe PaymentTerm, type: :model do
   describe "associations" do
     it { should belong_to(:payable) }
+    it { should have_many(:payments).dependent(:destroy) }
   end
 
   describe "enums" do
@@ -173,6 +174,73 @@ RSpec.describe PaymentTerm, type: :model do
     it "returns nil for percentage when percentage is blank" do
       term = build(:payment_term, payable: supplier, amount_type: :percentage, percentage: nil)
       expect(term.absolute_amount).to be_nil
+    end
+  end
+
+  describe "payment helpers" do
+    let(:supplier) { create(:event_supplier, actual_cost: 10_000) }
+    let(:term)     { create(:payment_term, payable: supplier, amount_type: :percentage, percentage: 50, amount_value: 5000) }
+
+    describe "#paid_amount" do
+      it "is zero when there are no payments" do
+        expect(term.paid_amount).to eq(0)
+      end
+
+      it "sums the amounts of associated payments" do
+        create(:payment, payable: supplier, payment_term: term, amount: 1000)
+        create(:payment, payable: supplier, payment_term: term, amount: 500.50)
+        expect(term.paid_amount).to eq(1500.50)
+      end
+    end
+
+    describe "#remaining_amount" do
+      it "is the absolute_amount minus the paid_amount" do
+        create(:payment, payable: supplier, payment_term: term, amount: 1500)
+        expect(term.remaining_amount).to eq(3500)
+      end
+
+      it "returns nil when absolute_amount is blank" do
+        no_cost  = create(:event_supplier, actual_cost: nil)
+        pct_term = build(:payment_term, payable: no_cost, amount_type: :percentage, percentage: nil)
+        expect(pct_term.remaining_amount).to be_nil
+      end
+    end
+
+    describe "#payment_status" do
+      it "is :unpaid when no payments exist" do
+        expect(term.payment_status).to eq(:unpaid)
+      end
+
+      it "is :partial when paid less than the absolute amount" do
+        create(:payment, payable: supplier, payment_term: term, amount: 1000)
+        expect(term.payment_status).to eq(:partial)
+      end
+
+      it "is :paid when paid equals the absolute amount" do
+        create(:payment, payable: supplier, payment_term: term, amount: 5000)
+        expect(term.payment_status).to eq(:paid)
+      end
+
+      it "is :paid when overpaid" do
+        create(:payment, payable: supplier, payment_term: term, amount: 6000)
+        expect(term.payment_status).to eq(:paid)
+      end
+
+      it "is :partial when the total is unknown but payments exist" do
+        no_cost  = create(:event_supplier, actual_cost: nil)
+        pct_term = create(:payment_term, payable: no_cost, amount_type: :percentage, percentage: 50, amount_value: 1)
+        create(:payment, payable: no_cost, payment_term: pct_term, amount: 100)
+        expect(pct_term.payment_status).to eq(:partial)
+      end
+    end
+  end
+
+  describe "destroying" do
+    it "destroys associated payments" do
+      supplier = create(:event_supplier, actual_cost: 1000)
+      term     = create(:payment_term, payable: supplier)
+      create(:payment, payable: supplier, payment_term: term, amount: 100)
+      expect { term.destroy }.to change(Payment, :count).by(-1)
     end
   end
 end

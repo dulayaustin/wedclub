@@ -92,3 +92,11 @@ end
 ```
 
 The controller receives pre-filtered params (from its own `*_params` private methods) and passes them in — services never access `params` directly. Always return all built objects in the Result even on failure so the controller can re-render forms with validation errors. See `app/services/accounts/create.rb` and `app/services/event_venues/create.rb` for reference.
+
+### Polymorphic references in migrations
+
+When adding a polymorphic association in a migration, use `t.references` (or `add_reference`) with `polymorphic: true` rather than declaring the `_id` and `_type` columns separately.
+
+```ruby
+t.references :payable, polymorphic: true, null: false
+```

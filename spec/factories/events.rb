@@ -2,7 +2,7 @@ FactoryBot.define do
   factory :event do
     association :account
 
-    title { Faker::Lorem.unique.word }
+    title { Faker::Lorem.word }
     event_date { Faker::Date.between(from: 1.year.ago, to: 1.year.from_now) }
   end
 end

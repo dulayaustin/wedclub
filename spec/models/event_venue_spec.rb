@@ -5,6 +5,7 @@ RSpec.describe EventVenue, type: :model do
     it { should belong_to(:event) }
     it { should belong_to(:venue) }
     it { should have_many(:payment_terms).dependent(:destroy) }
+    it { should have_many(:payments).dependent(:destroy) }
   end
 
   describe "actual_cost validation" do
@@ -30,6 +31,31 @@ RSpec.describe EventVenue, type: :model do
       event_venue = create(:event_venue)
       create(:payment_term, payable: event_venue)
       expect { event_venue.destroy }.to change(PaymentTerm, :count).by(-1)
+    end
+  end
+
+  describe "payment helpers" do
+    let(:event_venue) { create(:event_venue, actual_cost: 20_000) }
+
+    it "destroys associated payments when destroyed" do
+      create(:payment, payable: event_venue, amount: 100)
+      expect { event_venue.destroy }.to change(Payment, :count).by(-1)
+    end
+
+    it "sums payments across direct and term-allocated entries" do
+      term = create(:payment_term, payable: event_venue)
+      create(:payment, payable: event_venue, payment_term: term, amount: 7500)
+      create(:payment, payable: event_venue, amount: 2500)
+      expect(event_venue.paid_amount).to eq(10_000)
+    end
+
+    it "computes :paid status when total is reached" do
+      create(:payment, payable: event_venue, amount: 20_000)
+      expect(event_venue.payment_status).to eq(:paid)
+    end
+
+    it "returns :unpaid with no payments" do
+      expect(event_venue.payment_status).to eq(:unpaid)
     end
   end
 
