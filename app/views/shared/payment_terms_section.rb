@@ -80,7 +80,7 @@ class Views::Shared::PaymentTermsSection < Views::Base
   end
 
   def format_currency(value)
-    helpers.number_to_currency(value)
+    number_to_currency(value)
   end
 
   def remaining_color_class(value)
