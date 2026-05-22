@@ -130,7 +130,11 @@ class Views::Shared::PaymentTermsFields < Views::Base
           due_date_override_booked_at_input_name_value: "#{@parent_param}[booked_at]"
         }
       ) do
-        div(class: "grid grid-cols-4 gap-2") do
+        div(
+          class:  "grid grid-cols-4 gap-2",
+          data:   { due_date_override_target: "autoFields" },
+          hidden: @payment_term.due_date_overridden?
+        ) do
           FormField do
             FormFieldLabel { "In" }
             Input(

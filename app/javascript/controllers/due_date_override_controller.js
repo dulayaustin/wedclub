@@ -12,7 +12,8 @@ export default class extends Controller {
     "offsetValue",
     "offsetUnit",
     "offsetDirection",
-    "anchor"
+    "anchor",
+    "autoFields"
   ]
 
   static values = {
@@ -28,6 +29,7 @@ export default class extends Controller {
       this.bookedAtInput.addEventListener("input", this.boundRecompute)
       this.bookedAtInput.addEventListener("change", this.boundRecompute)
     }
+    this.syncAutoFieldsVisibility()
     this.recompute()
   }
 
@@ -42,11 +44,17 @@ export default class extends Controller {
     const on = this.checkboxTarget.checked
     this.inputTarget.disabled = !on
     this.inputTarget.readOnly = !on
+    this.syncAutoFieldsVisibility()
     if (on) {
       this.inputTarget.focus()
     } else {
       this.recompute()
     }
+  }
+
+  syncAutoFieldsVisibility() {
+    if (!this.hasAutoFieldsTarget) return
+    this.autoFieldsTarget.hidden = this.checkboxTarget.checked
   }
 
   recompute() {
