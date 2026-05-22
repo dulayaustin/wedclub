@@ -6,10 +6,11 @@ class Views::Shared::PaymentTermsFields < Views::Base
   OFFSET_DIRECTIONS = PaymentTerm.offset_directions.keys.freeze
   ANCHORS           = PaymentTerm.anchors.keys.freeze
 
-  def initialize(payment_term:, index:, parent_param:, available_anchors: ANCHORS)
+  def initialize(payment_term:, index:, parent_param:, payable:, available_anchors: ANCHORS)
     @payment_term      = payment_term
     @index             = index
     @parent_param      = parent_param
+    @payable           = payable
     @available_anchors = available_anchors
   end
 
@@ -120,39 +121,75 @@ class Views::Shared::PaymentTermsFields < Views::Base
         end
       end
 
-      div(class: "grid grid-cols-4 gap-2") do
-        FormField do
-          FormFieldLabel { "In" }
-          Input(
-            type:  :number,
-            name:  field_name(:offset_value),
-            value: @payment_term.offset_value.to_s,
-            min:   "0",
-            step:  "1"
-          )
-          FormFieldError { @payment_term.errors[:offset_value].first }
+      div(
+        class: "space-y-2",
+        data:  {
+          controller:                                "due-date-override",
+          due_date_override_event_date_value:        anchor_value(:event_date),
+          due_date_override_booked_date_value:       anchor_value(:booked_date),
+          due_date_override_booked_at_input_name_value: "#{@parent_param}[booked_at]"
+        }
+      ) do
+        div(class: "grid grid-cols-4 gap-2") do
+          FormField do
+            FormFieldLabel { "In" }
+            Input(
+              type:  :number,
+              name:  field_name(:offset_value),
+              value: @payment_term.offset_value.to_s,
+              min:   "0",
+              step:  "1",
+              data:  {
+                due_date_override_target: "offsetValue",
+                action:                   "input->due-date-override#recompute"
+              }
+            )
+            FormFieldError { @payment_term.errors[:offset_value].first }
+          end
+
+          FormField do
+            FormFieldLabel { "Unit" }
+            native_select(
+              field_name(:offset_unit),
+              OFFSET_UNITS,
+              @payment_term.offset_unit,
+              data: {
+                due_date_override_target: "offsetUnit",
+                action:                   "change->due-date-override#recompute"
+              }
+            )
+            FormFieldError { @payment_term.errors[:offset_unit].first }
+          end
+
+          FormField do
+            FormFieldLabel { "Direction" }
+            native_select(
+              field_name(:offset_direction),
+              OFFSET_DIRECTIONS,
+              @payment_term.offset_direction,
+              data: {
+                due_date_override_target: "offsetDirection",
+                action:                   "change->due-date-override#recompute"
+              }
+            )
+            FormFieldError { @payment_term.errors[:offset_direction].first }
+          end
+
+          FormField do
+            FormFieldLabel { "Anchor" }
+            native_select(
+              field_name(:anchor),
+              @available_anchors,
+              @payment_term.anchor,
+              data: {
+                due_date_override_target: "anchor",
+                action:                   "change->due-date-override#recompute"
+              }
+            )
+            FormFieldError { @payment_term.errors[:anchor].first }
+          end
         end
 
-        FormField do
-          FormFieldLabel { "Unit" }
-          native_select(field_name(:offset_unit), OFFSET_UNITS, @payment_term.offset_unit)
-          FormFieldError { @payment_term.errors[:offset_unit].first }
-        end
-
-        FormField do
-          FormFieldLabel { "Direction" }
-          native_select(field_name(:offset_direction), OFFSET_DIRECTIONS, @payment_term.offset_direction)
-          FormFieldError { @payment_term.errors[:offset_direction].first }
-        end
-
-        FormField do
-          FormFieldLabel { "Anchor" }
-          native_select(field_name(:anchor), @available_anchors, @payment_term.anchor)
-          FormFieldError { @payment_term.errors[:anchor].first }
-        end
-      end
-
-      div(class: "space-y-2", data: { controller: "due-date-override" }) do
         div(class: "flex items-center gap-2") do
           Checkbox(
             id:      override_dom_id,
@@ -194,6 +231,11 @@ class Views::Shared::PaymentTermsFields < Views::Base
   end
 
   private
+
+  def anchor_value(anchor)
+    return nil unless @payable.respond_to?(:payment_terms_anchor_date)
+    @payable.payment_terms_anchor_date(anchor)&.to_date&.to_s
+  end
 
   def field_name(attr)
     "#{@parent_param}[payment_terms_attributes][#{@index}][#{attr}]"

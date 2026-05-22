@@ -26,6 +26,7 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
       payment_rows = all("[data-nested-form-target='row']")
       within(payment_rows[0]) do
         find("input[name*='[description]']").set("Reservation")
+        find("select[name*='[amount_type]']").find("option[value='percentage']").select_option
         find("input[name*='[percentage]']").set("50")
         find("input[name*='[offset_value]']").set("6")
         find("select[name*='[offset_unit]']").find("option[value='months']").select_option
@@ -33,12 +34,14 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
 
       within(payment_rows[1]) do
         find("input[name*='[description]']").set("Interim")
+        find("select[name*='[amount_type]']").find("option[value='percentage']").select_option
         find("input[name*='[percentage]']").set("25")
         find("input[name*='[offset_value]']").set("2")
         find("select[name*='[offset_unit]']").find("option[value='months']").select_option
       end
       within(payment_rows[2]) do
         find("input[name*='[description]']").set("Final")
+        find("select[name*='[amount_type]']").find("option[value='percentage']").select_option
         find("input[name*='[percentage]']").set("25")
         find("input[name*='[offset_value]']").set("0")
         find("select[name*='[offset_unit]']").find("option[value='days']").select_option
@@ -93,6 +96,10 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
         amount_input = find("input[name*='[amount_value]']")
         amount_type_select = find("select[name*='[amount_type]']")
 
+        expect(percentage_input).not_to be_visible
+        expect(amount_input[:readonly]).to be_falsey
+
+        amount_type_select.find("option[value='percentage']").select_option
         expect(percentage_input).to be_visible
         expect(amount_input[:readonly]).to be_truthy
 
@@ -102,10 +109,6 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
         amount_type_select.find("option[value='fixed']").select_option
         expect(percentage_input).not_to be_visible
         expect(amount_input[:readonly]).to be_falsey
-
-        amount_type_select.find("option[value='percentage']").select_option
-        expect(percentage_input).to be_visible
-        expect(amount_input[:readonly]).to be_truthy
       end
     end
   end

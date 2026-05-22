@@ -44,6 +44,7 @@ class Views::Shared::PaymentTermsSection < Views::Base
             payment_term:      term,
             index:             idx,
             parent_param:      @parent_param,
+            payable:           @payable,
             available_anchors: @available_anchors
           )
         end
@@ -54,6 +55,7 @@ class Views::Shared::PaymentTermsSection < Views::Base
           payment_term:      PaymentTerm.new,
           index:             "__INDEX__",
           parent_param:      @parent_param,
+          payable:           @payable,
           available_anchors: @available_anchors
         )
       end
