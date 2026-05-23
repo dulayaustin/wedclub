@@ -100,3 +100,35 @@ When adding a polymorphic association in a migration, use `t.references` (or `ad
 ```ruby
 t.references :payable, polymorphic: true, null: false
 ```
+
+### Datetime and timezone handling
+
+The app serves Philippine wedding planners today but is architected for multi-timezone (destination weddings, international expansion). The convention:
+
+**Storage**
+- All `datetime` columns are stored in UTC (Rails default). Do not change `config.active_record.default_timezone`.
+- `config.time_zone = "Asia/Manila"` is the app-wide display/parsing default for non-event datetimes (e.g. `accounts.created_at`).
+- `events.time_zone` (IANA string, default `"Asia/Manila"`) is the **source of truth** for every event-scoped datetime: `event_venues.start_at/end_at/booked_at/cancelled_at`, `event_suppliers.booked_at/cancelled_at`. A 4pm wedding in Manila is always 4pm in Manila, regardless of viewer or server location.
+- Pure dates (`payment_terms.due_date`, `payments.paid_at`) stay as `date` columns — they're calendar-local and need no zone conversion.
+
+**Parsing user input**
+- `ApplicationController` has an `around_action :use_event_time_zone` that wraps every request in `Time.use_zone(current_event.time_zone)`. This makes `datetime-local` form inputs parse in the event's zone automatically — no per-controller wrapping needed.
+- New event-scoped models can call `event.in_zone { ... }` if they need explicit zone scope outside a controller (e.g. background jobs).
+
+**Display**
+- Never raw `strftime` an event datetime in a view. Use the helpers in `app/helpers/datetime_formatting.rb` (auto-included in `Components::Base`):
+  - `format_event_datetime(value, zone: record.time_zone)` — date + time with zone label (e.g. `"Jun 6, 2026 4:00 PM PHT"`)
+  - `format_event_date(value, zone: record.time_zone)` — date only
+  - Both take an explicit `zone:` so the timezone dependency is visible at every call site.
+- `Payable` (and the polymorphic `PaymentTerm`/`Payment`) define `#time_zone` that delegates through to the event, so any payable record can be passed as `zone: record.time_zone`.
+- The IANA tz database labels `Asia/Manila` as `PST`, which collides with US Pacific. `DatetimeFormatting::ZONE_ABBREVIATION_OVERRIDES` maps it to `PHT`. Add entries here if other zones need cleaner labels.
+
+**Form prefill**
+- `datetime-local` and date-picker inputs must render `value` from the zone-converted time, not raw UTC:
+  ```ruby
+  value: @record.start_at&.in_time_zone(@record.time_zone)&.strftime("%Y-%m-%dT%H:%M")
+  ```
+  Otherwise a 4pm-Manila event prefills as `08:00` (the UTC equivalent).
+
+**JS controllers doing date math**
+- Pass dates pre-converted to the event zone from the Phlex view (`.in_time_zone(zone).to_date.iso8601`). JS itself stays zone-naive — see `app/javascript/controllers/due_date_override_controller.js` and the `anchor_value` helper in `app/views/shared/payment_terms_fields.rb` for the pattern.
