@@ -6,6 +6,16 @@ RSpec.describe Payment, type: :model do
     it { should belong_to(:payment_term).optional }
   end
 
+  describe "#currency" do
+    it "delegates through the payable to the account currency" do
+      account = create(:account, currency: "JPY")
+      event = create(:event, account: account)
+      event_venue = create(:event_venue, event: event)
+      payment = create(:payment, payable: event_venue)
+      expect(payment.currency).to eq("JPY")
+    end
+  end
+
   describe "validations" do
     subject { build(:payment) }
 

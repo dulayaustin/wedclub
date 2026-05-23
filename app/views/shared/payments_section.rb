@@ -25,7 +25,7 @@ class Views::Shared::PaymentsSection < Views::Base
           p(class: "text-sm font-medium text-muted-foreground") { "Payments" }
           div(class: "mt-1 flex items-center gap-2") do
             p(class: "text-lg font-semibold") do
-              plain "Paid #{number_to_currency(@payable.paid_amount)} of #{number_to_currency(@payable.payment_terms_total)}"
+              plain "Paid #{format_currency(@payable.paid_amount, currency: @payable.currency)} of #{format_currency(@payable.payment_terms_total, currency: @payable.currency)}"
             end
             Badge(variant: status_variant(@payable.payment_status)) { @payable.payment_status.to_s.humanize }
           end
@@ -71,7 +71,7 @@ class Views::Shared::PaymentsSection < Views::Base
         div(class: "flex flex-col items-end gap-1") do
           Badge(variant: status_variant(term.payment_status)) { term.payment_status.to_s.humanize }
           p(class: "text-sm font-medium") do
-            plain "#{number_to_currency(term.paid_amount)} / #{number_to_currency(term.absolute_amount) || '—'}"
+            plain "#{format_currency(term.paid_amount, currency: term.currency)} / #{format_currency(term.absolute_amount, currency: term.currency).presence || '—'}"
           end
         end
       end
@@ -130,7 +130,7 @@ class Views::Shared::PaymentsSection < Views::Base
     div(id: "payment-row-#{payment.id}", class: "flex items-start justify-between gap-3 text-sm") do
       div(class: "space-y-0.5") do
         div(class: "flex items-center gap-2") do
-          span(class: "font-medium") { number_to_currency(payment.amount) }
+          span(class: "font-medium") { format_currency(payment.amount, currency: payment.currency) }
           span(class: "text-muted-foreground") { format_event_date(payment.paid_at, zone: payment.time_zone) }
         end
         subtitle = payment_subtitle(payment)
@@ -172,7 +172,7 @@ class Views::Shared::PaymentsSection < Views::Base
             AlertDialogHeader do
               AlertDialogTitle { "Delete payment?" }
               AlertDialogDescription do
-                plain "This will permanently delete the #{number_to_currency(payment.amount)} payment on #{format_event_date(payment.paid_at, zone: payment.time_zone)}."
+                plain "This will permanently delete the #{format_currency(payment.amount, currency: payment.currency)} payment on #{format_event_date(payment.paid_at, zone: payment.time_zone)}."
               end
             end
             AlertDialogFooter do

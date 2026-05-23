@@ -15,4 +15,6 @@ class Account < ApplicationRecord
   has_many :guest_categories, through: :events
 
   validates :name, presence: true
+  validates :currency, presence: true,
+                       inclusion: { in: CurrencyFormatting::SUPPORTED_CURRENCIES.keys }
 end

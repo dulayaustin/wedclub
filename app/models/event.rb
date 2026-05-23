@@ -31,6 +31,8 @@ class Event < ApplicationRecord
   validates :time_zone, presence: true
   validate  :time_zone_must_be_valid
 
+  delegate :currency, to: :account, allow_nil: true
+
   def in_zone(&block)
     Time.use_zone(time_zone, &block)
   end

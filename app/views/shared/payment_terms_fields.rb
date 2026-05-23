@@ -105,17 +105,20 @@ class Views::Shared::PaymentTermsFields < Views::Base
         div(class: "flex-1") do
           FormField do
             FormFieldLabel { "Amount" }
-            Input(
-              type:        :number,
-              name:        field_name(:amount_value),
-              value:       number_with_precision(@payment_term.amount_value, precision: 2),
-              placeholder: "0.00",
-              step:        "0.01",
-              min:         "0",
-              readonly:    @payment_term.amount_type_percentage?,
-              aria:        { disabled: @payment_term.amount_type_percentage? },
-              data:        { amount_type_toggle_target: "amountValue" }
-            )
+            div(class: "flex items-center gap-2") do
+              span(class: "text-sm text-muted-foreground") { currency_symbol_for(@payable.currency) }
+              Input(
+                type:        :number,
+                name:        field_name(:amount_value),
+                value:       number_with_precision(@payment_term.amount_value, precision: 2),
+                placeholder: "0.00",
+                step:        "0.01",
+                min:         "0",
+                readonly:    @payment_term.amount_type_percentage?,
+                aria:        { disabled: @payment_term.amount_type_percentage? },
+                data:        { amount_type_toggle_target: "amountValue" }
+              )
+            end
             FormFieldError { @payment_term.errors[:amount_value].first }
           end
         end

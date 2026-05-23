@@ -8,6 +8,15 @@ RSpec.describe EventVenue, type: :model do
     it { should have_many(:payments).dependent(:destroy) }
   end
 
+  describe "#currency" do
+    it "delegates to the account currency" do
+      account = create(:account, currency: "USD")
+      event = create(:event, account: account)
+      event_venue = create(:event_venue, event: event)
+      expect(event_venue.currency).to eq("USD")
+    end
+  end
+
   describe "actual_cost validation" do
     it "rejects a negative actual_cost" do
       event_venue = build(:event_venue, actual_cost: -1)

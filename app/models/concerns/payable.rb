@@ -18,6 +18,10 @@ module Payable
     event&.time_zone
   end
 
+  def currency
+    event&.currency
+  end
+
   def payment_terms_total
     actual_cost || 0
   end

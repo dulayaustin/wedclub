@@ -42,7 +42,7 @@ class Views::EventVenues::ShowContent < Views::Base
           detail_item("Start") { format_event_datetime(@event_venue.start_at, zone: @event_venue.time_zone).presence || "—" }
           detail_item("End")   { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone).presence || "—" }
           detail_item("Actual Cost") do
-            number_to_currency(@event_venue.actual_cost) || "—"
+            format_currency(@event_venue.actual_cost, currency: @event_venue.currency).presence || "—"
           end
           detail_item("Notes") { @event_venue.notes.presence || "—" }
           if @event_venue.status_booked?

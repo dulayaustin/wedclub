@@ -16,7 +16,7 @@ class Views::EventSuppliers::Row < Views::Base
       end
       TableCell do
         div do
-          plain number_to_currency(@event_supplier.actual_cost) if @event_supplier.actual_cost
+          plain format_currency(@event_supplier.actual_cost, currency: @event_supplier.currency) if @event_supplier.actual_cost
         end
         terms = @event_supplier.payment_terms.to_a
         if terms.any?

@@ -26,16 +26,19 @@ class Views::Payments::Form < Views::Base
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
           FormFieldLabel(for: "#{field_prefix}_amount") { "Amount" }
-          Input(
-            id:          "#{field_prefix}_amount",
-            type:        :number,
-            name:        "payment[amount]",
-            value:       number_with_precision(@payment.amount || default_amount, precision: 2),
-            placeholder: "0.00",
-            step:        "0.01",
-            min:         "0.01",
-            required:    true
-          )
+          div(class: "flex items-center gap-2") do
+            span(class: "text-sm text-muted-foreground") { currency_symbol_for(@payable.currency) }
+            Input(
+              id:          "#{field_prefix}_amount",
+              type:        :number,
+              name:        "payment[amount]",
+              value:       number_with_precision(@payment.amount || default_amount, precision: 2),
+              placeholder: "0.00",
+              step:        "0.01",
+              min:         "0.01",
+              required:    true
+            )
+          end
           FormFieldError { @payment.errors[:amount].first }
         end
 

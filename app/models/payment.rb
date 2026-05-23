@@ -25,6 +25,7 @@ class Payment < ApplicationRecord
   has_one_attached :receipt
 
   delegate :time_zone, to: :payable, allow_nil: true
+  delegate :currency,  to: :payable, allow_nil: true
 
   validates :amount,  presence: true, numericality: { greater_than: 0 }
   validates :paid_at, presence: true

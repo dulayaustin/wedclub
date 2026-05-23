@@ -6,6 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 // after row add/remove clicks.
 export default class extends Controller {
   static targets = ["value", "container"]
+  static values = { currency: { type: String, default: "PHP" } }
 
   connect() {
     this.actualCostInput = this.findActualCostInput()
@@ -59,6 +60,9 @@ export default class extends Controller {
   }
 
   formatCurrency(value) {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value)
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: this.currencyValue
+    }).format(value)
   }
 }

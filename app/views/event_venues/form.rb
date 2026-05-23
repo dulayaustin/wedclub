@@ -255,15 +255,18 @@ class Views::EventVenues::Form < Views::Base
 
           FormField do
             FormFieldLabel(for: "event_venue_actual_cost") { "Actual Cost" }
-            Input(
-              id:          "event_venue_actual_cost",
-              type:        :number,
-              name:        "event_venue[actual_cost]",
-              value:       number_with_precision(@event_venue.actual_cost, precision: 2),
-              placeholder: "0.00",
-              step:        "0.01",
-              min:         "0"
-            )
+            div(class: "flex items-center gap-2") do
+              span(class: "text-sm text-muted-foreground") { currency_symbol_for(@event_venue.currency) }
+              Input(
+                id:          "event_venue_actual_cost",
+                type:        :number,
+                name:        "event_venue[actual_cost]",
+                value:       number_with_precision(@event_venue.actual_cost, precision: 2),
+                placeholder: "0.00",
+                step:        "0.01",
+                min:         "0"
+              )
+            end
             FormFieldError { @event_venue.errors[:actual_cost].first }
           end
         end

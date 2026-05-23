@@ -25,7 +25,7 @@ RSpec.describe "Payments", type: :system, js: true do
         click_button "Record Payment"
       end
 
-      expect(page).to have_text("Paid $2,000.00 of $5,000.00")
+      expect(page).to have_text("Paid ₱2,000.00 of ₱5,000.00")
       expect(page).to have_css("[role='status'], span, div", text: "Partial")
       expect(supplier.reload.payments.size).to eq(1)
       payment = supplier.payments.first
@@ -56,7 +56,7 @@ RSpec.describe "Payments", type: :system, js: true do
 
       within("#payment-term-#{term.id}") do
         expect(page).to have_text("Partial")
-        expect(page).to have_text("$3,000.00 / $5,000.00")
+        expect(page).to have_text("₱3,000.00 / ₱5,000.00")
       end
 
       within("#payment-term-#{term.id}") do
@@ -69,7 +69,7 @@ RSpec.describe "Payments", type: :system, js: true do
 
       within("#payment-term-#{term.id}") do
         expect(page).to have_text("Paid")
-        expect(page).to have_text("$5,000.00 / $5,000.00")
+        expect(page).to have_text("₱5,000.00 / ₱5,000.00")
       end
 
       expect(supplier.reload.paid_amount).to eq(5_000)
@@ -90,7 +90,7 @@ RSpec.describe "Payments", type: :system, js: true do
       find("[role='alertdialog'] button", text: "Delete").trigger("click")
 
       expect(page).not_to have_css("#payment-row-#{payment.id}")
-      expect(page).to have_text("Paid $0.00 of $5,000.00")
+      expect(page).to have_text("Paid ₱0.00 of ₱5,000.00")
       expect(supplier.reload.payments.count).to eq(0)
     end
   end
@@ -111,7 +111,7 @@ RSpec.describe "Payments", type: :system, js: true do
         click_button "Record Payment"
       end
 
-      expect(page).to have_text("Paid $3,500.00 of $8,000.00")
+      expect(page).to have_text("Paid ₱3,500.00 of ₱8,000.00")
       expect(event_venue.reload.payments.size).to eq(1)
     end
   end

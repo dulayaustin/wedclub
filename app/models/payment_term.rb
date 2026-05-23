@@ -23,6 +23,7 @@ class PaymentTerm < ApplicationRecord
   has_many :payments, dependent: :destroy
 
   delegate :time_zone, to: :payable, allow_nil: true
+  delegate :currency,  to: :payable, allow_nil: true
 
   enum :amount_type,      { fixed: 0, percentage: 1 },                       prefix: true
   enum :offset_unit,      { days: 0, weeks: 1, months: 2 },                  prefix: true

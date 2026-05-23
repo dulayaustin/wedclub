@@ -6,6 +6,16 @@ RSpec.describe PaymentTerm, type: :model do
     it { should have_many(:payments).dependent(:destroy) }
   end
 
+  describe "#currency" do
+    it "delegates through the payable to the account currency" do
+      account = create(:account, currency: "EUR")
+      event = create(:event, account: account)
+      event_venue = create(:event_venue, event: event)
+      term = create(:payment_term, payable: event_venue)
+      expect(term.currency).to eq("EUR")
+    end
+  end
+
   describe "enums" do
     it { should define_enum_for(:amount_type).with_values({ fixed: 0, percentage: 1 }).with_prefix }
     it { should define_enum_for(:offset_unit).with_values({ days: 0, weeks: 1, months: 2 }).with_prefix }

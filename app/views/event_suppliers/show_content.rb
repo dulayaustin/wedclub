@@ -39,7 +39,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
         div(class: "grid grid-cols-2 gap-4") do
           detail_item("Category") { @event_supplier.supplier_category&.name || "—" }
           detail_item("Actual Cost") do
-            number_to_currency(@event_supplier.actual_cost) || "—"
+            format_currency(@event_supplier.actual_cost, currency: @event_supplier.currency).presence || "—"
           end
           if @event_supplier.status_booked?
             detail_item("Booked At") { format_event_date(@event_supplier.booked_at, zone: @event_supplier.time_zone) }

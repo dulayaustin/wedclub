@@ -30,6 +30,14 @@ RSpec.describe Event, type: :model do
     end
   end
 
+  describe '#currency' do
+    it 'delegates to the account currency' do
+      account = build(:account, currency: 'USD')
+      event   = build(:event, account: account)
+      expect(event.currency).to eq('USD')
+    end
+  end
+
   describe '#in_zone' do
     it 'runs the block with Time.zone set to the event time_zone' do
       event = build(:event, time_zone: 'Asia/Tokyo')

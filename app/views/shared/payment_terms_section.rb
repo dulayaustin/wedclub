@@ -12,7 +12,8 @@ class Views::Shared::PaymentTermsSection < Views::Base
       class: "space-y-2",
       data:  {
         controller: "nested-form payment-terms-remaining",
-        action:     "input->payment-terms-remaining#recompute click->payment-terms-remaining#scheduleRecompute"
+        action:     "input->payment-terms-remaining#recompute click->payment-terms-remaining#scheduleRecompute",
+        payment_terms_remaining_currency_value: @payable.currency
       }
     ) do
       div(class: "flex items-center justify-between") do
@@ -31,7 +32,7 @@ class Views::Shared::PaymentTermsSection < Views::Base
         data:  { payment_terms_remaining_target: "container" }
       ) do
         plain "Remaining: "
-        span(data: { payment_terms_remaining_target: "value" }) { format_currency(remaining) }
+        span(data: { payment_terms_remaining_target: "value" }) { format_currency(remaining, currency: @payable.currency) }
       end
 
       if percentage_overflow_warning
@@ -77,10 +78,6 @@ class Views::Shared::PaymentTermsSection < Views::Base
                         .reject(&:marked_for_destruction?)
                         .sum { |t| t.absolute_amount.to_f }
     @payable.actual_cost.to_f - allocated
-  end
-
-  def format_currency(value)
-    number_to_currency(value)
   end
 
   def remaining_color_class(value)

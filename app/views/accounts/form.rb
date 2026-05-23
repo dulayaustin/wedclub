@@ -28,6 +28,24 @@ class Views::Accounts::Form < Views::Base
         FormFieldError { @account.errors[:name].first }
       end
 
+      FormField do
+        FormFieldLabel { "Currency" }
+        Select do
+          SelectInput(name: "account[currency]", value: selected_currency, id: "account_currency")
+          SelectTrigger do
+            SelectValue(placeholder: "Select a currency", id: "account_currency") { currency_label(selected_currency) }
+          end
+          SelectContent(outlet_id: "account_currency") do
+            SelectGroup do
+              CurrencyFormatting::SUPPORTED_CURRENCIES.each_key do |code|
+                SelectItem(value: code) { currency_label(code) }
+              end
+            end
+          end
+        end
+        FormFieldError { @account.errors[:currency].first }
+      end
+
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end
@@ -36,4 +54,12 @@ class Views::Accounts::Form < Views::Base
 
   def form_url     = @account.persisted? ? account_path(@account) : accounts_path
   def submit_label = @account.persisted? ? "Update Account" : "Create Account"
+
+  def selected_currency
+    @account.currency.presence || CurrencyFormatting::DEFAULT_CURRENCY
+  end
+
+  def currency_label(code)
+    "#{code} — #{CurrencyFormatting::SUPPORTED_CURRENCIES.dig(code, :symbol)}"
+  end
 end

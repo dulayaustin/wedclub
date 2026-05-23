@@ -20,7 +20,7 @@ class Views::EventVenues::Row < Views::Base
       TableCell { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone) }
       TableCell do
         div do
-          plain number_to_currency(@event_venue.actual_cost) if @event_venue.actual_cost
+          plain format_currency(@event_venue.actual_cost, currency: @event_venue.currency) if @event_venue.actual_cost
         end
         terms = @event_venue.payment_terms.to_a
         if terms.any?
