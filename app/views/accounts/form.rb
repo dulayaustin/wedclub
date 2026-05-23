@@ -46,6 +46,24 @@ class Views::Accounts::Form < Views::Base
         FormFieldError { @account.errors[:currency].first }
       end
 
+      FormField do
+        FormFieldLabel { "Timezone" }
+        Select do
+          SelectInput(name: "account[time_zone]", value: selected_time_zone, id: "account_time_zone")
+          SelectTrigger do
+            SelectValue(placeholder: "Select a timezone", id: "account_time_zone") { time_zone_label(selected_time_zone) }
+          end
+          SelectContent(outlet_id: "account_time_zone") do
+            SelectGroup do
+              time_zone_options.each do |iana_name|
+                SelectItem(value: iana_name) { time_zone_label(iana_name) }
+              end
+            end
+          end
+        end
+        FormFieldError { @account.errors[:time_zone].first }
+      end
+
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end
@@ -61,5 +79,20 @@ class Views::Accounts::Form < Views::Base
 
   def currency_label(code)
     "#{code} — #{CurrencyFormatting::SUPPORTED_CURRENCIES.dig(code, :symbol)}"
+  end
+
+  def selected_time_zone
+    @account.time_zone.presence || "Asia/Manila"
+  end
+
+  def time_zone_options
+    ActiveSupport::TimeZone.all.map { |tz| tz.tzinfo.name }.uniq.sort
+  end
+
+  def time_zone_label(iana_name)
+    tz = ActiveSupport::TimeZone[iana_name]
+    return iana_name if tz.nil?
+    offset = tz.formatted_offset
+    "#{iana_name} (UTC#{offset})"
   end
 end

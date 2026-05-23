@@ -86,7 +86,7 @@ RSpec.describe EventVenues::Create do
     end
 
     context 'with start_at as a naive datetime-local string' do
-      let(:event) { create(:event, time_zone: 'Asia/Manila') }
+      let(:event) { create(:event, account: create(:account, time_zone: 'Asia/Manila')) }
       let(:params) do
         { role: "ceremony", venue_id: venue.id.to_s,
           start_at: "2026-06-06T16:00", end_at: "2026-06-06T20:00" }

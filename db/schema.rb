@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_23_162639) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_23_170235) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -29,6 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_23_162639) do
     t.datetime "created_at", null: false
     t.string "currency", default: "PHP", null: false
     t.string "name", null: false
+    t.string "time_zone", default: "Asia/Manila", null: false
     t.datetime "updated_at", null: false
   end
 
@@ -98,7 +99,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_23_162639) do
     t.datetime "created_at", null: false
     t.datetime "event_date"
     t.string "theme"
-    t.string "time_zone", default: "Asia/Manila", null: false
     t.string "title", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_events_on_account_id"

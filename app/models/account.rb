@@ -4,6 +4,8 @@
 #
 #  id         :bigint           not null, primary key
 #  name       :string           not null
+#  currency   :string           not null, default: "PHP"
+#  time_zone  :string           not null, default: "Asia/Manila"
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
 #
@@ -17,4 +19,17 @@ class Account < ApplicationRecord
   validates :name, presence: true
   validates :currency, presence: true,
                        inclusion: { in: CurrencyFormatting::SUPPORTED_CURRENCIES.keys }
+  validates :time_zone, presence: true
+  validate  :time_zone_must_be_valid
+
+  def in_zone(&block)
+    Time.use_zone(time_zone, &block)
+  end
+
+  private
+
+  def time_zone_must_be_valid
+    return if time_zone.blank?
+    errors.add(:time_zone, "is not a recognized IANA timezone") if ActiveSupport::TimeZone[time_zone].nil?
+  end
 end

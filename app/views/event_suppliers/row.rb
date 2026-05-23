@@ -79,8 +79,8 @@ class Views::EventSuppliers::Row < Views::Base
 
   def status_badge_variant
     case @event_supplier.status
-    when "prospective" then :outline
-    when "booked"      then :default
+    when "prospective" then :sky
+    when "booked"      then :success
     when "cancelled"   then :destructive
     else :outline
     end

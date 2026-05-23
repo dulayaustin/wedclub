@@ -9,25 +9,10 @@ RSpec.describe Event, type: :model do
 
   describe 'validations' do
     it { should validate_presence_of(:title) }
-    it { should validate_presence_of(:time_zone) }
-
-    it 'rejects an unknown IANA timezone' do
-      event = build(:event, time_zone: 'Mars/Olympus_Mons')
-      expect(event).not_to be_valid
-      expect(event.errors[:time_zone]).to be_present
-    end
-
-    it 'accepts a valid IANA timezone' do
-      expect(build(:event, time_zone: 'America/Los_Angeles')).to be_valid
-    end
   end
 
   describe 'attributes' do
     it { should respond_to(:theme) }
-
-    it 'defaults time_zone to Asia/Manila' do
-      expect(Event.new.time_zone).to eq('Asia/Manila')
-    end
   end
 
   describe '#currency' do
@@ -38,9 +23,18 @@ RSpec.describe Event, type: :model do
     end
   end
 
+  describe '#time_zone' do
+    it 'delegates to the account time_zone' do
+      account = build(:account, time_zone: 'America/Los_Angeles')
+      event   = build(:event, account: account)
+      expect(event.time_zone).to eq('America/Los_Angeles')
+    end
+  end
+
   describe '#in_zone' do
-    it 'runs the block with Time.zone set to the event time_zone' do
-      event = build(:event, time_zone: 'Asia/Tokyo')
+    it 'runs the block with Time.zone set to the account time_zone' do
+      account = build(:account, time_zone: 'Asia/Tokyo')
+      event   = build(:event, account: account)
       captured = event.in_zone { Time.zone.name }
       expect(captured).to eq('Asia/Tokyo')
     end

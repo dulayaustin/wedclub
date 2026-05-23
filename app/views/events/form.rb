@@ -14,7 +14,6 @@ class Views::Events::Form < Views::Base
     Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch") if @event.persisted?
-      input(type: :hidden, name: "event[time_zone]", value: (@event.time_zone.presence || "Asia/Manila"))
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do

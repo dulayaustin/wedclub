@@ -90,6 +90,6 @@ class AccountsController < ApplicationController
   end
 
   def account_params
-    params.expect(account: [ :name, :currency ])
+    params.expect(account: [ :name, :currency, :time_zone ])
   end
 end
