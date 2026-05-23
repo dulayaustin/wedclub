@@ -5,6 +5,7 @@ import { Controller } from "@hotwired/stimulus"
 // Disables the input while hidden so it's not submitted, preserving the existing booked_at value.
 export default class extends Controller {
   static targets = ["statusInput", "field"]
+  static values  = { today: String }
 
   update() {
     const isBooked = this.statusInputTarget.value === "booked"
@@ -14,9 +15,7 @@ export default class extends Controller {
 
     input.disabled = !isBooked
     if (isBooked && !input.value) {
-      const now = new Date()
-      const pad = (n) => String(n).padStart(2, "0")
-      input.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+      input.value = this.todayValue
     }
   }
 }

@@ -62,7 +62,10 @@ class Views::EventSuppliers::Form < Views::Base
         FormFieldError { @event_supplier.errors[:supplier_category_id].first }
       end
 
-      div(data: { controller: "booked-at-toggle" }) do
+      div(data: {
+        controller: "booked-at-toggle",
+        booked_at_toggle_today_value: Time.current.in_time_zone(@event_supplier.time_zone).to_date.to_s
+      }) do
         div(class: "grid grid-cols-2 gap-4") do
           FormField do
             FormFieldLabel { "Status" }
