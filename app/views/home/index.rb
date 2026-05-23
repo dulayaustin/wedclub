@@ -20,7 +20,7 @@ class Views::Home::Index < Views::Base
               div do
                 Text(class: "text-xs text-muted-foreground uppercase tracking-wider mb-1") { "Next Event" }
                 Heading(level: 2, class: "mb-1") { upcoming.title }
-                Text(class: "text-muted-foreground text-sm") { upcoming.event_date.strftime("%B %-d, %Y") }
+                Text(class: "text-muted-foreground text-sm") { format_event_date(upcoming.event_date, zone: upcoming.time_zone, format: DatetimeFormatting::EVENT_DATE_LONG) }
               end
               Link(href: event_path(upcoming), variant: :outline, size: :sm) { "Open Event" }
             end

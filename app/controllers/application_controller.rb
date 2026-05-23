@@ -5,11 +5,17 @@ class ApplicationController < ActionController::Base
   allow_browser versions: :modern
 
   before_action :authenticate_user!
+  around_action :use_event_time_zone
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
   helper_method :current_account, :current_event
+
+  def use_event_time_zone(&block)
+    zone = current_event&.time_zone
+    zone.present? ? Time.use_zone(zone, &block) : yield
+  end
 
   def after_sign_in_path_for(resource)
     accounts = resource.accounts

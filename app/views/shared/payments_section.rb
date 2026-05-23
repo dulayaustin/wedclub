@@ -65,7 +65,7 @@ class Views::Shared::PaymentsSection < Views::Base
         div(class: "space-y-1") do
           p(class: "text-sm font-medium") { term.description.presence || "—" }
           p(class: "text-xs text-muted-foreground") do
-            plain "Due #{term.due_date&.strftime('%b %-d, %Y') || '—'}"
+            plain "Due #{format_event_date(term.due_date, zone: term.time_zone).presence || '—'}"
           end
         end
         div(class: "flex flex-col items-end gap-1") do
@@ -131,7 +131,7 @@ class Views::Shared::PaymentsSection < Views::Base
       div(class: "space-y-0.5") do
         div(class: "flex items-center gap-2") do
           span(class: "font-medium") { number_to_currency(payment.amount) }
-          span(class: "text-muted-foreground") { payment.paid_at.strftime("%b %-d, %Y") }
+          span(class: "text-muted-foreground") { format_event_date(payment.paid_at, zone: payment.time_zone) }
         end
         subtitle = payment_subtitle(payment)
         p(class: "text-xs text-muted-foreground") { subtitle } if subtitle.present?
@@ -172,7 +172,7 @@ class Views::Shared::PaymentsSection < Views::Base
             AlertDialogHeader do
               AlertDialogTitle { "Delete payment?" }
               AlertDialogDescription do
-                plain "This will permanently delete the #{number_to_currency(payment.amount)} payment on #{payment.paid_at.strftime('%b %-d, %Y')}."
+                plain "This will permanently delete the #{number_to_currency(payment.amount)} payment on #{format_event_date(payment.paid_at, zone: payment.time_zone)}."
               end
             end
             AlertDialogFooter do

@@ -48,7 +48,7 @@ class Views::Events::ShowContent < Views::Base
             if @event.event_date.present?
               div(class: "flex justify-between items-center py-3") do
                 Text(class: "text-sm text-muted-foreground") { "Date" }
-                Text(class: "text-sm font-medium") { @event.event_date.strftime("%B %-d, %Y") }
+                Text(class: "text-sm font-medium") { format_event_date(@event.event_date, zone: @event.time_zone, format: DatetimeFormatting::EVENT_DATE_LONG) }
               end
             end
             if @event.theme.present?

@@ -14,6 +14,7 @@ class Views::Events::Form < Views::Base
     Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch") if @event.persisted?
+      input(type: :hidden, name: "event[time_zone]", value: (@event.time_zone.presence || "Asia/Manila"))
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
@@ -31,12 +32,12 @@ class Views::Events::Form < Views::Base
                 placeholder: "Select a date",
                 id: "event_event_date",
                 name: "event[event_date]",
-                value: @event.event_date&.to_date&.to_s,
+                value: @event.event_date&.in_time_zone(@event.time_zone)&.to_date&.to_s,
                 data_controller: "ruby-ui--calendar-input"
               )
             end
             PopoverContent do
-              Calendar(input_id: "#event_event_date", selected_date: @event.event_date&.to_date)
+              Calendar(input_id: "#event_event_date", selected_date: @event.event_date&.in_time_zone(@event.time_zone)&.to_date)
             end
           end
           FormFieldError { @event.errors[:event_date].first }

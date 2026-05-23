@@ -8,7 +8,7 @@ class Views::Events::Row < Views::Base
   def view_template
     TableRow(id: "event-row-#{@event.id}") do
       TableCell { @event.title }
-      TableCell { @event.event_date&.strftime("%b %-d, %Y") || "—" }
+      TableCell { format_event_date(@event.event_date, zone: @event.time_zone).presence || "—" }
       TableCell do
         div(class: "flex items-center gap-2") do
           Link(href: event_path(@event), variant: :outline, size: :sm) { "Select" }

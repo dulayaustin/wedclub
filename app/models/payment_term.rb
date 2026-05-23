@@ -22,6 +22,8 @@ class PaymentTerm < ApplicationRecord
   belongs_to :payable, polymorphic: true
   has_many :payments, dependent: :destroy
 
+  delegate :time_zone, to: :payable, allow_nil: true
+
   enum :amount_type,      { fixed: 0, percentage: 1 },                       prefix: true
   enum :offset_unit,      { days: 0, weeks: 1, months: 2 },                  prefix: true
   enum :offset_direction, { after: 0, before: 1 },                           prefix: true

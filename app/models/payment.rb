@@ -24,6 +24,8 @@ class Payment < ApplicationRecord
   belongs_to :payment_term, optional: true
   has_one_attached :receipt
 
+  delegate :time_zone, to: :payable, allow_nil: true
+
   validates :amount,  presence: true, numericality: { greater_than: 0 }
   validates :paid_at, presence: true
   validate  :payment_term_matches_payable

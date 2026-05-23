@@ -205,7 +205,7 @@ class Views::EventVenues::Form < Views::Base
             id: "event_venue_start_at",
             type: "datetime-local",
             name: "event_venue[start_at]",
-            value: @event_venue.start_at&.strftime("%Y-%m-%dT%H:%M").to_s
+            value: @event_venue.start_at&.in_time_zone(@event_venue.time_zone)&.strftime("%Y-%m-%dT%H:%M").to_s
           )
           FormFieldError { @event_venue.errors[:start_at].first }
         end
@@ -216,7 +216,7 @@ class Views::EventVenues::Form < Views::Base
             id: "event_venue_end_at",
             type: "datetime-local",
             name: "event_venue[end_at]",
-            value: @event_venue.end_at&.strftime("%Y-%m-%dT%H:%M").to_s
+            value: @event_venue.end_at&.in_time_zone(@event_venue.time_zone)&.strftime("%Y-%m-%dT%H:%M").to_s
           )
           FormFieldError { @event_venue.errors[:end_at].first }
         end
@@ -282,13 +282,13 @@ class Views::EventVenues::Form < Views::Base
                   placeholder:     "Select a date",
                   id:              "event_venue_booked_at",
                   name:            "event_venue[booked_at]",
-                  value:           @event_venue.booked_at&.to_date&.to_s,
+                  value:           @event_venue.booked_at&.in_time_zone(@event_venue.time_zone)&.to_date&.to_s,
                   disabled:        !@event_venue.status_booked?,
                   data_controller: "ruby-ui--calendar-input"
                 )
               end
               PopoverContent do
-                Calendar(input_id: "#event_venue_booked_at", selected_date: @event_venue.booked_at&.to_date)
+                Calendar(input_id: "#event_venue_booked_at", selected_date: @event_venue.booked_at&.in_time_zone(@event_venue.time_zone)&.to_date)
               end
             end
             FormFieldError { @event_venue.errors[:booked_at].first }

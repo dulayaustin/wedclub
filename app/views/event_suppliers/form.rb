@@ -122,13 +122,13 @@ class Views::EventSuppliers::Form < Views::Base
                   placeholder:     "Select a date",
                   id:              "event_supplier_booked_at",
                   name:            "event_supplier[booked_at]",
-                  value:           @event_supplier.booked_at&.to_date&.to_s,
+                  value:           @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date&.to_s,
                   disabled:        !@event_supplier.status_booked?,
                   data_controller: "ruby-ui--calendar-input"
                 )
               end
               PopoverContent do
-                Calendar(input_id: "#event_supplier_booked_at", selected_date: @event_supplier.booked_at&.to_date)
+                Calendar(input_id: "#event_supplier_booked_at", selected_date: @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date)
               end
             end
             FormFieldError { @event_supplier.errors[:booked_at].first }

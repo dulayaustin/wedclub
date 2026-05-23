@@ -16,8 +16,8 @@ class Views::EventVenues::Row < Views::Base
       TableCell do
         Badge(variant: status_badge_variant) { @event_venue.status.humanize }
       end
-      TableCell { @event_venue.start_at&.strftime("%b %-d, %Y %l:%M %p") }
-      TableCell { @event_venue.end_at&.strftime("%b %-d, %Y %l:%M %p") }
+      TableCell { format_event_datetime(@event_venue.start_at, zone: @event_venue.time_zone) }
+      TableCell { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone) }
       TableCell do
         div do
           plain number_to_currency(@event_venue.actual_cost) if @event_venue.actual_cost

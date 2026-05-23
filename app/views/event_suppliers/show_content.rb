@@ -42,10 +42,10 @@ class Views::EventSuppliers::ShowContent < Views::Base
             number_to_currency(@event_supplier.actual_cost) || "—"
           end
           if @event_supplier.status_booked?
-            detail_item("Booked At") { @event_supplier.booked_at&.strftime("%b %-d, %Y") }
+            detail_item("Booked At") { format_event_date(@event_supplier.booked_at, zone: @event_supplier.time_zone) }
           end
           if @event_supplier.status_cancelled?
-            detail_item("Cancelled At") { @event_supplier.cancelled_at&.strftime("%b %-d, %Y %-l:%M %p") }
+            detail_item("Cancelled At") { format_event_datetime(@event_supplier.cancelled_at, zone: @event_supplier.time_zone) }
           end
         end
 

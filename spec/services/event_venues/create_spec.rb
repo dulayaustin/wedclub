@@ -85,6 +85,24 @@ RSpec.describe EventVenues::Create do
       end
     end
 
+    context 'with start_at as a naive datetime-local string' do
+      let(:event) { create(:event, time_zone: 'Asia/Manila') }
+      let(:params) do
+        { role: "ceremony", venue_id: venue.id.to_s,
+          start_at: "2026-06-06T16:00", end_at: "2026-06-06T20:00" }
+      end
+
+      it 'parses the input in the event time zone and stores UTC' do
+        Time.use_zone(event.time_zone) do
+          result = call(event_venue_params: params)
+          expect(result).to be_success
+          # 4pm in Manila (UTC+8) == 08:00 UTC
+          expect(result.event_venue.start_at.utc).to eq(Time.utc(2026, 6, 6, 8, 0))
+          expect(result.event_venue.end_at.utc).to eq(Time.utc(2026, 6, 6, 12, 0))
+        end
+      end
+    end
+
     context 'with invalid event_venue params' do
       let(:params) { { role: "", venue_id: venue.id.to_s } }
 

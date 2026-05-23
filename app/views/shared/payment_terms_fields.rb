@@ -238,7 +238,10 @@ class Views::Shared::PaymentTermsFields < Views::Base
 
   def anchor_value(anchor)
     return nil unless @payable.respond_to?(:payment_terms_anchor_date)
-    @payable.payment_terms_anchor_date(anchor)&.to_date&.to_s
+    value = @payable.payment_terms_anchor_date(anchor)
+    return nil if value.blank?
+    zone = @payable.respond_to?(:time_zone) ? @payable.time_zone : nil
+    (zone.present? && value.respond_to?(:in_time_zone) ? value.in_time_zone(zone) : value).to_date.to_s
   end
 
   def field_name(attr)

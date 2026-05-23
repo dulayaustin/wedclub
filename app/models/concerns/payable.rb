@@ -14,6 +14,10 @@ module Payable
                                   reject_if:     :all_blank
   end
 
+  def time_zone
+    event&.time_zone
+  end
+
   def payment_terms_total
     actual_cost || 0
   end

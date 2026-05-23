@@ -39,17 +39,17 @@ class Views::EventVenues::ShowContent < Views::Base
 
       div(class: "space-y-6") do
         div(class: "grid grid-cols-2 gap-4") do
-          detail_item("Start") { @event_venue.start_at&.strftime("%b %-d, %Y %-l:%M %p") || "—" }
-          detail_item("End")   { @event_venue.end_at&.strftime("%b %-d, %Y %-l:%M %p") || "—" }
+          detail_item("Start") { format_event_datetime(@event_venue.start_at, zone: @event_venue.time_zone).presence || "—" }
+          detail_item("End")   { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone).presence || "—" }
           detail_item("Actual Cost") do
             number_to_currency(@event_venue.actual_cost) || "—"
           end
           detail_item("Notes") { @event_venue.notes.presence || "—" }
           if @event_venue.status_booked?
-            detail_item("Booked At") { @event_venue.booked_at&.strftime("%b %-d, %Y") }
+            detail_item("Booked At") { format_event_date(@event_venue.booked_at, zone: @event_venue.time_zone) }
           end
           if @event_venue.status_cancelled?
-            detail_item("Cancelled At") { @event_venue.cancelled_at&.strftime("%b %-d, %Y %-l:%M %p") }
+            detail_item("Cancelled At") { format_event_datetime(@event_venue.cancelled_at, zone: @event_venue.time_zone) }
           end
         end
 
