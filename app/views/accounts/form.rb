@@ -86,7 +86,7 @@ class Views::Accounts::Form < Views::Base
   end
 
   def time_zone_options
-    ActiveSupport::TimeZone.all.map { |tz| tz.tzinfo.name }.uniq.sort
+    (ActiveSupport::TimeZone.all.map { |tz| tz.tzinfo.name } + [ "Asia/Manila" ]).uniq.sort
   end
 
   def time_zone_label(iana_name)
