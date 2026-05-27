@@ -27,7 +27,7 @@ class EventVenuesController < ApplicationController
             turbo_stream.append("event-venues-table-body",
               render_to_string(Views::EventVenues::Row.new(event_venue: result.event_venue), layout: false)),
             turbo_stream.replace("event-venue-add-form",
-              render_to_string(Views::EventVenues::Form.new(event_venue: EventVenue.new,
+              render_to_string(Views::EventVenues::Form.new(event_venue: current_event.event_venues.build,
                 venues: Venue.order(:name),
                 available_roles: available_roles,
                 sheet_mode: true,

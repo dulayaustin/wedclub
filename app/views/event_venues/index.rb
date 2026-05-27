@@ -21,7 +21,7 @@ class Views::EventVenues::Index < Views::Base
               end
               SheetMiddle do
                 render Views::EventVenues::Form.new(
-                  event_venue: EventVenue.new,
+                  event_venue: current_event.event_venues.build,
                   venues: Venue.order(:name),
                   available_roles: available_roles,
                   sheet_mode: true,

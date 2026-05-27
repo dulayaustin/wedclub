@@ -205,7 +205,7 @@ class Views::EventVenues::Form < Views::Base
             id: "event_venue_start_at",
             type: "datetime-local",
             name: "event_venue[start_at]",
-            value: @event_venue.start_at&.in_time_zone(@event_venue.time_zone)&.strftime("%Y-%m-%dT%H:%M").to_s
+            value: start_at_input_value
           )
           FormFieldError { @event_venue.errors[:start_at].first }
         end
@@ -363,4 +363,9 @@ class Views::EventVenues::Form < Views::Base
 
   def form_url     = @event_venue.persisted? ? event_venue_path(@event_venue) : event_venues_path
   def submit_label = @event_venue.persisted? ? "Update Assignment" : "Assign Venue"
+
+  def start_at_input_value
+    time = @event_venue.start_at || @event_venue.event&.event_date
+    time&.in_time_zone(@event_venue.time_zone)&.strftime("%Y-%m-%dT%H:%M").to_s
+  end
 end
