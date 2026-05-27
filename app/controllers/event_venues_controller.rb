@@ -26,12 +26,13 @@ class EventVenuesController < ApplicationController
             turbo_stream.remove("event-venues-empty-row"),
             turbo_stream.append("event-venues-table-body",
               render_to_string(Views::EventVenues::Row.new(event_venue: result.event_venue), layout: false)),
-            turbo_stream.replace("event-venue-add-form",
-              render_to_string(Views::EventVenues::Form.new(event_venue: current_event.event_venues.build,
+            turbo_stream.replace("event-venues-add-button",
+              render_to_string(Views::EventVenues::AddButton.new(
+                event: current_event,
+                event_venues: current_event.event_venues.reload,
                 venues: Venue.order(:name),
-                available_roles: available_roles,
-                sheet_mode: true,
-                form_id: "event-venue-add-form"), layout: false))
+                available_roles: available_roles
+              ), layout: false))
           ]
         end
         format.html { redirect_to event_venues_path }
@@ -84,13 +85,21 @@ class EventVenuesController < ApplicationController
 
   def destroy
     @event_venue.destroy
+    remaining = current_event.event_venues.includes(:venue).order(:role)
     respond_to do |format|
       format.turbo_stream do
         streams = [ turbo_stream.remove("event-venue-row-#{@event_venue.id}") ]
-        if current_event.event_venues.empty?
+        if remaining.empty?
           streams << turbo_stream.append("event-venues-table-body",
             render_to_string(Views::EventVenues::EmptyRow.new, layout: false))
         end
+        streams << turbo_stream.replace("event-venues-add-button",
+          render_to_string(Views::EventVenues::AddButton.new(
+            event: current_event,
+            event_venues: remaining,
+            venues: Venue.order(:name),
+            available_roles: available_roles
+          ), layout: false))
         render turbo_stream: streams
       end
       format.html { redirect_to event_venues_path }

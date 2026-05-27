@@ -10,27 +10,12 @@ class Views::EventVenues::Index < Views::Base
       div(class: "flex items-center justify-between mb-6") do
         Heading(level: 1) { "Venues" }
 
-        if @event_venues.size < 2
-          Sheet do
-            SheetTrigger do
-              Button(variant: :primary) { "Assign Venue" }
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Assign Venue" }
-              end
-              SheetMiddle do
-                render Views::EventVenues::Form.new(
-                  event_venue: current_event.event_venues.build,
-                  venues: Venue.order(:name),
-                  available_roles: available_roles,
-                  sheet_mode: true,
-                  form_id: "event-venue-add-form"
-                )
-              end
-            end
-          end
-        end
+        render Views::EventVenues::AddButton.new(
+          event: current_event,
+          event_venues: @event_venues,
+          venues: Venue.order(:name),
+          available_roles: available_roles
+        )
       end
 
       Table do
