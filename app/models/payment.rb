@@ -8,7 +8,7 @@
 #  payment_term_id :bigint
 #  amount          :decimal(10, 2)   not null
 #  paid_at         :date             not null
-#  payment_method  :string
+#  payment_method  :integer
 #  paid_by         :string
 #  reference       :string
 #  notes           :text
@@ -20,12 +20,30 @@ class Payment < ApplicationRecord
     image/jpeg image/png image/gif image/webp image/heic application/pdf
   ].freeze
 
+  PAYMENT_METHOD_LABELS = {
+    "cash"          => "Cash",
+    "check"         => "Check",
+    "credit_card"   => "Credit Card",
+    "bank_transfer" => "Bank Transfer",
+    "e_wallet"      => "E-Wallet",
+    "other"         => "Other"
+  }.freeze
+
   belongs_to :payable, polymorphic: true
   belongs_to :payment_term, optional: true
   has_one_attached :receipt
 
   delegate :time_zone, to: :payable, allow_nil: true
   delegate :currency,  to: :payable, allow_nil: true
+
+  enum :payment_method, {
+    cash:          0,
+    check:         1,
+    credit_card:   2,
+    bank_transfer: 3,
+    e_wallet:      4,
+    other:         5
+  }, prefix: true
 
   validates :amount,  presence: true, numericality: { greater_than: 0 }
   validates :paid_at, presence: true

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_23_170235) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_27_141325) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -152,7 +152,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_23_170235) do
     t.string "paid_by"
     t.bigint "payable_id", null: false
     t.string "payable_type", null: false
-    t.string "payment_method"
+    t.integer "payment_method"
     t.bigint "payment_term_id"
     t.string "reference"
     t.datetime "updated_at", null: false

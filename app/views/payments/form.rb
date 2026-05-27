@@ -58,13 +58,25 @@ class Views::Payments::Form < Views::Base
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
           FormFieldLabel(for: "#{field_prefix}_payment_method") { "Payment Method" }
-          Input(
-            id:          "#{field_prefix}_payment_method",
-            type:        :text,
-            name:        "payment[payment_method]",
-            value:       @payment.payment_method.to_s,
-            placeholder: "e.g. Bank transfer"
-          )
+          Select do
+            SelectInput(
+              name:  "payment[payment_method]",
+              value: @payment.payment_method.to_s,
+              id:    "#{field_prefix}_payment_method"
+            )
+            SelectTrigger do
+              SelectValue(placeholder: "Select payment method", id: "#{field_prefix}_payment_method") do
+                Payment::PAYMENT_METHOD_LABELS[@payment.payment_method]
+              end
+            end
+            SelectContent(outlet_id: "#{field_prefix}_payment_method") do
+              SelectGroup do
+                Payment::PAYMENT_METHOD_LABELS.each do |key, label|
+                  SelectItem(value: key) { label }
+                end
+              end
+            end
+          end
           FormFieldError { @payment.errors[:payment_method].first }
         end
 

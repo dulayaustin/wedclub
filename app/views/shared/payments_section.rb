@@ -195,7 +195,7 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def payment_subtitle(payment)
     parts = []
-    parts << payment.payment_method if payment.payment_method.present?
+    parts << Payment::PAYMENT_METHOD_LABELS[payment.payment_method] if payment.payment_method.present?
     parts << payment.reference      if payment.reference.present?
     parts << payment.paid_by        if payment.paid_by.present?
     parts.join(" · ")
