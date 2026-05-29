@@ -75,8 +75,8 @@ RSpec.describe "EventVenues", type: :system do
       before { visit event_venues_path }
 
       it "removes the venue row" do
-        within("#event-venue-row-#{event_venue.id}") { click_button "Remove" }
-        find("[role='alertdialog'] button", text: "Remove").trigger("click")
+        within("#event-venue-row-#{event_venue.id}") { click_button "Delete" }
+        find("[role='alertdialog'] button", text: "Delete").trigger("click")
 
         expect(page).not_to have_css("td", text: "Grand Ballroom")
         expect(page).to have_text("No venues assigned yet.")
