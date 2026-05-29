@@ -31,6 +31,7 @@ class Views::EventVenues::Row < Views::Base
       TableCell do
         div(class: "flex items-center gap-2") do
           Link(href: event_venue_path(@event_venue), variant: :ghost, size: :sm) { "View" }
+
           Sheet do
             SheetTrigger do
               Button(variant: :ghost, size: :sm) { "Edit" }
@@ -51,9 +52,40 @@ class Views::EventVenues::Row < Views::Base
             end
           end
 
+          if @event_venue.status_prospective?
+            Form(action: event_venue_path(@event_venue), method: :post) do
+              input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+              input(type: :hidden, name: "_method", value: "patch")
+              input(type: :hidden, name: "event_venue[status]", value: "booked")
+              Button(type: :submit, variant: :primary, size: :sm) { "Book" }
+            end
+          elsif @event_venue.status_booked?
+            AlertDialog do
+              AlertDialogTrigger do
+                Button(variant: :secondary, size: :sm) { "Cancel" }
+              end
+              AlertDialogContent do
+                AlertDialogHeader do
+                  AlertDialogTitle { "Cancel this booking?" }
+                  AlertDialogDescription { "This marks #{@event_venue.venue.name} as cancelled." }
+                end
+                AlertDialogFooter do
+                  AlertDialogCancel(size: :sm) { "Keep booking" }
+                  Form(action: event_venue_path(@event_venue), method: :post,
+                       data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
+                    input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+                    input(type: :hidden, name: "_method", value: "patch")
+                    input(type: :hidden, name: "event_venue[status]", value: "cancelled")
+                    Button(type: :submit, variant: :destructive, size: :sm) { "Cancel booking" }
+                  end
+                end
+              end
+            end
+          end
+
           AlertDialog do
             AlertDialogTrigger do
-              Button(variant: :ghost, size: :sm) { "Remove" }
+              Button(variant: :destructive, size: :sm) { "Delete" }
             end
             AlertDialogContent do
               AlertDialogHeader do
@@ -66,7 +98,7 @@ class Views::EventVenues::Row < Views::Base
                      data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
                   input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
                   input(type: :hidden, name: "_method", value: "delete")
-                  Button(type: :submit, variant: :destructive, size: :sm) { "Remove" }
+                  Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
                 end
               end
             end

@@ -84,6 +84,41 @@ RSpec.describe "EventVenues", type: :system do
     end
   end
 
+  describe "booking and cancelling from the row", js: true do
+    context "when prospective" do
+      let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
+
+      before { visit event_venues_path }
+
+      it "shows a Book button that marks the venue booked" do
+        within("#event-venue-row-#{event_venue.id}") { click_button "Book" }
+
+        within("#event-venue-row-#{event_venue.id}") do
+          expect(page).to have_css("td", text: "Booked")
+        end
+        expect(event_venue.reload.status).to eq("booked")
+        expect(event_venue.booked_at).not_to be_nil
+      end
+    end
+
+    context "when booked" do
+      let!(:event_venue) { create(:event_venue, :booked, event: event, venue: venue, role: :ceremony) }
+
+      before { visit event_venues_path }
+
+      it "shows a Cancel button that marks the venue cancelled after confirmation" do
+        within("#event-venue-row-#{event_venue.id}") { click_button "Cancel" }
+        find("[role='alertdialog'] button", text: "Cancel booking").trigger("click")
+
+        within("#event-venue-row-#{event_venue.id}") do
+          expect(page).to have_css("td", text: "Cancelled")
+        end
+        expect(event_venue.reload.status).to eq("cancelled")
+        expect(event_venue.cancelled_at).not_to be_nil
+      end
+    end
+  end
+
   describe "assigning a venue via the sheet", js: true do
     before { visit event_venues_path }
 

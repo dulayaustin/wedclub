@@ -62,83 +62,42 @@ class Views::EventSuppliers::Form < Views::Base
         FormFieldError { @event_supplier.errors[:supplier_category_id].first }
       end
 
-      div(data: {
-        controller: "booked-at-toggle",
-        booked_at_toggle_today_value: Time.current.in_time_zone(@event_supplier.time_zone).to_date.to_s
-      }) do
-        div(class: "grid grid-cols-2 gap-4") do
-          FormField do
-            FormFieldLabel { "Status" }
-            Select do
-              SelectInput(
-                name:  "event_supplier[status]",
-                value: @event_supplier.status.to_s,
-                id:    "event_supplier_status",
-                data:  {
-                  booked_at_toggle_target: "statusInput",
-                  action:                  "change->booked-at-toggle#update"
-                }
-              )
-              SelectTrigger do
-                SelectValue(
-                  placeholder: "Select status",
-                  id:          "event_supplier_status"
-                ) { @event_supplier.status&.humanize }
-              end
-              SelectContent(outlet_id: "event_supplier_status") do
-                SelectGroup do
-                  EventSupplier.statuses.each_key do |s|
-                    SelectItem(value: s) { s.humanize }
-                  end
-                end
-              end
-            end
-            FormFieldError { @event_supplier.errors[:status].first }
-          end
-
-          FormField do
-            FormFieldLabel(for: "event_supplier_actual_cost") { "Actual Cost" }
-            div(class: "flex items-center gap-2") do
-              span(class: "text-sm text-muted-foreground") { currency_symbol_for(@event_supplier.currency) }
-              Input(
-                id:          "event_supplier_actual_cost",
-                type:        :number,
-                name:        "event_supplier[actual_cost]",
-                value:       number_with_precision(@event_supplier.actual_cost, precision: 2),
-                placeholder: "0.00",
-                step:        "0.01",
-                min:         "0"
-              )
-            end
-            FormFieldError { @event_supplier.errors[:actual_cost].first }
-          end
+      FormField do
+        FormFieldLabel(for: "event_supplier_actual_cost") { "Actual Cost" }
+        div(class: "flex items-center gap-2") do
+          span(class: "text-sm text-muted-foreground") { currency_symbol_for(@event_supplier.currency) }
+          Input(
+            id:          "event_supplier_actual_cost",
+            type:        :number,
+            name:        "event_supplier[actual_cost]",
+            value:       number_with_precision(@event_supplier.actual_cost, precision: 2),
+            placeholder: "0.00",
+            step:        "0.01",
+            min:         "0"
+          )
         end
+        FormFieldError { @event_supplier.errors[:actual_cost].first }
+      end
 
-        div(
-          class:  "grid grid-cols-2 gap-4 mt-4",
-          hidden: !@event_supplier.status_booked?,
-          data:   { booked_at_toggle_target: "field" }
-        ) do
-          FormField do
-            FormFieldLabel(for: "event_supplier_booked_at") { "Booked At" }
-            Popover(options: { trigger: "click" }) do
-              PopoverTrigger(class: "w-full") do
-                Input(
-                  type:            :string,
-                  placeholder:     "Select a date",
-                  id:              "event_supplier_booked_at",
-                  name:            "event_supplier[booked_at]",
-                  value:           @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date&.to_s,
-                  disabled:        !@event_supplier.status_booked?,
-                  data_controller: "ruby-ui--calendar-input"
-                )
-              end
-              PopoverContent do
-                Calendar(input_id: "#event_supplier_booked_at", selected_date: @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date)
-              end
+      if @event_supplier.status_booked?
+        FormField do
+          FormFieldLabel(for: "event_supplier_booked_at") { "Booked At" }
+          Popover(options: { trigger: "click" }) do
+            PopoverTrigger(class: "w-full") do
+              Input(
+                type:            :string,
+                placeholder:     "Select a date",
+                id:              "event_supplier_booked_at",
+                name:            "event_supplier[booked_at]",
+                value:           @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date&.to_s,
+                data_controller: "ruby-ui--calendar-input"
+              )
             end
-            FormFieldError { @event_supplier.errors[:booked_at].first }
+            PopoverContent do
+              Calendar(input_id: "#event_supplier_booked_at", selected_date: @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date)
+            end
           end
+          FormFieldError { @event_supplier.errors[:booked_at].first }
         end
       end
 
