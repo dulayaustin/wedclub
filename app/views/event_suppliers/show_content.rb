@@ -47,6 +47,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
           if @event_supplier.status_cancelled?
             detail_item("Cancelled At") { format_event_datetime(@event_supplier.cancelled_at, zone: @event_supplier.time_zone) }
           end
+          detail_item("Notes") { @event_supplier.notes.presence || "—" }
         end
 
         if @event_supplier.contract.attached?

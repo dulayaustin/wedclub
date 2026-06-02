@@ -10,6 +10,7 @@
 #  status               :integer          default(0), not null
 #  booked_at            :datetime
 #  cancelled_at         :datetime
+#  notes                :text
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
 #

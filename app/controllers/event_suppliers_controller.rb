@@ -111,7 +111,7 @@ class EventSuppliersController < ApplicationController
   def event_supplier_params
     permitted = params.expect(
       event_supplier: [
-        :name, :supplier_category_id, :actual_cost, :status, :booked_at, :contract,
+        :name, :supplier_category_id, :actual_cost, :status, :booked_at, :notes, :contract,
         { packages: [] },
         { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :percentage, :offset_value, :offset_unit, :offset_direction, :anchor, :due_date, :position ] ] }
       ]

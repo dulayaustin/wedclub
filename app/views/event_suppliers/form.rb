@@ -102,6 +102,12 @@ class Views::EventSuppliers::Form < Views::Base
       end
 
       FormField do
+        FormFieldLabel(for: "event_supplier_notes") { "Notes" }
+        Textarea(id: "event_supplier_notes", name: "event_supplier[notes]", rows: "3") { @event_supplier.notes.to_s }
+        FormFieldError { @event_supplier.errors[:notes].first }
+      end
+
+      FormField do
         FormFieldLabel(for: "event_supplier_contract") { "Contract" }
         if @event_supplier.persisted? && @event_supplier.contract.attached?
           div(class: "mb-2 text-sm text-muted-foreground") do

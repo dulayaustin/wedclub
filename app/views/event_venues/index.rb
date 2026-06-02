@@ -27,7 +27,6 @@ class Views::EventVenues::Index < Views::Base
             TableHead { "Start" }
             TableHead { "End" }
             TableHead { "Cost" }
-            TableHead { "Notes" }
             TableHead { "Actions" }
           end
         end

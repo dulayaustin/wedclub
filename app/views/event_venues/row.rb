@@ -27,7 +27,6 @@ class Views::EventVenues::Row < Views::Base
           p(class: "text-xs text-muted-foreground mt-0.5") { "#{terms.size} payment #{'term'.pluralize(terms.size)}" }
         end
       end
-      TableCell { @event_venue.notes&.truncate(50) }
       TableCell do
         div(class: "flex items-center gap-2") do
           Link(href: event_venue_path(@event_venue), variant: :ghost, size: :sm) { "View" }
