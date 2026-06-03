@@ -43,27 +43,6 @@ class Views::Accounts::Row < Views::Base
               end
             end
           end
-
-          AlertDialog do
-            AlertDialogTrigger do
-              Button(variant: :ghost, size: :sm) { "Delete" }
-            end
-            AlertDialogContent do
-              AlertDialogHeader do
-                AlertDialogTitle { "Delete account?" }
-                AlertDialogDescription { "This will permanently delete \"#{@account.name}\". This action cannot be undone." }
-              end
-              AlertDialogFooter do
-                AlertDialogCancel(size: :sm) { "Cancel" }
-                Form(action: account_path(@account), method: :post,
-                     data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
-                  input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-                  input(type: :hidden, name: "_method", value: "delete")
-                  Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
-                end
-              end
-            end
-          end
         end
       end
     end

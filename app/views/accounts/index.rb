@@ -9,24 +9,6 @@ class Views::Accounts::Index < Views::Base
     render Views::Layouts::Sidebar::Account.new do
       div(class: "flex items-center justify-between mb-6") do
         Heading(level: 1) { "Accounts" }
-
-        Sheet do
-          SheetTrigger do
-            Button(variant: :primary) { "New Account" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "New Account" }
-            end
-            SheetMiddle do
-              render Views::Accounts::Form.new(
-                account: Account.new,
-                sheet_mode: true,
-                form_id: "account-add-form"
-              )
-            end
-          end
-        end
       end
 
       Table do
