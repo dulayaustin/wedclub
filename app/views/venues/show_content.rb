@@ -52,7 +52,7 @@ class Views::Venues::ShowContent < Views::Base
         end
 
         if @venue.notes.present?
-          detail_item("Notes") { @venue.notes }
+          detail_item("Notes", value_class: "text-sm mt-0.5 whitespace-pre-line") { @venue.notes }
         end
       end
     end
@@ -60,10 +60,10 @@ class Views::Venues::ShowContent < Views::Base
 
   private
 
-  def detail_item(label, &block)
+  def detail_item(label, value_class: "text-sm mt-0.5", &block)
     div do
       p(class: "text-sm font-medium text-muted-foreground") { label }
-      p(class: "text-sm mt-0.5") { yield }
+      p(class: value_class) { yield }
     end
   end
 end

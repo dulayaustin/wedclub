@@ -47,7 +47,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
           if @event_supplier.status_cancelled?
             detail_item("Cancelled At") { format_event_datetime(@event_supplier.cancelled_at, zone: @event_supplier.time_zone) }
           end
-          detail_item("Notes") { @event_supplier.notes.presence || "—" }
+          detail_item("Notes", value_class: "text-sm mt-0.5 whitespace-pre-line") { @event_supplier.notes.presence || "—" }
         end
 
         if @event_supplier.contract.attached?
@@ -94,10 +94,10 @@ class Views::EventSuppliers::ShowContent < Views::Base
     end
   end
 
-  def detail_item(label, &block)
+  def detail_item(label, value_class: "text-sm mt-0.5", &block)
     div do
       p(class: "text-sm font-medium text-muted-foreground") { label }
-      p(class: "text-sm mt-0.5") { yield }
+      p(class: value_class) { yield }
     end
   end
 end

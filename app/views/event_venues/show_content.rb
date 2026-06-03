@@ -44,7 +44,7 @@ class Views::EventVenues::ShowContent < Views::Base
           detail_item("Actual Cost") do
             format_currency(@event_venue.actual_cost, currency: @event_venue.currency).presence || "—"
           end
-          detail_item("Notes") { @event_venue.notes.presence || "—" }
+          detail_item("Notes", value_class: "text-sm mt-0.5 whitespace-pre-line") { @event_venue.notes.presence || "—" }
           if @event_venue.status_booked?
             detail_item("Booked At") { format_event_date(@event_venue.booked_at, zone: @event_venue.time_zone) }
           end
@@ -102,10 +102,10 @@ class Views::EventVenues::ShowContent < Views::Base
     EventVenue.roles.keys.reject { |r| taken.include?(r) }
   end
 
-  def detail_item(label, &block)
+  def detail_item(label, value_class: "text-sm mt-0.5", &block)
     div do
       p(class: "text-sm font-medium text-muted-foreground") { label }
-      p(class: "text-sm mt-0.5") { yield }
+      p(class: value_class) { yield }
     end
   end
 end
