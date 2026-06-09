@@ -28,6 +28,12 @@ module WedClub
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks])
 
+    # RubyUI ships component showcase files (app/components/ruby_ui/**/*_docs.rb)
+    # under a `Views::Docs` namespace this app doesn't define. They're unused (no
+    # docs routes) and only load under eager_load, so they crash production boot
+    # with "uninitialized constant Views::Docs". Keep Zeitwerk away from them.
+    Rails.autoloaders.main.ignore(Rails.root.join("app/components/ruby_ui/**/*_docs.rb").to_s)
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files

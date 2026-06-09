@@ -33,6 +33,9 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+# Local-only Kamal deploy secrets (registry PAT, DB password). Never commit.
+/.kamal/*.local
+
 
 /app/assets/builds/*
 !/app/assets/builds/.keep

@@ -17,7 +17,7 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   <% if ENV["DB_HOST"] %>
   host: <%= ENV["DB_HOST"] %>
   username: postgres
@@ -93,8 +93,12 @@ production:
   primary: &primary_production
     <<: *default
     database: wedclub_production
-    username: wedclub
-    password: <%= ENV["WEDCLUB_DATABASE_PASSWORD"] %>
+    host: <%= ENV["DB_HOST"] %>
+    port: <%= ENV.fetch("DB_PORT", 5432) %>
+    username: <%= ENV["DB_USERNAME"] %>
+    password: <%= ENV["DB_PASSWORD"] %>
+    # Managed Postgres requires TLS; "require" works everywhere.
+    sslmode: <%= ENV.fetch("DB_SSLMODE", "require") %>
   cache:
     <<: *primary_production
     database: wedclub_production_cache

@@ -15,7 +15,6 @@
   },
 
   "containerEnv": {
-    "KAMAL_REGISTRY_PASSWORD": "$KAMAL_REGISTRY_PASSWORD",
     "DB_HOST": "postgres"
   },
 

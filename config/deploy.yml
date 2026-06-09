@@ -1,119 +1,104 @@
 # Name of your application. Used to uniquely configure containers.
 service: wedclub
 
-# Name of the container image (use your-user/app-name on external registries).
-image: wedclub
+# Name of the container image.
+# For GitHub Container Registry (ghcr.io) the image must be namespaced under
+# your GitHub account/org: <owner>/<repo>. Combined with the registry server
+# below, Kamal pushes to ghcr.io/<owner>/wedclub.
+image: dulayaustin/wedclub
 
-# Deploy to these servers.
+# Deploy to these servers (Hetzner Cloud, Singapore region).
 servers:
   web:
-    - 192.168.0.1
-  # job:
-  #   hosts:
-  #     - 192.168.0.1
-  #   cmd: bin/jobs
+    hosts:
+      - 5.223.79.8
+    options:
+      # Cap container memory so a single heavy request can't OOM the box.
+      # Tune to your instance (e.g. ~70% of RAM on a 2GB box).
+      memory: 1g
+      # Rotate Docker JSON logs — Kamal does NOT do this by default.
+      log-opt:
+        - max-size=50m
+        - max-file=3
 
-# Enable SSL auto certification via Let's Encrypt and allow for multiple apps on a single web server.
-# If used with Cloudflare, set encryption mode in SSL/TLS setting to "Full" to enable CF-to-app encryption.
-#
-# Using an SSL proxy like this requires turning on config.assume_ssl and config.force_ssl in production.rb!
-#
-# Don't use this when deploying to multiple web servers (then you have to terminate SSL at your load balancer).
-#
-# proxy:
-#   ssl: true
-#   host: app.example.com
+# Enable SSL auto certification via Let's Encrypt (handled by kamal-proxy).
+# Requires config.assume_ssl + config.force_ssl in production.rb (already set).
+# Point your domain's A record at YOUR_SERVER_IP before the first deploy.
+proxy:
+  ssl: true
+  host: app.wedclub.ph
+  healthcheck:
+    interval: 3
+    timeout: 30
+    path: /up
 
-# Where you keep your container images.
+# GitHub Container Registry. Free, unlimited private repos, no Docker Hub pull caps.
+# KAMAL_REGISTRY_PASSWORD is a GitHub PAT (or GITHUB_TOKEN) with write:packages.
 registry:
-  # Alternatives: hub.docker.com / registry.digitalocean.com / ghcr.io / ...
-  server: localhost:5555
-
-  # Needed for authenticated registries.
-  # username: your-user
-
-  # Always use an access token rather than real password when possible.
-  # password:
-  #   - KAMAL_REGISTRY_PASSWORD
+  server: ghcr.io
+  username: dulayaustin
+  password:
+    - KAMAL_REGISTRY_PASSWORD
 
 # Inject ENV variables into containers (secrets come from .kamal/secrets).
 env:
   secret:
     - RAILS_MASTER_KEY
+    # Managed Postgres password (the rest of the connection is in clear vars below).
+    - DB_PASSWORD
   clear:
-    # Run the Solid Queue Supervisor inside the web server's Puma process to do jobs.
-    # When you start using multiple servers, you should split out job processing to a dedicated machine.
+    # --- Managed Postgres (Singapore region) ---
+    # All four Solid databases (primary/cache/queue/cable) live on this one
+    # cluster; see config/database.yml. The cluster must allow creating the
+    # additional *_cache / *_queue / *_cable databases.
+    DB_HOST: wedclub-db-do-user-38423384-0.j.db.ondigitalocean.com
+    DB_PORT: "25060"
+    DB_USERNAME: wedclub
+    # Managed providers require TLS. "require" works everywhere; use
+    # "verify-full" once you've installed the provider's CA cert.
+    DB_SSLMODE: require
+
+    # Public hostname, used for host authorization and mailer URLs.
+    APP_HOST: app.wedclub.ph
+
+    # Run the Solid Queue supervisor inside Puma — no separate worker box needed
+    # until you outgrow a single server.
     SOLID_QUEUE_IN_PUMA: true
 
-    # Set number of processes dedicated to Solid Queue (default: 1)
-    # JOB_CONCURRENCY: 3
+    # --- Connection budget for the 1 GB managed Postgres (~22 connection cap) ---
+    # One Puma worker, 3 threads per pool, one job worker keeps us comfortably
+    # under the cap across all four Solid databases (primary/cache/queue/cable).
+    # Raise these once you resize the DB cluster up.
+    WEB_CONCURRENCY: 1
+    RAILS_MAX_THREADS: 3
+    JOB_CONCURRENCY: 1
 
-    # Set number of cores available to the application on each server (default: 1).
-    # WEB_CONCURRENCY: 2
-
-    # Match this to any external database server to configure Active Record correctly
-    # Use wedclub-db for a db accessory server on same machine via local kamal docker network.
-    # DB_HOST: 192.168.0.2
-
-    # Log everything from Rails
     # RAILS_LOG_LEVEL: debug
 
-# Aliases are triggered with "bin/kamal <alias>". You can overwrite arguments on invocation:
-# "bin/kamal logs -r job" will tail logs from the first server in the job section.
+# Aliases are triggered with "bin/kamal <alias>".
 aliases:
   console: app exec --interactive --reuse "bin/rails console"
   shell: app exec --interactive --reuse "bash"
   logs: app logs -f
-  dbc: app exec --interactive --reuse "bin/rails dbconsole --include-password"
+  dbc: app exec --interactive --reuse "bin/rails dbconsole"
 
-# Use a persistent storage volume for sqlite database files and local Active Storage files.
-# Recommended to change this to a mounted volume path that is backed up off server.
+# Persistent volume for local Active Storage files (config.active_storage.service
+# is :local). Move this to S3-compatible storage before scaling past one server.
 volumes:
   - "wedclub_storage:/rails/storage"
 
-# Bridge fingerprinted assets, like JS and CSS, between versions to avoid
-# hitting 404 on in-flight requests. Combines all files from new and old
-# version inside the asset_path.
+# Bridge fingerprinted assets between versions to avoid 404s on in-flight requests.
 asset_path: /rails/public/assets
 
 # Configure the image builder.
 builder:
   arch: amd64
 
-  # # Build image via remote server (useful for faster amd64 builds on arm64 computers)
+  # Faster amd64 builds when developing on Apple Silicon — point at a remote
+  # Docker host (e.g. a small builder droplet or the target server itself):
   # remote: ssh://docker@docker-builder-server
-  #
-  # # Pass arguments and secrets to the Docker build process
-  # args:
-  #   RUBY_VERSION: 4.0.1
-  # secrets:
-  #   - GITHUB_TOKEN
-  #   - RAILS_MASTER_KEY
 
-# Use a different ssh user than root
-# ssh:
-#   user: app
-
-# Use accessory services (secrets come from .kamal/secrets).
-# accessories:
-#   db:
-#     image: mysql:8.0
-#     host: 192.168.0.2
-#     # Change to 3306 to expose port to the world instead of just local network.
-#     port: "127.0.0.1:3306:3306"
-#     env:
-#       clear:
-#         MYSQL_ROOT_HOST: '%'
-#       secret:
-#         - MYSQL_ROOT_PASSWORD
-#     files:
-#       - config/mysql/production.cnf:/etc/mysql/my.cnf
-#       - db/production.sql:/docker-entrypoint-initdb.d/setup.sql
-#     directories:
-#       - data:/var/lib/mysql
-#   redis:
-#     image: valkey/valkey:8
-#     host: 192.168.0.2
-#     port: 6379
-#     directories:
-#       - data:/data
+# We use managed Postgres (off-box), so no `accessories.db` here. If you ever
+# move Postgres onto the server, define it as an accessory and bind it to
+# 127.0.0.1 only — Docker's iptables rules bypass UFW and would otherwise
+# expose the port publicly.
