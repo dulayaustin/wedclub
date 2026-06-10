@@ -6,21 +6,25 @@ Managed PostgreSQL** cluster (Singapore region).
 
 Current production targets:
 
-| What | Value |
-|------|-------|
-| App server | `5.223.79.8` (Hetzner, Singapore) → `app.wedclub.ph` |
-| Database | DigitalOcean Managed Postgres, **1 GB** node, Singapore (SGP1) |
-| Registry | `ghcr.io/dulayaustin/wedclub` |
-| Deploys run from | the project **dev container** (Docker + Kamal preinstalled) |
+
+| What             | Value                                                          |
+| ---------------- | -------------------------------------------------------------- |
+| App server       | `5.223.79.8` (Hetzner, Singapore) → `app.wedclub.ph`           |
+| Database         | DigitalOcean Managed Postgres, **1 GB** node, Singapore (SGP1) |
+| Registry         | `ghcr.io/dulayaustin/wedclub`                                  |
+| Deploys run from | the project **dev container** (Docker + Kamal preinstalled)    |
+
 
 ## One-time setup
 
 ### 1. Server (Hetzner Singapore)
+
 - Create a Cloud server (Ubuntu 22.04+, Shared AMD, ~2 GB RAM) in **Singapore**.
 - Add your SSH key; note the public IP (ours: `5.223.79.8`).
 - Point the app **A record** at that IP — see §4.
 
 ### 2. Managed Postgres (DigitalOcean)
+
 A single DO cluster cleanly hosts the **four** databases Rails needs (primary +
 Solid Cache/Queue/Cable), with bundled daily backups and a flat price.
 
@@ -31,19 +35,19 @@ Solid Cache/Queue/Cable), with bundled daily backups and a flat price.
 > and the four DBs are just four `CREATE DATABASE`s on one cluster.
 
 1. Create the cluster: **PostgreSQL**, **Singapore (SGP1)**, **Regular SSD, 1 GB**.
-   (Ignore the Kafka/Valkey/OpenSearch engines — Solid* runs everything in Postgres.)
+  (Ignore the Kafka/Valkey/OpenSearch engines — Solid* runs everything in Postgres.)
 2. Create the four databases:
-   ```sql
+  ```sql
    CREATE DATABASE wedclub_production;
    CREATE DATABASE wedclub_production_cache;
    CREATE DATABASE wedclub_production_queue;
    CREATE DATABASE wedclub_production_cable;
-   ```
+  ```
    Leave the default `doadmin` user and `defaultdb` database alone.
 3. Create user `wedclub` (DO grants it access to every DB in the cluster); copy its
-   generated password — that's `DB_PASSWORD`.
+  generated password — that's `DB_PASSWORD`.
 4. **Trusted Sources** → remove open access, add the Hetzner IP `5.223.79.8` (and
-   your workstation IP if you run migrations locally).
+  your workstation IP if you run migrations locally).
 5. Note host / port (`25060`, **direct** connection) / user / `sslmode=require`.
 
 > **1 GB connection budget.** The 1 GB node caps connections at ~22. We connect
@@ -56,17 +60,21 @@ Solid Cache/Queue/Cable), with bundled daily backups and a flat price.
 > than reaching for the pooler.
 
 ### 3. GitHub Container Registry
-Create a **classic** Personal Access Token with the **`write:packages`** scope and
+
+Create a **classic** Personal Access Token with the `**write:packages`** scope and
 verify it:
+
 ```bash
 echo ghp_xxx | docker login ghcr.io -u dulayaustin --password-stdin   # Login Succeeded
 ```
 
 ### 4. Domain & DNS (Porkbun)
+
 The domain is registered at **Porkbun**, and DNS is managed there directly.
+
 - Add an **A record**: `app` → `5.223.79.8`.
 - Plain DNS with **no proxy** is exactly what Let's Encrypt needs for the cert
-  challenge — nothing else to configure.
+challenge — nothing else to configure.
 - Verify before the first deploy: `getent hosts app.wedclub.ph` → `5.223.79.8`.
 
 > *(Optional, later)* You can move DNS to Cloudflare for CDN/DDoS by pointing
@@ -75,6 +83,7 @@ The domain is registered at **Porkbun**, and DNS is managed there directly.
 > **SSL/TLS → Full (Strict)** — never "Flexible" (redirect loop with `force_ssl`).
 
 ### 5. config/deploy.yml
+
 Already filled for production: server IP, `app.wedclub.ph`, ghcr owner
 `dulayaustin`, the DO `DB_HOST`/`DB_PORT`/`DB_USERNAME`, and the 1 GB connection
 budget. Review these if any target changes.
@@ -83,12 +92,14 @@ budget. Review these if any target changes.
 
 **Local deploys** (from the dev container) read secrets from `.kamal/secrets.local`
 — a single **gitignored** file. Create it from the template and fill it in:
+
 ```bash
 cp .kamal/secrets.local.example .kamal/secrets.local
 # edit .kamal/secrets.local (KEY=value, no quotes):
 #   KAMAL_REGISTRY_PASSWORD=ghp_xxx     # the write:packages PAT
 #   DB_PASSWORD=...                     # the DO Postgres password
 ```
+
 `.kamal/secrets` extracts those with `sed`, and reads `RAILS_MASTER_KEY` from
 `config/master.key`. No `export` needed each session.
 
@@ -102,29 +113,50 @@ secrets** — *Settings → Secrets and variables → Actions → Repository sec
 `config/master.key`), and `SSH_PRIVATE_KEY` (the deploy private key).
 
 ### 7. SSH key for the deploy machine
+
+First, check whether the devcontainer already has the key:
+
+```bash
+cd ~/.ssh
+ls          # check whether the `wedclub_deploy` ssh is already in place
+```
+
+If it's missing, copy it in from your **local machine** (not the devcontainer):
+
+1. On your local machine, print the key and copy its contents:
+  ```bash
+   cat ~/.ssh/wedclub_deploy
+  ```
+2. In the VS Code devcontainer, create `~/.ssh/wedclub_deploy` and paste the copied contents into it.
+
 The deploy key (`~/.ssh/wedclub_deploy`, whose public half is on the server) is not
 a default name, so net-ssh won't auto-discover it — load it into the **ssh-agent**
 before deploying (this is also how CI does it):
+
 ```bash
 chmod 600 ~/.ssh/wedclub_deploy
 eval "$(ssh-agent -s)" && ssh-add ~/.ssh/wedclub_deploy
 ssh -i ~/.ssh/wedclub_deploy root@5.223.79.8 'echo ok'   # expect: ok
 ```
+
 > Transfer the key **binary-safe** (base64 round-trip or VS Code drag-and-drop).
 > Pasting it through an editor mangles the base64 body and yields
 > `Load key ...: error in libcrypto`. Validate with
 > `ssh-keygen -y -f ~/.ssh/wedclub_deploy` (prints the public key, no error).
 
 ## First deploy
+
 ```bash
 eval "$(ssh-agent -s)" && ssh-add ~/.ssh/wedclub_deploy   # if not already loaded
 bin/kamal setup                                            # bootstrap Docker, build, push, boot, request cert
 bin/kamal app exec --primary "bin/rails db:prepare"        # schema + Solid tables across all 4 DBs
 ```
+
 Then open `https://app.wedclub.ph`. If the cert fails, check DNS (§4), port 80
 open, and that `proxy.host` matches the hostname.
 
 ## Routine deploys
+
 ```bash
 # Backward-compatible migrations first, then ship the code:
 bin/kamal app exec --primary "bin/rails db:migrate"
@@ -132,6 +164,7 @@ bin/kamal deploy
 ```
 
 ## Useful commands
+
 ```bash
 bin/kamal logs           # tail logs
 bin/kamal console        # rails console on the server
@@ -142,22 +175,24 @@ bin/kamal lock release   # clear a stale deploy lock (see gotchas)
 ```
 
 ## Notes & gotchas
+
 - **Stale deploy lock**: an interrupted run leaves
-  `mkdir: .kamal/lock-wedclub: File exists`. Clear it with `bin/kamal lock release`
-  (or `ssh ... 'rmdir .kamal/lock-wedclub'`), then re-run.
+`mkdir: .kamal/lock-wedclub: File exists`. Clear it with `bin/kamal lock release`
+(or `ssh ... 'rmdir .kamal/lock-wedclub'`), then re-run.
 - **Registry login `denied`**: usually a shadowing env var. The Rails devcontainer
-  template used to pass `KAMAL_REGISTRY_PASSWORD` through from the host, landing as
-  the literal string `$KAMAL_REGISTRY_PASSWORD` and overriding the real token. It's
-  been removed from `.devcontainer/devcontainer.json`, but if `denied` recurs,
-  check `printenv KAMAL_REGISTRY_PASSWORD` is empty (`unset` it if not) so
-  `.kamal/secrets` falls through to the file.
+template used to pass `KAMAL_REGISTRY_PASSWORD` through from the host, landing as
+the literal string `$KAMAL_REGISTRY_PASSWORD` and overriding the real token. It's
+been removed from `.devcontainer/devcontainer.json`, but if `denied` recurs,
+check `printenv KAMAL_REGISTRY_PASSWORD` is empty (`unset` it if not) so
+`.kamal/secrets` falls through to the file.
 - **SSL**: handled by kamal-proxy via Let's Encrypt. `config.assume_ssl` and
-  `config.force_ssl` are enabled in `config/environments/production.rb`; `/up` is
-  excluded from the SSL redirect and host check so health checks pass.
+`config.force_ssl` are enabled in `config/environments/production.rb`; `/up` is
+excluded from the SSL redirect and host check so health checks pass.
 - **Background jobs**: Solid Queue runs inside Puma (`SOLID_QUEUE_IN_PUMA: true`).
-  Split to a dedicated `job` role/host only when one server isn't enough.
+Split to a dedicated `job` role/host only when one server isn't enough.
 - **Active Storage** is `:local`, backed by the `wedclub_storage` volume — and is
-  **not** part of the DB backups. Move to S3-compatible storage (DO Spaces, SGP1;
-  stanza ready in `config/storage.yml`) before scaling past one web server.
+**not** part of the DB backups. Move to S3-compatible storage (DO Spaces, SGP1;
+stanza ready in `config/storage.yml`) before scaling past one web server.
 - **Rate limiting**: if you add Rack::Attack, exclude `/up` or deploys will fail
-  the health check.
+the health check.
+
