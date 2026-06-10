@@ -107,6 +107,13 @@ production:
     <<: *primary_production
     database: wedclub_production_queue
     migrations_paths: db/queue_migrate
+    # Solid Queue runs inside Puma (SOLID_QUEUE_IN_PUMA) and needs a connection
+    # for each worker thread PLUS the dispatcher and supervisor heartbeat — more
+    # than the default RAILS_MAX_THREADS(=3) pool provides. With only 3 it aborts
+    # on boot ("configured to use 5 threads but the pool is 3") and takes Puma
+    # down with it. Give the queue DB its own larger pool; the 1 GB cluster's
+    # ~22-connection budget easily covers primary(3)+cache(3)+queue(6)+cable(3).
+    pool: <%= ENV.fetch("SOLID_QUEUE_POOL", 6) %>
   cable:
     <<: *primary_production
     database: wedclub_production_cable
