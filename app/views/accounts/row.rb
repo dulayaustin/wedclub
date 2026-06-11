@@ -22,13 +22,20 @@ class Views::Accounts::Row < Views::Base
             Form(action: account_session_path, method: :post) do
               input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
               input(type: :hidden, name: "account_id", value: @account.id)
-              Button(type: :submit, variant: :outline, size: :sm) { "Select" }
+              Button(type: :submit, variant: :outline, size: :sm, class: "cursor-pointer") { "Select" }
             end
           end
 
           Sheet do
             SheetTrigger do
-              Button(variant: :ghost, size: :sm) { "Edit" }
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                    heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Edit" }
+              end
             end
             SheetContent(side: :right, class: "sm:max-w-lg") do
               SheetHeader do

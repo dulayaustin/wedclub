@@ -31,7 +31,7 @@ class Views::EventVenues::Row < Views::Base
         div(class: "flex items-center gap-2") do
           Tooltip do
             TooltipTrigger do
-              Link(href: event_venue_path(@event_venue), variant: :ghost, size: :sm, icon: true) do
+              Link(href: event_venue_path(@event_venue), variant: :ghost, size: :sm, icon: true, aria: { label: "View" }) do
                 heroicon "eye", variant: :outline, options: { class: "size-4" }
               end
             end
@@ -42,7 +42,7 @@ class Views::EventVenues::Row < Views::Base
             SheetTrigger do
               Tooltip do
                 TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer") do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
                     heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
                   end
                 end
@@ -100,7 +100,7 @@ class Views::EventVenues::Row < Views::Base
             AlertDialogTrigger do
               Tooltip do
                 TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer text-destructive hover:text-destructive") do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer text-destructive hover:text-destructive", aria: { label: "Delete" }) do
                     heroicon "trash", variant: :outline, options: { class: "size-4" }
                   end
                 end

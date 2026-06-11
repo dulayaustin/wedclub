@@ -15,7 +15,14 @@ class Views::SupplierCategories::Row < Views::Base
         div(class: "flex items-center gap-2") do
           Sheet do
             SheetTrigger do
-              Button(variant: :ghost, size: :sm) { "Edit" }
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                    heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Edit" }
+              end
             end
             SheetContent(side: :right, class: "sm:max-w-lg") do
               SheetHeader do
@@ -33,7 +40,14 @@ class Views::SupplierCategories::Row < Views::Base
 
           AlertDialog do
             AlertDialogTrigger do
-              Button(variant: :ghost, size: :sm) { "Delete" }
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer text-destructive hover:text-destructive", aria: { label: "Delete" }) do
+                    heroicon "trash", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Delete" }
+              end
             end
             AlertDialogContent do
               AlertDialogHeader do
