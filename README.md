@@ -1,24 +1,284 @@
-# README
+# WedClub
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+WedClub is a wedding organizer app **for couples to plan their own wedding**. A couple signs up, creates their wedding (an **event**), and manages everything that goes into the big day
+from one place: the **guest list**, the **venues**, the **suppliers/vendors**, and the
+**money** — contracts, payment schedules, and recorded payments.
 
-Things you may want to cover:
+The app is built today for Philippine couples (defaults: `PHP` currency, `Asia/Manila`
+timezone) but is architected for multi-currency, multi-timezone destination weddings from the
+ground up.
 
-* Ruby version
+---
 
-* System dependencies
+## Table of contents
 
-* Configuration
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Day-to-day commands](#day-to-day-commands)
+- [Domain model](#domain-model)
+- [Accounts, events & sessions](#accounts-events--sessions)
+- [Architecture & conventions](#architecture--conventions)
+- [Testing](#testing)
+- [Linting & security](#linting--security)
+- [Deployment](#deployment)
+- [Where to find things](#where-to-find-things)
 
-* Database creation
+---
 
-* Database initialization
+## Tech stack
 
-* How to run the test suite
 
-* Services (job queues, cache servers, search engines, etc.)
+| Concern         | Choice                                                               |
+| --------------- | -------------------------------------------------------------------- |
+| Framework       | **Rails 8.1**                                                        |
+| Language        | **Ruby 4.0.1** (see `.ruby-version`)                                 |
+| Database        | **PostgreSQL**                                                       |
+| Views           | **Phlex** (Ruby view classes — *no ERB*) + **RubyUI** components     |
+| CSS             | **Tailwind CSS** (via `tailwindcss-rails`, no Node build)            |
+| JS              | **Hotwire** (Turbo + Stimulus) over **importmap** (no Node/bundler)  |
+| Auth            | **Devise**                                                           |
+| Background jobs | **Solid Queue** (Postgres-backed)                                    |
+| Cache           | **Solid Cache** (Postgres-backed)                                    |
+| WebSockets      | **Solid Cable** (Postgres-backed)                                    |
+| File storage    | **Active Storage** (contracts, packages, receipts)                   |
+| Asset pipeline  | **Propshaft**                                                        |
+| Web server      | **Puma**, fronted by **Thruster** in production                      |
+| Deployment      | **Kamal** (Docker)                                                   |
+| Testing         | **RSpec** + FactoryBot + Faker + Shoulda Matchers + Capybara/Cuprite |
 
-* Deployment instructions
 
-* ...
+> **No Redis, no Node.** Jobs/cache/cable all run on Postgres, and JS is served via
+> importmaps. The only services you need locally are Ruby and PostgreSQL.
+
+---
+
+## Getting started
+
+### Recommended: Dev Container
+
+This repo ships a fully configured **[Dev Container](https://containers.dev/)**
+(`.devcontainer/`), and it's the recommended way to develop. You get Ruby 4.0.1, a Postgres 16
+service, the GitHub CLI, Node + Chromium (for Playwright), and Active Storage tooling — all
+preinstalled and version-matched, with no manual setup on your host.
+
+1. Install [Docker](https://www.docker.com/) and VS Code with the
+  **Dev Containers** extension (or use a GitHub Codespace).
+2. Open the repo in VS Code and run **"Dev Containers: Reopen in Container"**.
+3. The container builds and runs `bin/setup --skip-server` automatically
+  (`postCreateCommand`), so gems are installed and the DB is prepared by the time it opens.
+4. Start the app with `bin/dev`. Ports **3000** (web) and **5432** (Postgres) are forwarded to
+  your host.
+
+Postgres runs as a separate `postgres` service (reachable at host `postgres`, the `DB_HOST`
+env var); there's nothing to install or start yourself.
+
+### Alternative: local setup
+
+If you'd rather not use the Dev Container, you'll need:
+
+- Ruby **4.0.1** (use `rbenv`/`asdf`/`mise` against `.ruby-version`)
+- PostgreSQL running locally
+- A C toolchain for native gems (`pg`, `bootsnap`, etc.)
+
+Then run first-time setup:
+
+```bash
+bin/setup            # installs gems, prepares the DB, and boots the dev server
+bin/setup --reset    # same, but drops & recreates the database first
+```
+
+`bin/setup` runs `bundle install`, `bin/rails db:prepare`, clears logs/tmp, and then starts
+`bin/dev`.
+
+### Running the app
+
+```bash
+bin/dev              # starts Puma + the Tailwind watcher (see Procfile.dev)
+```
+
+The app boots at [http://localhost:3000](http://localhost:3000). Sign up via the Devise registration flow — that path
+also bootstraps the couple's first account and wedding (see
+`[Registrations::Create](app/services/registrations/create.rb)`).
+
+---
+
+## Day-to-day commands
+
+```bash
+# Server / assets
+bin/dev                      # all dev processes (web + tailwind:watch)
+bin/rails server             # web only
+
+# Database
+bin/rails db:prepare         # create + migrate + seed if needed
+bin/rails db:migrate
+bin/rails db:seed
+
+# Console
+bin/rails console
+
+# Background jobs (only if you need to process the queue locally)
+bin/jobs                     # runs the Solid Queue worker
+```
+
+---
+
+## Domain model
+
+The data model is a hierarchy rooted at the **Account** (the couple's workspace):
+
+```
+User ──< AccountUser >── Account ──< Event ──┬── Guest ──> GuestCategory
+                                             ├── EventVenue ──> Venue
+                                             └── EventSupplier ──> SupplierCategory
+
+EventVenue / EventSupplier  (both are "Payable")
+        ├──< PaymentTerm  (the schedule: e.g. "30% on booking, balance 2 weeks before")
+        └──< Payment      (money actually paid)
+```
+
+### The core records
+
+
+| Model                | What it represents                                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **User**             | A login (Devise). Belongs to one or more accounts through `AccountUser`.                                                              |
+| **Account**          | The couple's workspace (the tenant). Owns `currency` (default `PHP`) and `time_zone` (default `Asia/Manila`).                         |
+| **AccountUser**      | Join row with a `role` enum: `bride`, `groom`, `coordinator`. *(Coordinator role exists but isn't wired up yet.)*                     |
+| **Event**            | The wedding. Has a `title`, `event_date`, `theme`. Seeds default guest categories on create.                                          |
+| **Guest**            | A person on the list. `age_group` (`adult`/`child`), `guest_of` (`bride`/`groom`/`both`), a category.                                 |
+| **GuestCategory**    | A grouping for guests (e.g. "Family", "Friends"). Event-scoped.                                                                       |
+| **Venue**            | A reusable place (`venue_type`: church/garden/beach/hall/hotel) with address & contact details.                                       |
+| **EventVenue**       | A venue *booked for the wedding* in a `role` (`ceremony`/`reception`) with a `status`, cost, and timing.                              |
+| **SupplierCategory** | A grouping for suppliers (e.g. "Catering", "Photography").                                                                            |
+| **EventSupplier**    | A vendor engaged for the wedding, with a category, `status`, and cost.                                                                |
+| **PaymentTerm**      | One installment in a payment schedule (polymorphic on `payable`). Fixed or %-based, with a due date computed from an anchor + offset. |
+| **Payment**          | A payment the couple made (polymorphic on `payable`), with method, reference, payer, and an optional receipt.                         |
+
+
+### Bookings are "Payable"
+
+`EventVenue` and `EventSupplier` both `include Payable`
+(`[app/models/concerns/payable.rb](app/models/concerns/payable.rb)`). That mixin gives them:
+
+- `has_many :payment_terms` (ordered) and `has_many :payments`, both polymorphic.
+- `accepts_nested_attributes_for :payment_terms`.
+- Delegation of `time_zone` and `currency` down from the event/account, so any payable can be
+passed to formatting helpers as `zone: record.time_zone`.
+
+`PaymentTerm#due_date` is either an explicit date or **computed** from an `anchor`
+(`booked_date` or `event_date`) plus an `offset` (value + unit + direction), so schedules
+re-derive automatically when a booking date moves.
+
+---
+
+## Accounts, events & sessions
+
+There is **no path-based tenant scoping** — the active account/wedding lives in the session and
+is resolved by `[AccountSessionable](app/controllers/concerns/account_sessionable.rb)`:
+
+- `session[:account_id]` → `current_account`
+- `session[:event_id]`   → `current_event` (always looked up *within* `current_account`)
+
+`current_account` and `current_event` are exposed as `helper_method`s. Use `require_account` /
+`require_event` to gate controllers.
+
+After login, `[ApplicationController#after_sign_in_path_for](app/controllers/application_controller.rb)`
+auto-selects the account/wedding when there's only one (the common case for a couple),
+otherwise routes to a picker (`accounts_path` / `events_path`).
+
+---
+
+## Architecture & conventions
+
+> The authoritative, detailed conventions live in `[CLAUDE.md](CLAUDE.md)`. Read it. The
+> highlights:
+
+### Phlex views (no ERB)
+
+Views are Ruby classes under `app/components/`:
+
+- `Components::Base < Phlex::HTML` — base for everything; `include RubyUI` + route/helper mixins.
+- `Views::Base < Components::Base` — base for page views.
+
+RubyUI components (buttons, tables, sheets, badges…) live in `app/components/ruby_ui/` and are
+available everywhere.
+
+### Sheet forms with Turbo
+
+Create/edit forms are rendered inside a RubyUI **Sheet** on the index page — **not** on
+separate `new`/`edit` routes. Controllers only implement `index`, `create`, `update`,
+`destroy`. On success the controller returns `turbo_stream` actions to mutate the table row in
+place; on failure it re-renders the form with `status: :unprocessable_entity` so the sheet
+stays open. (See the "Sheet forms with Turbo" section of `CLAUDE.md` for the must-follow
+details — including always rendering `FormFieldError`.)
+
+### Service objects
+
+Complex controller actions are extracted into `app/services/<resource>/<verb>.rb` using a
+`Result = Data.define(...)` pattern with a `success?` helper. Services receive **pre-filtered
+params** from the controller and never touch `params` directly. Examples:
+`[Accounts::Create](app/services/accounts/create.rb)`,
+`[EventVenues::Create](app/services/event_venues/create.rb)`,
+`[Registrations::Create](app/services/registrations/create.rb)`.
+
+### Datetime & timezone handling (important)
+
+- All `datetime` columns are stored in **UTC**.
+- `accounts.time_zone` (IANA string) is the **source of truth** for event-scoped datetimes.
+`Event` delegates `time_zone`/`in_zone` to its account, and payables delegate up to the event.
+- `ApplicationController` wraps every request in `Time.use_zone(current_event.time_zone)` via
+`around_action :use_event_time_zone`, so `datetime-local` inputs parse in the account's zone.
+- **Never `strftime` an event datetime in a view.** Use the helpers in
+`[app/helpers/datetime_formatting.rb](app/helpers/datetime_formatting.rb)`
+(`format_event_datetime`, `format_event_date`), always passing an explicit
+`zone: record.time_zone`.
+- Pure calendar values (`payment_terms.due_date`, `payments.paid_at`) are `date` columns and
+need no conversion.
+
+See `CLAUDE.md` → "Datetime and timezone handling" for the full rationale and the form-prefill
+gotcha (UTC values prefill as the wrong time if you skip `in_time_zone`).
+
+---
+
+## Testing
+
+The suite is **RSpec** with FactoryBot, Faker, Shoulda Matchers, and Capybara (driven by
+Cuprite for system tests). Factories live in `spec/factories/`.
+
+```bash
+bundle exec rspec                              # everything
+bundle exec rspec spec/models/                 # a directory
+bundle exec rspec spec/models/guest_spec.rb    # one file
+bundle exec rspec spec/models/guest_spec.rb:42 # one example
+```
+
+---
+
+## Linting & security
+
+```bash
+bin/rubocop           # Ruby lint (rails-omakase style)
+bin/brakeman          # static security analysis
+bin/bundler-audit     # known CVEs in gems
+bin/importmap audit   # known CVEs in JS deps
+```
+
+`bin/ci` runs the full check suite the way CI does.
+
+---
+
+## Deployment
+
+Deployment is **Kamal** (Docker). The full, step-by-step runbook — including SSH key setup and
+disk-space tips — is in `[DEPLOY.md](DEPLOY.md)`. Config lives in `config/deploy.yml`.
+
+```bash
+bin/kamal deploy
+```
+
+The `/up` endpoint (`rails/health#show`) returns 200 when the app boots cleanly — wire it into
+your load balancer / uptime checks.
+
+---
+
