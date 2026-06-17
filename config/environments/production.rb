@@ -62,7 +62,7 @@ Rails.application.configure do
   # config.action_mailer.raise_delivery_errors = false
 
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "app.wedclub.com") }
+  config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "app.wedclub.ph") }
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
   # config.action_mailer.smtp_settings = {
@@ -84,9 +84,10 @@ Rails.application.configure do
   config.active_record.attributes_for_inspect = [ :id ]
 
   # Enable DNS rebinding protection and other `Host` header attacks.
-  # APP_HOST is set in config/deploy.yml; when unset (e.g. local prod boot) host
-  # checking is left open.
-  config.hosts << ENV["APP_HOST"] if ENV["APP_HOST"].present?
+  # Allow the apex and any *.wedclub.ph subdomain (www/app today; admin/sup later),
+  # so a single deploy serves every hostname without per-host config churn.
+  config.hosts << "wedclub.ph"
+  config.hosts << /\A([a-z0-9-]+\.)?wedclub\.ph\z/i
 
   # Skip DNS rebinding protection for the default health check endpoint so
   # kamal-proxy (which hits the server IP, not the hostname) isn't rejected.

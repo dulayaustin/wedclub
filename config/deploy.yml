@@ -26,7 +26,14 @@ servers:
 # Point your domain's A record at YOUR_SERVER_IP before the first deploy.
 proxy:
   ssl: true
-  host: app.wedclub.ph
+  # All three hostnames resolve to this box (plain Porkbun A records). kamal-proxy
+  # requests a Let's Encrypt cert per host, so every name must resolve before deploy.
+  # www/apex serve the unauthenticated surface; app serves the authenticated app
+  # (separation is enforced in config/routes.rb via subdomain constraints).
+  hosts:
+    - wedclub.ph
+    - www.wedclub.ph
+    - app.wedclub.ph
   healthcheck:
     interval: 3
     timeout: 30
