@@ -104,7 +104,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
       end
       span(class: "text-sm font-medium truncate group-data-[collapsible=icon]:hidden") { current_user&.first_name }
     end
-    Form(action: destroy_user_session_path, method: :post, class: "w-full group-data-[collapsible=icon]:hidden") do
+    Form(action: destroy_user_session_path, method: :post, class: "w-full group-data-[collapsible=icon]:hidden", data: { turbo: "false" }) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "delete")
       Button(type: :submit, variant: :ghost, size: :sm, class: "w-full justify-start text-muted-foreground") { "Sign Out" }

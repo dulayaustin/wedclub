@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Users::PasswordsController < Devise::PasswordsController
+  include PublicSurface
+
   def new
     self.resource = resource_class.new
     render Views::Users::Passwords::New.new(user: self.resource)

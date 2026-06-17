@@ -40,6 +40,11 @@ Rails.application.configure do
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 4000 }
 
+  # Allow the local subdomain hosts (www.lvh.me / app.lvh.me, which resolve to
+  # 127.0.0.1) so the www/app subdomain split can be exercised in development.
+  # The leading dot matches lvh.me and every subdomain, on any port.
+  config.hosts << ".lvh.me"
+
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
 

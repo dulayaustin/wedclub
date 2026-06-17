@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Users::RegistrationsController < Devise::RegistrationsController
+  include PublicSurface
+
   before_action :configure_sign_up_params, only: [ :create ]
 
   def new
@@ -23,7 +25,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
       sign_up(resource_name, result.user)
       set_account_session(result.account)
       set_event_session(result.event)
-      redirect_to event_path(result.event), notice: "Welcome! Your event is ready."
+      redirect_to app_url(event_path(result.event)), notice: "Welcome! Your event is ready."
     else
       self.resource = result.user
       render Views::Users::Registrations::New.new(
