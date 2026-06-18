@@ -31,6 +31,7 @@ module RubyUI
     def default_attrs
       {
         class: "opacity-50",
+        style: "display: inline-flex; transition: transform 200ms ease-in-out;",
         data: { ruby_ui__accordion_target: "icon" }
       }
     end

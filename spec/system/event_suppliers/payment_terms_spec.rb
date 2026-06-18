@@ -19,6 +19,7 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
       fill_in "event_supplier_name", with: "Tier 1 Florals"
       fill_in "event_supplier_actual_cost", with: "10000"
 
+      click_button "Payment Terms"
       click_button "Add Payment Term"
       click_button "Add Payment Term"
       click_button "Add Payment Term"
@@ -88,6 +89,7 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
       fill_in "event_supplier_name", with: "Photo Co"
       fill_in "event_supplier_actual_cost", with: "4000"
 
+      click_button "Payment Terms"
       click_button "Add Payment Term"
       row = all("[data-nested-form-target='row']").first
 
