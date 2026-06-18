@@ -6,6 +6,7 @@ RSpec.describe EventSupplier, type: :model do
     it { should belong_to(:supplier_category).optional }
     it { should have_many(:payment_terms).dependent(:destroy) }
     it { should have_many(:payments).dependent(:destroy) }
+    it { should have_many(:contact_persons).dependent(:destroy) }
   end
 
   describe "payment terms" do

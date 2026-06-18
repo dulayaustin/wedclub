@@ -27,6 +27,7 @@
 #
 class EventSupplier < ApplicationRecord
   include Payable
+  include Contactable
 
   belongs_to :event
   belongs_to :supplier_category, optional: true

@@ -6,6 +6,7 @@ RSpec.describe EventVenue, type: :model do
     it { should belong_to(:venue) }
     it { should have_many(:payment_terms).dependent(:destroy) }
     it { should have_many(:payments).dependent(:destroy) }
+    it { should have_many(:contact_persons).dependent(:destroy) }
   end
 
   describe "#currency" do

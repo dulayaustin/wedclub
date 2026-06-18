@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_02_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_18_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -59,6 +59,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_02_000000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "contact_channels", force: :cascade do |t|
+    t.integer "channel_type", null: false
+    t.bigint "contact_person_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "position"
+    t.datetime "updated_at", null: false
+    t.string "value", null: false
+    t.index ["contact_person_id"], name: "index_contact_channels_on_contact_person_id"
+  end
+
+  create_table "contact_people", force: :cascade do |t|
+    t.bigint "contactable_id", null: false
+    t.string "contactable_type", null: false
+    t.datetime "created_at", null: false
+    t.boolean "is_primary", default: false, null: false
+    t.string "name", null: false
+    t.text "notes"
+    t.integer "position"
+    t.string "role"
+    t.datetime "updated_at", null: false
+    t.index ["contactable_type", "contactable_id"], name: "index_contact_people_on_contactable"
   end
 
   create_table "event_suppliers", force: :cascade do |t|
@@ -204,6 +227,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_02_000000) do
   add_foreign_key "account_users", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "contact_channels", "contact_people"
   add_foreign_key "event_suppliers", "events"
   add_foreign_key "event_suppliers", "supplier_categories"
   add_foreign_key "event_venues", "events"

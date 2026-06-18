@@ -93,6 +93,16 @@ end
 
 The controller receives pre-filtered params (from its own `*_params` private methods) and passes them in — services never access `params` directly. Always return all built objects in the Result even on failure so the controller can re-render forms with validation errors. See `app/services/accounts/create.rb` and `app/services/event_venues/create.rb` for reference.
 
+### Schema annotation on models
+
+Every model file **must** carry a `# == Schema Information` comment block above
+the class definition, documenting the table's columns, indexes, and foreign
+keys. There is no `annotate` gem — these blocks are maintained **by hand**.
+Always add one when creating a new model, and keep it in sync when a migration
+changes the table. Match the existing format (see `app/models/event_supplier.rb`
+or `app/models/contact_channel.rb`): columns listed first, then an `Indexes`
+section, then a `Foreign Keys` section when applicable.
+
 ### Polymorphic references in migrations
 
 When adding a polymorphic association in a migration, use `t.references` (or `add_reference`) with `polymorphic: true` rather than declaring the `_id` and `_type` columns separately.

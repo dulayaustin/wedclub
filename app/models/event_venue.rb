@@ -29,6 +29,7 @@
 #
 class EventVenue < ApplicationRecord
   include Payable
+  include Contactable
 
   belongs_to :event
   belongs_to :venue

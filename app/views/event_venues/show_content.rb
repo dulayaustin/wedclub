@@ -81,6 +81,8 @@ class Views::EventVenues::ShowContent < Views::Base
           end
         end
 
+        render Views::Shared::ContactsList.new(contactable: @event_venue)
+
         render Views::Shared::PaymentsSection.new(payable: @event_venue)
       end
     end

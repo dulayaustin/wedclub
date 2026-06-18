@@ -78,6 +78,8 @@ class Views::EventSuppliers::ShowContent < Views::Base
           end
         end
 
+        render Views::Shared::ContactsList.new(contactable: @event_supplier)
+
         render Views::Shared::PaymentsSection.new(payable: @event_supplier)
       end
     end

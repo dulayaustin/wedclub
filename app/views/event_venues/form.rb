@@ -317,6 +317,11 @@ class Views::EventVenues::Form < Views::Base
         parent_param: "event_venue"
       )
 
+      render Views::Shared::ContactPersonsSection.new(
+        contactable:  @event_venue,
+        parent_param: "event_venue"
+      )
+
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end

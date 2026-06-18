@@ -2,10 +2,12 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["rows", "template"]
+  static values = { placeholder: { type: String, default: "__INDEX__" } }
 
   add(event) {
     event.preventDefault()
-    const html = this.templateTarget.innerHTML.replace(/__INDEX__/g, new Date().getTime())
+    const placeholder = new RegExp(this.placeholderValue, "g")
+    const html = this.templateTarget.innerHTML.replace(placeholder, new Date().getTime())
     this.rowsTarget.insertAdjacentHTML("beforeend", html)
   }
 
