@@ -54,28 +54,15 @@ class Views::EventVenues::ShowContent < Views::Base
         end
 
         if @event_venue.contract.attached?
-          div do
-            p(class: "text-sm font-medium text-muted-foreground mb-1") { "Contract" }
-            a(
-              href:   rails_blob_path(@event_venue.contract, disposition: :attachment),
-              target: "_blank",
-              class:  "text-sm underline hover:text-foreground"
-            ) { @event_venue.contract.filename.to_s }
-          end
+          render Views::Shared::AttachmentPreview.new(attachment: @event_venue.contract, label: "Contract")
         end
 
         if @event_venue.packages.attached?
           div do
             p(class: "text-sm font-medium text-muted-foreground mb-1") { "Packages" }
-            div(class: "space-y-1") do
+            div(class: "space-y-4") do
               @event_venue.packages.each do |pkg|
-                div do
-                  a(
-                    href:   rails_blob_path(pkg, disposition: :attachment),
-                    target: "_blank",
-                    class:  "text-sm underline hover:text-foreground"
-                  ) { pkg.filename.to_s }
-                end
+                render Views::Shared::AttachmentPreview.new(attachment: pkg)
               end
             end
           end

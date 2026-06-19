@@ -15,6 +15,24 @@ RSpec.describe "EventVenues", type: :request do
     post account_session_path, params: { account_id: account.id }
   end
 
+  describe "GET /event_venues/:id — attachment previews" do
+    it "renders inline previews via the shared AttachmentPreview component" do
+      event_venue.contract.attach(
+        io: StringIO.new("fake-bytes"), filename: "contract.png", content_type: "image/png"
+      )
+      event_venue.packages.attach(
+        io: StringIO.new("fake-bytes"), filename: "packages.pdf", content_type: "application/pdf"
+      )
+
+      get event_venue_path(event_venue)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to match(/<img[^>]+contract\.png/)
+      expect(response.body).to match(/<embed[^>]+type="application\/pdf"/)
+      expect(response.body).to include("Open / Download packages.pdf")
+    end
+  end
+
   describe "PATCH /event_venues/:id" do
     context "Book — status change to booked" do
       it "sets booked_at via model callback" do

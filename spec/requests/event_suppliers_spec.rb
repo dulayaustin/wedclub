@@ -27,6 +27,67 @@ RSpec.describe "EventSuppliers", type: :request do
     end
   end
 
+  describe "GET /event_suppliers/:id — attachment previews" do
+    def attach_contract(filename:, content_type:)
+      event_supplier.contract.attach(
+        io: StringIO.new("fake-bytes"), filename: filename, content_type: content_type
+      )
+    end
+
+    it "renders an inline image preview for image contracts" do
+      attach_contract(filename: "contract.png", content_type: "image/png")
+
+      get event_supplier_path(event_supplier)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to match(%r{text-muted-foreground mb-1">Contract</p>})
+      expect(response.body).to match(/<img[^>]+contract\.png/)
+    end
+
+    it "embeds an inline PDF viewer with a download fallback for pdf contracts" do
+      attach_contract(filename: "contract.pdf", content_type: "application/pdf")
+
+      get event_supplier_path(event_supplier)
+
+      expect(response.body).to match(/<embed[^>]+type="application\/pdf"/)
+      expect(response.body).to include("Open / Download contract.pdf")
+    end
+
+    it "renders a download card for non-previewable contracts" do
+      attach_contract(filename: "contract.docx",
+                      content_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+
+      get event_supplier_path(event_supplier)
+
+      expect(response.body).to include("contract.docx")
+      expect(response.body).not_to match(/<embed[^>]+contract\.docx/)
+      expect(response.body).not_to match(/<img[^>]+contract\.docx/)
+    end
+
+    it "renders a preview for each attached package under a single heading" do
+      event_supplier.packages.attach(
+        { io: StringIO.new("a"), filename: "pkg-a.png", content_type: "image/png" },
+        { io: StringIO.new("b"), filename: "pkg-b.pdf", content_type: "application/pdf" }
+      )
+
+      get event_supplier_path(event_supplier)
+
+      # The "Packages" preview heading renders once, not per file.
+      expect(response.body.scan(%r{text-muted-foreground mb-1">Packages</p>}).size).to eq(1)
+      expect(response.body).to match(/<img[^>]+pkg-a\.png/)
+      expect(response.body).to match(/<embed[^>]+type="application\/pdf"/)
+    end
+
+    it "omits the preview markup when nothing is attached" do
+      get event_supplier_path(event_supplier)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).not_to match(%r{text-muted-foreground mb-1">Contract</p>})
+      expect(response.body).not_to match(%r{text-muted-foreground mb-1">Packages</p>})
+      expect(response.body).not_to match(/<embed/)
+    end
+  end
+
   describe "POST /event_suppliers" do
     context "with valid params" do
       it "creates an event_supplier and redirects" do
