@@ -14,6 +14,10 @@ RUN curl -fsSL https://deb.nodesource.com/setup_lts.x | bash - \
 # Point Playwright to the system Chromium (required on ARM64 — no Google Chrome binary available)
 ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium
 
+# Install Mailpit — the local SMTP catcher used in development (see Procfile.dev
+# and config/environments/development.rb). Auto-detects arch, installs to /usr/local/bin.
+RUN curl -fsSL https://raw.githubusercontent.com/axllent/mailpit/develop/install.sh | bash
+
 USER vscode
 # Install Claude Code as vscode user so auto-updates work (user owns the prefix)
 ENV NPM_CONFIG_PREFIX=/home/vscode/.npm-global

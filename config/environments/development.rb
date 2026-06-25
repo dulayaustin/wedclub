@@ -40,6 +40,13 @@ Rails.application.configure do
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 4000 }
 
+  # Deliver mail to Mailpit, the local SMTP catcher run by `bin/dev` (see
+  # Procfile.dev). Nothing leaves the machine — view caught mail at
+  # http://localhost:8025. With raise_delivery_errors off above, mail is
+  # silently dropped if Mailpit isn't running (e.g. `rails server` without bin/dev).
+  config.action_mailer.delivery_method = :smtp
+  config.action_mailer.smtp_settings = { address: "localhost", port: 1025 }
+
   # Allow the local subdomain hosts (www.lvh.me / app.lvh.me, which resolve to
   # 127.0.0.1) so the www/app subdomain split can be exercised in development.
   # The leading dot matches lvh.me and every subdomain, on any port.
