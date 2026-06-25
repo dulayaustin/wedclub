@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_18_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_25_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -59,6 +59,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_000002) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "addresses", force: :cascade do |t|
+    t.bigint "addressable_id", null: false
+    t.string "addressable_type", null: false
+    t.string "city"
+    t.string "country"
+    t.datetime "created_at", null: false
+    t.text "line1"
+    t.text "line2"
+    t.string "state"
+    t.datetime "updated_at", null: false
+    t.index ["addressable_type", "addressable_id"], name: "index_addresses_on_addressable", unique: true
   end
 
   create_table "contact_channels", force: :cascade do |t|
@@ -208,15 +221,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_000002) do
   end
 
   create_table "venues", force: :cascade do |t|
-    t.text "address_line1"
-    t.text "address_line2"
-    t.string "city"
-    t.string "country"
     t.datetime "created_at", null: false
     t.string "name", null: false
     t.text "notes"
     t.string "phone_number"
-    t.string "state"
     t.datetime "updated_at", null: false
     t.integer "venue_type", null: false
     t.string "website"

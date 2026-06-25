@@ -23,7 +23,7 @@ RSpec.describe "Venues", type: :system do
     end
 
     context "with existing venues" do
-      let!(:venue) { create(:venue, name: "Seaside Garden", venue_type: :garden, city: "Miami", country: "USA") }
+      let!(:venue) { create(:venue, name: "Seaside Garden", venue_type: :garden, address: build(:address, addressable: nil, city: "Miami", country: "USA")) }
 
       before { visit venues_path }
 
@@ -48,7 +48,7 @@ RSpec.describe "Venues", type: :system do
   end
 
   describe "GET /venues/:id" do
-    let!(:venue) { create(:venue, name: "Crystal Ballroom", venue_type: :hall, city: "Chicago", country: "USA", phone_number: "+1-312-555-0100", notes: "Parking available") }
+    let!(:venue) { create(:venue, name: "Crystal Ballroom", venue_type: :hall, address: build(:address, addressable: nil, city: "Chicago", country: "USA"), phone_number: "+1-312-555-0100", notes: "Parking available") }
 
     before { visit venue_path(venue) }
 

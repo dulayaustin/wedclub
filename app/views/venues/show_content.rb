@@ -38,15 +38,13 @@ class Views::Venues::ShowContent < Views::Base
           detail_item("Website") { @venue.website }
         end
 
-        unless [ @venue.address_line1, @venue.address_line2, @venue.city, @venue.state, @venue.country ].all?(&:blank?)
+        if @venue.address.present? && !@venue.address.blank?
+          address = @venue.address
           div do
             p(class: "text-sm font-medium text-muted-foreground mb-1") { "Address" }
             div(class: "text-sm space-y-0.5") do
-              p { @venue.address_line1 } if @venue.address_line1.present?
-              p { @venue.address_line2 } if @venue.address_line2.present?
-              p do
-                [ @venue.city, @venue.state, @venue.country ].compact_blank.join(", ")
-              end
+              address.lines.each { |line| p { line } }
+              p { address.city_state_country }
             end
           end
         end

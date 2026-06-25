@@ -2,11 +2,11 @@ class VenuesController < ApplicationController
   before_action :set_venue, only: [ :update, :destroy ]
 
   def index
-    render Views::Venues::Index.new(venues: Venue.order(:name))
+    render Views::Venues::Index.new(venues: Venue.includes(:address).order(:name))
   end
 
   def show
-    @venue = Venue.find_by(id: params[:id])
+    @venue = Venue.includes(:address).find_by(id: params[:id])
     redirect_to venues_path, alert: "Venue not found." unless @venue
     render Views::Venues::Show.new(venue: @venue) if @venue
   end
@@ -90,8 +90,8 @@ class VenuesController < ApplicationController
   end
 
   def venue_params
-    permitted = params.expect(venue: [ :name, :venue_type, :address_line1, :address_line2,
-                                       :city, :state, :country, :phone_number, :website, :notes ])
+    permitted = params.expect(venue: [ :name, :venue_type, :phone_number, :website, :notes,
+      { address_attributes: [ :id, :line1, :line2, :city, :state, :country ] } ])
     permitted.delete(:venue_type) if permitted[:venue_type].blank?
     permitted
   end

@@ -31,7 +31,7 @@ RSpec.describe "Venues", type: :request do
     context "with valid params" do
       it "creates a venue and redirects to venues index" do
         expect {
-          post venues_path, params: { venue: { name: "Beachside Chapel", venue_type: "church", city: "Malibu" } }
+          post venues_path, params: { venue: { name: "Beachside Chapel", venue_type: "church", address_attributes: { city: "Malibu" } } }
         }.to change(Venue, :count).by(1)
 
         expect(response).to redirect_to(venues_path)
@@ -54,11 +54,11 @@ RSpec.describe "Venues", type: :request do
   describe "PATCH /venues/:id" do
     context "with valid params" do
       it "updates the venue and redirects to venues index" do
-        patch venue_path(venue), params: { venue: { name: "Updated Hall", city: "New York" } }
+        patch venue_path(venue), params: { venue: { name: "Updated Hall", address_attributes: { city: "New York" } } }
 
         expect(response).to redirect_to(venues_path)
         expect(venue.reload.name).to eq("Updated Hall")
-        expect(venue.city).to eq("New York")
+        expect(venue.address.city).to eq("New York")
       end
     end
 

@@ -13,8 +13,8 @@ class Views::Venues::Row < Views::Base
       TableCell do
         Badge(variant: :outline) { @venue.venue_type.humanize }
       end
-      TableCell { @venue.city }
-      TableCell { @venue.country }
+      TableCell { @venue.address&.city }
+      TableCell { @venue.address&.country }
       TableCell do
         div(class: "flex items-center gap-2") do
           Sheet do

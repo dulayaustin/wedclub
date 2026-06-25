@@ -56,7 +56,7 @@ class Views::EventVenues::Row < Views::Base
               SheetMiddle do
                 render Views::EventVenues::Form.new(
                   event_venue: @event_venue,
-                  venues: Venue.order(:name),
+                  venues: Venue.includes(:address).order(:name),
                   available_roles: available_roles_for_edit,
                   sheet_mode: true,
                   form_id: "event-venue-edit-form-#{@event_venue.id}"

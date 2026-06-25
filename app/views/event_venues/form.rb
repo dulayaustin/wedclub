@@ -11,6 +11,7 @@ class Views::EventVenues::Form < Views::Base
   end
 
   def view_template
+    new_venue_address = @venue.address || @venue.build_address
     form_attrs = { action: form_url, method: :post, enctype: "multipart/form-data", class: "space-y-4" }
     form_attrs[:id] = @form_id if @form_id
     form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
@@ -36,11 +37,11 @@ class Views::EventVenues::Form < Views::Base
                       data: {
                         venue_name:          venue.name,
                         venue_type:          venue.venue_type&.humanize,
-                        venue_address_line1: venue.address_line1.to_s,
-                        venue_address_line2: venue.address_line2.to_s,
-                        venue_city:          venue.city.to_s,
-                        venue_state:         venue.state.to_s,
-                        venue_country:       venue.country.to_s,
+                        venue_address_line1: venue.address&.line1.to_s,
+                        venue_address_line2: venue.address&.line2.to_s,
+                        venue_city:          venue.address&.city.to_s,
+                        venue_state:         venue.address&.state.to_s,
+                        venue_country:       venue.address&.country.to_s,
                         venue_phone:         venue.phone_number.to_s,
                         venue_website:       venue.website.to_s
                       }
@@ -130,35 +131,37 @@ class Views::EventVenues::Form < Views::Base
             end
           end
 
+          input(type: :hidden, name: "venue[address_attributes][id]", value: new_venue_address.id) if new_venue_address.persisted?
+
           FormField do
             FormFieldLabel(for: "venue_address_line1") { "Address Line 1" }
-            Input(id: "venue_address_line1", type: :text, name: "venue[address_line1]", value: @venue.address_line1.to_s, placeholder: "Street address", autocomplete: "organization")
-            FormFieldError { @venue.errors[:address_line1].first }
+            Input(id: "venue_address_line1", type: :text, name: "venue[address_attributes][line1]", value: new_venue_address.line1.to_s, placeholder: "Street address", autocomplete: "organization")
+            FormFieldError { new_venue_address.errors[:line1].first }
           end
 
           FormField do
             FormFieldLabel(for: "venue_address_line2") { "Address Line 2" }
-            Input(id: "venue_address_line2", type: :text, name: "venue[address_line2]", value: @venue.address_line2.to_s, placeholder: "Apt, suite, unit, etc.", autocomplete: "organization")
-            FormFieldError { @venue.errors[:address_line2].first }
+            Input(id: "venue_address_line2", type: :text, name: "venue[address_attributes][line2]", value: new_venue_address.line2.to_s, placeholder: "Apt, suite, unit, etc.", autocomplete: "organization")
+            FormFieldError { new_venue_address.errors[:line2].first }
           end
 
           div(class: "grid grid-cols-3 gap-4") do
             FormField do
               FormFieldLabel(for: "venue_city") { "City" }
-              Input(id: "venue_city", type: :text, name: "venue[city]", value: @venue.city.to_s, placeholder: "City", autocomplete: "organization")
-              FormFieldError { @venue.errors[:city].first }
+              Input(id: "venue_city", type: :text, name: "venue[address_attributes][city]", value: new_venue_address.city.to_s, placeholder: "City", autocomplete: "organization")
+              FormFieldError { new_venue_address.errors[:city].first }
             end
 
             FormField do
               FormFieldLabel(for: "venue_state") { "State / Province" }
-              Input(id: "venue_state", type: :text, name: "venue[state]", value: @venue.state.to_s, placeholder: "State", autocomplete: "organization")
-              FormFieldError { @venue.errors[:state].first }
+              Input(id: "venue_state", type: :text, name: "venue[address_attributes][state]", value: new_venue_address.state.to_s, placeholder: "State", autocomplete: "organization")
+              FormFieldError { new_venue_address.errors[:state].first }
             end
 
             FormField do
               FormFieldLabel(for: "venue_country") { "Country" }
-              Input(id: "venue_country", type: :text, name: "venue[country]", value: @venue.country.to_s, placeholder: "Country", autocomplete: "organization")
-              FormFieldError { @venue.errors[:country].first }
+              Input(id: "venue_country", type: :text, name: "venue[address_attributes][country]", value: new_venue_address.country.to_s, placeholder: "Country", autocomplete: "organization")
+              FormFieldError { new_venue_address.errors[:country].first }
             end
           end
 

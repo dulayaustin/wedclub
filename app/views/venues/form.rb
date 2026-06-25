@@ -8,6 +8,7 @@ class Views::Venues::Form < Views::Base
   end
 
   def view_template
+    address = @venue.address || @venue.build_address
     form_attrs = { action: form_url, method: :post, class: "space-y-4" }
     form_attrs[:id] = @form_id if @form_id
     form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
@@ -48,16 +49,18 @@ class Views::Venues::Form < Views::Base
         end
       end
 
+      input(type: :hidden, name: "venue[address_attributes][id]", value: address.id) if address.persisted?
+
       FormField do
         FormFieldLabel(for: "venue_address_line1") { "Address Line 1" }
         Input(
           id: "venue_address_line1",
           type: :text,
-          name: "venue[address_line1]",
-          value: @venue.address_line1.to_s,
+          name: "venue[address_attributes][line1]",
+          value: address.line1.to_s,
           placeholder: "Street address"
         )
-        FormFieldError { @venue.errors[:address_line1].first }
+        FormFieldError { address.errors[:line1].first }
       end
 
       FormField do
@@ -65,11 +68,11 @@ class Views::Venues::Form < Views::Base
         Input(
           id: "venue_address_line2",
           type: :text,
-          name: "venue[address_line2]",
-          value: @venue.address_line2.to_s,
+          name: "venue[address_attributes][line2]",
+          value: address.line2.to_s,
           placeholder: "Apt, suite, unit, etc."
         )
-        FormFieldError { @venue.errors[:address_line2].first }
+        FormFieldError { address.errors[:line2].first }
       end
 
       div(class: "grid grid-cols-3 gap-4") do
@@ -78,11 +81,11 @@ class Views::Venues::Form < Views::Base
           Input(
             id: "venue_city",
             type: :text,
-            name: "venue[city]",
-            value: @venue.city.to_s,
+            name: "venue[address_attributes][city]",
+            value: address.city.to_s,
             placeholder: "City"
           )
-          FormFieldError { @venue.errors[:city].first }
+          FormFieldError { address.errors[:city].first }
         end
 
         FormField do
@@ -90,11 +93,11 @@ class Views::Venues::Form < Views::Base
           Input(
             id: "venue_state",
             type: :text,
-            name: "venue[state]",
-            value: @venue.state.to_s,
+            name: "venue[address_attributes][state]",
+            value: address.state.to_s,
             placeholder: "State"
           )
-          FormFieldError { @venue.errors[:state].first }
+          FormFieldError { address.errors[:state].first }
         end
 
         FormField do
@@ -102,11 +105,11 @@ class Views::Venues::Form < Views::Base
           Input(
             id: "venue_country",
             type: :text,
-            name: "venue[country]",
-            value: @venue.country.to_s,
+            name: "venue[address_attributes][country]",
+            value: address.country.to_s,
             placeholder: "Country"
           )
-          FormFieldError { @venue.errors[:country].first }
+          FormFieldError { address.errors[:country].first }
         end
       end
 
