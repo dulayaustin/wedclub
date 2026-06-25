@@ -16,4 +16,22 @@ class Users::PasswordsController < Devise::PasswordsController
       render Views::Users::Passwords::New.new(user: self.resource), status: :unprocessable_entity
     end
   end
+
+  def edit
+    self.resource = resource_class.new
+    resource.reset_password_token = params[:reset_password_token]
+    render Views::Users::Passwords::Edit.new(user: self.resource)
+  end
+
+  def update
+    self.resource = resource_class.reset_password_by_token(resource_params)
+
+    if resource.errors.empty?
+      resource.unlock_access! if unlockable?(resource)
+      redirect_to new_user_session_path, notice: "Your password has been changed successfully. Please sign in."
+    else
+      resource.reset_password_token = resource_params[:reset_password_token]
+      render Views::Users::Passwords::Edit.new(user: self.resource), status: :unprocessable_entity
+    end
+  end
 end
