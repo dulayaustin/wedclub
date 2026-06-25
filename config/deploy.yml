@@ -68,6 +68,10 @@ env:
     # Public hostname, used for host authorization and mailer URLs.
     APP_HOST: app.wedclub.ph
 
+    # "From" address for all outgoing mail (Devise + ApplicationMailer). Defaults
+    # to this same value in code; set here so it's overridable without a deploy.
+    MAILER_FROM: WedClub <no-reply@wedclub.ph>
+
     # Run the Solid Queue supervisor inside Puma — no separate worker box needed
     # until you outgrow a single server.
     SOLID_QUEUE_IN_PUMA: true

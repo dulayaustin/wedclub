@@ -19,7 +19,7 @@
   },
 
   // Use 'forwardPorts' to make a list of ports inside the container available locally.
-  "forwardPorts": [3000, 5432, 8025],
+  "forwardPorts": [4000, 5432, 8025],
 
   // Configure tool-specific properties.
   // "customizations": {},

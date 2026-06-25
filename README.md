@@ -66,7 +66,7 @@ preinstalled and version-matched, with no manual setup on your host.
 2. Open the repo in VS Code and run **"Dev Containers: Reopen in Container"**.
 3. The container builds and runs `bin/setup --skip-server` automatically
   (`postCreateCommand`), so gems are installed and the DB is prepared by the time it opens.
-4. Start the app with `bin/dev`. Ports **3000** (web), **5432** (Postgres), and **8025**
+4. Start the app with `bin/dev`. Ports **4000** (web), **5432** (Postgres), and **8025**
   (Mailpit web UI — see [Local email](#local-email-mailpit)) are forwarded to your host.
 
 Postgres runs as a separate `postgres` service (reachable at host `postgres`, the `DB_HOST`
@@ -96,7 +96,7 @@ bin/setup --reset    # same, but drops & recreates the database first
 bin/dev              # starts Puma + the Tailwind watcher (see Procfile.dev)
 ```
 
-The app boots at [http://localhost:3000](http://localhost:3000). Sign up via the Devise registration flow — that path
+The app boots at [http://localhost:4000](http://localhost:4000). Sign up via the Devise registration flow — that path
 also bootstraps the couple's first account and wedding (see
 `[Registrations::Create](app/services/registrations/create.rb)`).
 
