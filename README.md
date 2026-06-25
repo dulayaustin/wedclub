@@ -66,8 +66,8 @@ preinstalled and version-matched, with no manual setup on your host.
 2. Open the repo in VS Code and run **"Dev Containers: Reopen in Container"**.
 3. The container builds and runs `bin/setup --skip-server` automatically
   (`postCreateCommand`), so gems are installed and the DB is prepared by the time it opens.
-4. Start the app with `bin/dev`. Ports **3000** (web) and **5432** (Postgres) are forwarded to
-  your host.
+4. Start the app with `bin/dev`. Ports **3000** (web), **5432** (Postgres), and **8025**
+  (Mailpit web UI — see [Local email](#local-email-mailpit)) are forwarded to your host.
 
 Postgres runs as a separate `postgres` service (reachable at host `postgres`, the `DB_HOST`
 env var); there's nothing to install or start yourself.
@@ -99,6 +99,26 @@ bin/dev              # starts Puma + the Tailwind watcher (see Procfile.dev)
 The app boots at [http://localhost:3000](http://localhost:3000). Sign up via the Devise registration flow — that path
 also bootstraps the couple's first account and wedding (see
 `[Registrations::Create](app/services/registrations/create.rb)`).
+
+### Local email (Mailpit)
+
+In development, mail is **not** sent to real inboxes — it's captured by
+[Mailpit](https://mailpit.axllent.org/), a local SMTP catcher with a web UI. Mailpit is
+preinstalled in the Dev Container and started automatically as the `mail` process in
+`Procfile.dev`, so a plain `bin/dev` is all you need.
+
+- **View caught mail** at [http://localhost:8025](http://localhost:8025) (port forwarded by the Dev Container).
+- The app delivers via SMTP to `localhost:1025` (Mailpit's SMTP port); see
+`config/environments/development.rb`.
+- Trigger any mailer — sign up, reset a password, etc. — and the message shows up instantly in
+the Mailpit UI. Nothing leaves your machine.
+
+> If you run `bin/rails server` directly instead of `bin/dev`, the `mail` process isn't started.
+> Because `raise_delivery_errors` is off in development, mail is then silently dropped. Run
+> `bin/dev` (or start `mailpit --smtp 0.0.0.0:1025 --listen 0.0.0.0:8025` yourself) to catch it.
+
+> **Local (non-container) setup:** install Mailpit yourself — see the
+> [Mailpit install docs](https://mailpit.axllent.org/docs/install/).
 
 ---
 
