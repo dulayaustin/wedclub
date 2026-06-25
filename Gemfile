@@ -67,7 +67,7 @@ group :development do
   gem "cuprite"
   gem "shoulda-matchers"
 
-  gem "ruby_ui", "~> 1.3", require: false
+  gem "ruby_ui", "~> 1.4", require: false
 end
 
 gem "phlex-rails", "~> 2.4"
