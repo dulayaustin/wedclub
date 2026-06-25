@@ -37,8 +37,11 @@ Rails.application.configure do
   # Make template changes take effect immediately.
   config.action_mailer.perform_caching = false
 
-  # Set localhost to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "localhost", port: 4000 }
+  # Mailer links must point at the authenticated `app` surface (app.lvh.me),
+  # not bare localhost — otherwise the host won't match where the user's session
+  # cookie lives (widened to .lvh.me only on multi-surface hosts, see
+  # SubdomainHost). Mirrors production's app.wedclub.ph. Port 4000 = what bin/dev serves.
+  config.action_mailer.default_url_options = { host: "app.lvh.me", port: 4000 }
 
   # Deliver mail to Mailpit, the local SMTP catcher run by `bin/dev` (see
   # Procfile.dev). Nothing leaves the machine — view caught mail at
