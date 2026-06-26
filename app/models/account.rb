@@ -22,6 +22,14 @@ class Account < ApplicationRecord
   validates :time_zone, presence: true
   validate  :time_zone_must_be_valid
 
+  def owner
+    account_users.find_by(owner: true)&.user
+  end
+
+  def owned_by?(user)
+    account_users.exists?(user: user, owner: true)
+  end
+
   def in_zone(&block)
     Time.use_zone(time_zone, &block)
   end

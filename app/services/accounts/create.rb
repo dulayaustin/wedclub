@@ -12,7 +12,7 @@ module Accounts
     def call
       account = Account.new(@params)
       if account.save
-        account.account_users.create!(user: @user)
+        account.account_users.create!(user: @user, owner: true)
         Result.new(success: true, account: account)
       else
         Result.new(success: false, account: account)

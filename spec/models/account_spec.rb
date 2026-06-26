@@ -45,6 +45,37 @@ RSpec.describe Account, type: :model do
     end
   end
 
+  describe '#owner' do
+    it 'returns the user flagged as owner' do
+      account = create(:account)
+      owner   = create(:user)
+      create(:account_user, :owner, account: account, user: owner)
+      create(:account_user, account: account, user: create(:user))
+
+      expect(account.owner).to eq(owner)
+    end
+
+    it 'returns nil when there is no owner' do
+      account = create(:account)
+      create(:account_user, account: account, user: create(:user))
+
+      expect(account.owner).to be_nil
+    end
+  end
+
+  describe '#owned_by?' do
+    it 'is true for the owner and false for other members' do
+      account = create(:account)
+      owner   = create(:user)
+      member  = create(:user)
+      create(:account_user, :owner, account: account, user: owner)
+      create(:account_user, account: account, user: member)
+
+      expect(account).to be_owned_by(owner)
+      expect(account).not_to be_owned_by(member)
+    end
+  end
+
   describe '#in_zone' do
     it 'runs the block with Time.zone set to the account time_zone' do
       account = build(:account, time_zone: 'Asia/Tokyo')

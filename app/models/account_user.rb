@@ -4,6 +4,7 @@
 #
 #  id         :bigint           not null, primary key
 #  role       :integer          not null, default("coordinator")
+#  owner      :boolean          not null, default(FALSE)
 #  account_id :bigint           not null
 #  user_id    :bigint           not null
 #  created_at :datetime         not null
@@ -13,6 +14,7 @@
 #
 #  index_account_users_on_account_id                      (account_id)
 #  index_account_users_on_account_id_and_user_id          (account_id,user_id) UNIQUE
+#  index_account_users_on_one_owner_per_account           (account_id) UNIQUE WHERE owner
 #  index_account_users_on_user_id                         (user_id)
 #
 # Foreign Keys

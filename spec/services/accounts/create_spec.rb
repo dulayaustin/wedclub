@@ -34,6 +34,12 @@ RSpec.describe Accounts::Create do
           described_class.new(user: user, params: params).call
         }.to change(AccountUser, :count).by(1)
       end
+
+      it 'makes the creating user the owner' do
+        result = described_class.new(user: user, params: params).call
+        expect(result.account.owner).to eq(user)
+        expect(result.account).to be_owned_by(user)
+      end
     end
 
     context 'with invalid params' do
