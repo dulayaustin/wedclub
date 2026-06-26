@@ -12,6 +12,7 @@ class Views::Accounts::Row < Views::Base
       TableCell do
         div(class: "flex items-center gap-2") do
           plain @account.name
+          Badge(variant: :secondary) { "Owner" } if @account.owned_by?(current_user)
           Badge(variant: :outline) { "Selected" } if active
         end
       end

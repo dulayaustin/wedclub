@@ -1,5 +1,5 @@
 class AccountsController < ApplicationController
-  before_action :set_account, only: %i[update destroy]
+  before_action :set_account, only: %i[update destroy transfer_ownership]
 
   def index
     render Views::Accounts::Index.new(accounts: current_user.accounts)
@@ -64,6 +64,32 @@ class AccountsController < ApplicationController
             status: :unprocessable_entity
         end
         format.html { redirect_to accounts_path, alert: "Could not update account." }
+      end
+    end
+  end
+
+  def transfer_ownership
+    unless @account.owned_by?(current_user)
+      return respond_to do |format|
+        format.turbo_stream { head :forbidden }
+        format.html { redirect_to account_path(@account), alert: "Only the owner can transfer ownership." }
+      end
+    end
+
+    new_owner = User.find(params[:user_id])
+    result = Accounts::TransferOwnership.new(account: @account, new_owner: new_owner).call
+
+    respond_to do |format|
+      if result.success?
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.replace("account-members",
+            render_to_string(Views::Accounts::MembersList.new(account: @account,
+              current_user: current_user), layout: false))
+        end
+        format.html { redirect_to account_path(@account), notice: "Ownership transferred to #{new_owner.full_name}." }
+      else
+        format.turbo_stream { redirect_to account_path(@account), alert: result.error }
+        format.html { redirect_to account_path(@account), alert: result.error }
       end
     end
   end

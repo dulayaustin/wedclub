@@ -1,0 +1,56 @@
+require 'rails_helper'
+
+RSpec.describe "Accounts", type: :request do
+  include Devise::Test::IntegrationHelpers
+
+  let(:owner)  { create(:user) }
+  let(:member) { create(:user) }
+  let(:account) { create(:account) }
+
+  let!(:owner_membership)  { create(:account_user, :owner, account: account, user: owner) }
+  let!(:member_membership) { create(:account_user, account: account, user: member) }
+
+  describe "POST /accounts/:id/transfer_ownership" do
+    context "when the current user is the owner" do
+      before { sign_in owner }
+
+      it "transfers ownership and redirects to the account" do
+        post transfer_ownership_account_path(account), params: { user_id: member.id }
+
+        expect(response).to redirect_to(account_path(account))
+        expect(account.owner).to eq(member)
+      end
+
+      it "redirects with an alert when the target is not a member" do
+        stranger = create(:user)
+        post transfer_ownership_account_path(account), params: { user_id: stranger.id }
+
+        expect(response).to redirect_to(account_path(account))
+        expect(flash[:alert]).to be_present
+        expect(account.owner).to eq(owner)
+      end
+    end
+
+    context "when the current user is a non-owner member" do
+      before { sign_in member }
+
+      it "is forbidden and does not transfer ownership" do
+        post transfer_ownership_account_path(account), params: { user_id: member.id }
+
+        expect(response).to redirect_to(account_path(account))
+        expect(account.owner).to eq(owner)
+      end
+    end
+
+    context "when the current user is not a member" do
+      before { sign_in create(:user) }
+
+      it "cannot find the account" do
+        post transfer_ownership_account_path(account), params: { user_id: member.id }
+
+        expect(response).to have_http_status(:not_found)
+        expect(account.owner).to eq(owner)
+      end
+    end
+  end
+end
