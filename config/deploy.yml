@@ -53,6 +53,8 @@ env:
     - RAILS_MASTER_KEY
     # Managed Postgres password (the rest of the connection is in clear vars below).
     - DB_PASSWORD
+    # Resend API key for transactional email (see .kamal/secrets).
+    - RESEND_API_KEY
   clear:
     # --- Managed Postgres (Singapore region) ---
     # All four Solid databases (primary/cache/queue/cable) live on this one
@@ -70,7 +72,7 @@ env:
 
     # "From" address for all outgoing mail (Devise + ApplicationMailer). Defaults
     # to this same value in code; set here so it's overridable without a deploy.
-    MAILER_FROM: WedClub <no-reply@wedclub.ph>
+    MAILER_FROM: WedClub <no-reply@mail.wedclub.ph>
 
     # Run the Solid Queue supervisor inside Puma — no separate worker box needed
     # until you outgrow a single server.

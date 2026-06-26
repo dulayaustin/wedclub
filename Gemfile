@@ -77,3 +77,7 @@ gem "tailwind_merge", "~> 1.5"
 gem "devise", "~> 5.0"
 
 gem "heroicons"
+
+# Transactional email delivery (Devise + ApplicationMailer) via Resend's API.
+# Registers an Action Mailer :resend delivery method; see config/initializers/resend.rb.
+gem "resend"
