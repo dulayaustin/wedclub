@@ -27,6 +27,15 @@ class Views::Accounts::Row < Views::Base
             end
           end
 
+          Tooltip do
+            TooltipTrigger do
+              Link(href: account_path(@account), variant: :ghost, size: :sm, icon: true, aria: { label: "View" }) do
+                heroicon "eye", variant: :outline, options: { class: "size-4" }
+              end
+            end
+            TooltipContent { "View" }
+          end
+
           Sheet do
             SheetTrigger do
               Tooltip do

@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+class Views::Accounts::CollaboratorForm < Views::Base
+  def initialize(account:, invite: AccountCollaboratorInvite.new, form_id: nil)
+    @account = account
+    @invite  = invite
+    @form_id = form_id
+  end
+
+  def view_template
+    form_attrs = {
+      action: account_collaborators_path(@account),
+      method: :post,
+      class: "space-y-4",
+      data: { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" }
+    }
+    form_attrs[:id] = @form_id if @form_id
+
+    Form(**form_attrs) do
+      input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+
+      FormField do
+        FormFieldLabel(for: "collaborator_email") { "Email" }
+        Input(
+          id: "collaborator_email",
+          type: :email,
+          name: "account_collaborator_invite[email]",
+          value: @invite.email.to_s,
+          placeholder: "name@example.com",
+          required: true
+        )
+        FormFieldError { @invite.errors[:email].first }
+      end
+
+      FormField do
+        FormFieldLabel { "Role" }
+        Select do
+          SelectInput(name: "account_collaborator_invite[role]", value: selected_role, id: "collaborator_role")
+          SelectTrigger do
+            SelectValue(placeholder: "Select a role", id: "collaborator_role") { selected_role.humanize }
+          end
+          SelectContent(outlet_id: "collaborator_role") do
+            SelectGroup do
+              AccountCollaboratorInvite.roles.each_key do |role|
+                SelectItem(value: role) { role.humanize }
+              end
+            end
+          end
+        end
+        FormFieldError { @invite.errors[:role].first }
+      end
+
+      Button(type: :submit, variant: :primary, class: "w-full") { "Send Invite" }
+    end
+  end
+
+  private
+
+  def selected_role
+    @invite.role.presence || "coordinator"
+  end
+end

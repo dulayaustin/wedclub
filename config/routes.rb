@@ -20,6 +20,11 @@ Rails.application.routes.draw do
   resource :account_session, only: [ :create, :destroy ]
   resources :accounts, only: [ :index, :show, :create, :update, :destroy ] do
     member { post :transfer_ownership }
+    resources :collaborators, only: [ :create, :destroy ], module: :accounts
+  end
+
+  resources :collaborations, only: [ :show ], param: :token do
+    member { post :accept }
   end
   resources :events, only: [ :index, :show, :update ]
   resources :guests, only: [ :index, :create, :update, :destroy ]

@@ -10,9 +10,27 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_26_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_26_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "account_collaborator_invites", force: :cascade do |t|
+    t.datetime "accepted_at"
+    t.bigint "accepted_by_id"
+    t.bigint "account_id", null: false
+    t.datetime "created_at", null: false
+    t.string "email", null: false
+    t.datetime "expires_at", null: false
+    t.bigint "inviter_id", null: false
+    t.integer "role", default: 0, null: false
+    t.string "token", null: false
+    t.datetime "updated_at", null: false
+    t.index ["accepted_by_id"], name: "index_account_collaborator_invites_on_accepted_by_id"
+    t.index ["account_id", "email"], name: "index_collaborator_invites_on_pending_email_per_account", unique: true, where: "(accepted_at IS NULL)"
+    t.index ["account_id"], name: "index_account_collaborator_invites_on_account_id"
+    t.index ["inviter_id"], name: "index_account_collaborator_invites_on_inviter_id"
+    t.index ["token"], name: "index_account_collaborator_invites_on_token", unique: true
+  end
 
   create_table "account_users", force: :cascade do |t|
     t.bigint "account_id", null: false
@@ -233,6 +251,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_26_000001) do
     t.index ["name"], name: "index_venues_on_name"
   end
 
+  add_foreign_key "account_collaborator_invites", "accounts"
+  add_foreign_key "account_collaborator_invites", "users", column: "accepted_by_id"
+  add_foreign_key "account_collaborator_invites", "users", column: "inviter_id"
   add_foreign_key "account_users", "accounts"
   add_foreign_key "account_users", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
