@@ -1,0 +1,46 @@
+require 'rails_helper'
+
+RSpec.describe Accounts::InviteCollaborator do
+  let(:account) { create(:account) }
+  let(:owner)   { create(:user) }
+
+  before { create(:account_user, :owner, account: account, user: owner) }
+
+  describe '#call' do
+    it 'creates a pending invite and enqueues the mailer' do
+      expect do
+        result = described_class.new(account: account, inviter: owner,
+                                     params: { email: 'Groom@Example.com', role: 'groom' }).call
+        expect(result).to be_success
+        expect(result.invite.email).to eq('groom@example.com')
+        expect(result.invite.role).to eq('groom')
+      end.to change(AccountCollaboratorInvite, :count).by(1)
+        .and have_enqueued_mail(AccountCollaboratorMailer, :invite)
+    end
+
+    it 'rejects an email that is already a member' do
+      member = create(:user, email: 'member@example.com')
+      create(:account_user, account: account, user: member)
+
+      result = described_class.new(account: account, inviter: owner,
+                                   params: { email: 'member@example.com', role: 'bride' }).call
+
+      expect(result).not_to be_success
+      expect(result.error).to be_present
+    end
+
+    it 'refreshes an existing pending invite instead of duplicating' do
+      first = described_class.new(account: account, inviter: owner,
+                                  params: { email: 'p@example.com', role: 'coordinator' }).call.invite
+
+      expect do
+        result = described_class.new(account: account, inviter: owner,
+                                     params: { email: 'p@example.com', role: 'bride' }).call
+        expect(result).to be_success
+        expect(result.invite.id).to eq(first.id)
+        expect(result.invite.role).to eq('bride')
+        expect(result.invite.token).not_to eq(first.token)
+      end.not_to change(AccountCollaboratorInvite, :count)
+    end
+  end
+end

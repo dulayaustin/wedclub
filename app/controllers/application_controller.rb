@@ -22,6 +22,10 @@ class ApplicationController < ActionController::Base
   # Login happens on the public `www` surface; send the user into the `app`
   # surface afterwards (no-op host-wise on single-surface hosts like localhost).
   def after_sign_in_path_for(resource)
+    if (token = session[:pending_collaboration_token]).present?
+      return collaboration_path(token: token)
+    end
+
     app_url(account_landing_path(resource))
   end
 

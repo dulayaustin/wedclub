@@ -26,7 +26,15 @@ class User < ApplicationRecord
 
   has_many :account_users, dependent: :destroy
   has_many :accounts, through: :account_users
+  has_many :sent_collaborator_invites, class_name: "AccountCollaboratorInvite",
+           foreign_key: :inviter_id, dependent: :destroy
+  has_many :accepted_collaborator_invites, class_name: "AccountCollaboratorInvite",
+           foreign_key: :accepted_by_id, dependent: :nullify
 
   validates :first_name, presence: true
   validates :last_name, presence: true
+
+  def full_name
+    "#{first_name} #{last_name}"
+  end
 end

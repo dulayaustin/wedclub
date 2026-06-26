@@ -18,7 +18,14 @@ Rails.application.routes.draw do
   root "home#index"
 
   resource :account_session, only: [ :create, :destroy ]
-  resources :accounts, only: [ :index, :show, :create, :update, :destroy ]
+  resources :accounts, only: [ :index, :show, :create, :update, :destroy ] do
+    member { post :transfer_ownership }
+    resources :collaborators, only: [ :create, :destroy ], module: :accounts
+  end
+
+  resources :collaborations, only: [ :show ], param: :token do
+    member { post :accept }
+  end
   resources :events, only: [ :index, :show, :update ]
   resources :guests, only: [ :index, :create, :update, :destroy ]
   resources :guest_categories, only: [ :index, :create, :update, :destroy ]

@@ -1,0 +1,11 @@
+You've been invited to WedClub
+==============================
+
+<%= @inviter.full_name %> invited you to help manage <%= @account.name %> as <%= @role %> on WedClub.
+
+Accept your invite:
+<%= @url %>
+
+This invite expires on <%= @invite.expires_at.strftime("%B %-d, %Y") %>.
+
+If you weren't expecting this, you can safely ignore this email.

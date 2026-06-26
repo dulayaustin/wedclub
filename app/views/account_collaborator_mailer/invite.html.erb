@@ -1,0 +1,21 @@
+<h1>You've been invited to WedClub</h1>
+
+<p>Hi,</p>
+
+<p>
+  <strong><%= @inviter.full_name %></strong> invited you to help manage
+  <strong><%= @account.name %></strong> as <strong><%= @role %></strong> on WedClub.
+</p>
+
+<p>
+  <a href="<%= @url %>" target="_blank" rel="noopener">Accept your invite</a>
+</p>
+
+<p>
+  Or paste this link into your browser:<br>
+  <%= @url %>
+</p>
+
+<p>This invite expires on <%= @invite.expires_at.strftime("%B %-d, %Y") %>.</p>
+
+<p>If you weren't expecting this, you can safely ignore this email.</p>

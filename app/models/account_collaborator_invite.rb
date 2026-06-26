@@ -1,0 +1,73 @@
+# == Schema Information
+#
+# Table name: account_collaborator_invites
+#
+#  id             :bigint           not null, primary key
+#  email          :string           not null
+#  role           :integer          not null, default("coordinator")
+#  token          :string           not null
+#  accepted_at    :datetime
+#  expires_at     :datetime         not null
+#  account_id     :bigint           not null
+#  inviter_id     :bigint           not null
+#  accepted_by_id :bigint
+#  created_at     :datetime         not null
+#  updated_at     :datetime         not null
+#
+# Indexes
+#
+#  index_account_collaborator_invites_on_accepted_by_id    (accepted_by_id)
+#  index_account_collaborator_invites_on_account_id        (account_id)
+#  index_account_collaborator_invites_on_inviter_id        (inviter_id)
+#  index_account_collaborator_invites_on_token             (token) UNIQUE
+#  index_collaborator_invites_on_pending_email_per_account (account_id,email) UNIQUE WHERE accepted_at IS NULL
+#
+# Foreign Keys
+#
+#  account_id     (account_id => accounts.id)
+#  accepted_by_id (accepted_by_id => users.id)
+#  inviter_id     (inviter_id => users.id)
+#
+class AccountCollaboratorInvite < ApplicationRecord
+  belongs_to :account
+  belongs_to :inviter, class_name: "User"
+  belongs_to :accepted_by, class_name: "User", optional: true
+
+  enum :role, { coordinator: 0, bride: 1, groom: 2 }
+
+  has_secure_token :token
+
+  scope :pending, -> { where(accepted_at: nil).where("expires_at > ?", Time.current) }
+
+  before_validation :normalize_email
+  before_validation :set_expiry, on: :create
+
+  validates :email, presence: true, format: { with: Devise.email_regexp }
+  validates :role, presence: true
+  validate :recipient_not_already_member, on: :create
+
+  def expired?  = expires_at.present? && expires_at.past?
+  def accepted? = accepted_at.present?
+  def pending?  = !accepted? && !expired?
+
+  private
+
+  def normalize_email
+    self.email = email.to_s.strip.downcase
+  end
+
+  def set_expiry
+    self.expires_at ||= 14.days.from_now
+  end
+
+  def recipient_not_already_member
+    return if email.blank? || account.nil?
+
+    user = User.find_by(email: email)
+    return if user.nil?
+
+    if account.account_users.exists?(user: user)
+      errors.add(:email, "is already a member of this account")
+    end
+  end
+end

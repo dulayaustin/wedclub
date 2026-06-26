@@ -11,12 +11,9 @@ class Views::Accounts::Show < Views::Base
         Heading(level: 1) { @account.name }
       end
 
-      div(class: "flex gap-2") do
-        Form(action: account_path(@account), method: :post) do
-          input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-          input(type: :hidden, name: "_method", value: "delete")
-          Button(type: :submit, variant: :ghost, size: :sm) { "Delete" }
-        end
+      section(class: "mb-8") do
+        Heading(level: 2, class: "mb-4") { "Members" }
+        render Views::Accounts::MembersList.new(account: @account, current_user: current_user)
       end
     end
   end
