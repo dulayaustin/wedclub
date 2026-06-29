@@ -43,9 +43,9 @@ class Views::Layouts::Sidebar::Event < Views::Base
             end
           end
           SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: guests_path, active: active_link?(guests_path)) do
-              heroicon "users", variant: :outline, options: { class: "size-4" }
-              span { "Guests" }
+            SidebarMenuButton(as: :a, href: event_suppliers_path, active: active_link?(event_suppliers_path)) do
+              heroicon "briefcase", variant: :outline, options: { class: "size-4" }
+              span { "Suppliers" }
             end
           end
           SidebarMenuItem do
@@ -55,9 +55,9 @@ class Views::Layouts::Sidebar::Event < Views::Base
             end
           end
           SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: event_suppliers_path, active: active_link?(event_suppliers_path)) do
-              heroicon "briefcase", variant: :outline, options: { class: "size-4" }
-              span { "Suppliers" }
+            SidebarMenuButton(as: :a, href: guests_path, active: active_link?(guests_path)) do
+              heroicon "users", variant: :outline, options: { class: "size-4" }
+              span { "Guests" }
             end
           end
         end
