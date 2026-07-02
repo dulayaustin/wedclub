@@ -33,6 +33,12 @@ RSpec.describe Registrations::Create do
         result = call
         expect(result.event.account).to eq(result.account)
       end
+
+      it 'makes the registering user the account owner' do
+        result = call
+        expect(result.account_user).to be_owner
+        expect(result.account.owned_by?(result.user)).to be true
+      end
     end
 
     context 'with invalid user params' do

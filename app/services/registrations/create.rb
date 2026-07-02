@@ -25,7 +25,7 @@ module Registrations
         @built_account = Account.new(@account_params)
         raise ActiveRecord::Rollback unless @built_account.save
 
-        @built_account_user = @built_account.account_users.new(@account_user_params.merge(user: @built_user))
+        @built_account_user = @built_account.account_users.new(@account_user_params.merge(user: @built_user, owner: true))
         raise ActiveRecord::Rollback unless @built_account_user.save
 
         @built_event = @built_account.events.new(@event_params)
