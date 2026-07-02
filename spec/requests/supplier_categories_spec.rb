@@ -86,6 +86,11 @@ RSpec.describe "SupplierCategories", type: :request do
       post account_session_path, params: { account_id: account.id }
     end
 
+    it "cannot view the supplier categories index" do
+      get supplier_categories_path
+      expect(response).to redirect_to(root_path)
+    end
+
     it "cannot create a supplier category" do
       expect {
         post supplier_categories_path,

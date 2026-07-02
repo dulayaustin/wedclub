@@ -1,5 +1,5 @@
 class VenuesController < ApplicationController
-  before_action :require_account_owner, only: %i[create update destroy]
+  before_action :require_account_owner
   before_action :set_venue, only: [ :update, :destroy ]
 
   def index

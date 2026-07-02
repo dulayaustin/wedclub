@@ -1,5 +1,5 @@
 class SupplierCategoriesController < ApplicationController
-  before_action :require_account_owner, only: %i[create update destroy]
+  before_action :require_account_owner
   before_action :set_supplier_category, only: [ :update, :destroy ]
 
   def index

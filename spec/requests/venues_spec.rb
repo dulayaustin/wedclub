@@ -94,6 +94,16 @@ RSpec.describe "Venues", type: :request do
       post account_session_path, params: { account_id: account.id }
     end
 
+    it "cannot view the venues index" do
+      get venues_path
+      expect(response).to redirect_to(root_path)
+    end
+
+    it "cannot view a venue" do
+      get venue_path(venue)
+      expect(response).to redirect_to(root_path)
+    end
+
     it "cannot create a venue" do
       expect {
         post venues_path, params: { venue: { name: "Beachside Chapel", venue_type: "church" } }
