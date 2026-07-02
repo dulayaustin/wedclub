@@ -3,7 +3,12 @@ require "rails_helper"
 RSpec.describe "SupplierCategories", type: :system do
   let(:user) { create(:user) }
 
-  before { sign_in_as(user) }
+  let!(:account) { create(:account).tap { |a| a.account_users.create!(user: user, owner: true) } }
+
+  before do
+    sign_in_as(user)
+    select_account(account)
+  end
 
   describe "GET /supplier_categories" do
     context "with no supplier categories" do

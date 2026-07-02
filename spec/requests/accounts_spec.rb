@@ -10,6 +10,42 @@ RSpec.describe "Accounts", type: :request do
   let!(:owner_membership)  { create(:account_user, :owner, account: account, user: owner) }
   let!(:member_membership) { create(:account_user, account: account, user: member) }
 
+  describe "PATCH /accounts/:id" do
+    context "when the current user is the owner" do
+      before { sign_in owner }
+
+      it "updates the account and redirects to the index" do
+        patch account_path(account), params: { account: { name: "Renamed" } }
+
+        expect(response).to redirect_to(accounts_path)
+        expect(account.reload.name).to eq("Renamed")
+      end
+    end
+
+    context "when the current user is a non-owner member" do
+      before { sign_in member }
+
+      it "is forbidden and does not update the account" do
+        original_name = account.name
+        patch account_path(account), params: { account: { name: "Hacked" } }
+
+        expect(response).to redirect_to(account_path(account))
+        expect(account.reload.name).to eq(original_name)
+      end
+    end
+  end
+
+  describe "DELETE /accounts/:id" do
+    context "when the current user is a non-owner member" do
+      before { sign_in member }
+
+      it "is forbidden and does not destroy the account" do
+        expect { delete account_path(account) }.not_to change(Account, :count)
+        expect(response).to redirect_to(account_path(account))
+      end
+    end
+  end
+
   describe "POST /accounts/:id/transfer_ownership" do
     context "when the current user is the owner" do
       before { sign_in owner }

@@ -2,8 +2,12 @@ require "rails_helper"
 
 RSpec.describe "Venues", type: :system do
   let(:user) { create(:user) }
+  let!(:account) { create(:account).tap { |a| a.account_users.create!(user: user, owner: true) } }
 
-  before { sign_in_as(user) }
+  before do
+    sign_in_as(user)
+    select_account(account)
+  end
 
   describe "GET /venues" do
     context "with no venues" do

@@ -1,5 +1,6 @@
 class EventsController < ApplicationController
   before_action :require_account
+  before_action :require_account_owner, only: :update
   before_action :set_event, only: %i[show update]
 
   def index

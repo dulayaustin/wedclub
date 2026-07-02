@@ -10,20 +10,22 @@ class Views::Venues::Index < Views::Base
       div(class: "flex items-center justify-between mb-6") do
         Heading(level: 1) { "Venues" }
 
-        Sheet do
-          SheetTrigger do
-            Button(variant: :primary) { "Add Venue" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Add Venue" }
+        if current_account_owner?
+          Sheet do
+            SheetTrigger do
+              Button(variant: :primary) { "Add Venue" }
             end
-            SheetMiddle do
-              render Views::Venues::Form.new(
-                venue: Venue.new,
-                sheet_mode: true,
-                form_id: "venue-add-form"
-              )
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Add Venue" }
+              end
+              SheetMiddle do
+                render Views::Venues::Form.new(
+                  venue: Venue.new,
+                  sheet_mode: true,
+                  form_id: "venue-add-form"
+                )
+              end
             end
           end
         end

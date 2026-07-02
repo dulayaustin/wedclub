@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Accounts", type: :system do
   let(:user) { create(:user) }
-  let!(:account) { create(:account, name: "Wedding Co").tap { |a| a.account_users.create!(user: user) } }
+  let!(:account) { create(:account, name: "Wedding Co").tap { |a| a.account_users.create!(user: user, owner: true) } }
 
   before { sign_in_as(user) }
 

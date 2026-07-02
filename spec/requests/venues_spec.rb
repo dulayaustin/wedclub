@@ -4,9 +4,14 @@ RSpec.describe "Venues", type: :request do
   include Devise::Test::IntegrationHelpers
 
   let(:user) { create(:user) }
+  let(:account) { create(:account) }
   let!(:venue) { create(:venue, name: "The Grand Hall", venue_type: :hall) }
 
-  before { sign_in user }
+  before do
+    account.account_users.create!(user: user, owner: true)
+    sign_in user
+    post account_session_path, params: { account_id: account.id }
+  end
 
   describe "GET /venues" do
     it "returns http success" do
@@ -77,6 +82,34 @@ RSpec.describe "Venues", type: :request do
       }.to change(Venue, :count).by(-1)
 
       expect(response).to redirect_to(venues_path)
+    end
+  end
+
+  describe "as a non-owner member" do
+    let(:member) { create(:user) }
+
+    before do
+      account.account_users.create!(user: member)
+      sign_in member
+      post account_session_path, params: { account_id: account.id }
+    end
+
+    it "cannot create a venue" do
+      expect {
+        post venues_path, params: { venue: { name: "Beachside Chapel", venue_type: "church" } }
+      }.not_to change(Venue, :count)
+      expect(response).to redirect_to(root_path)
+    end
+
+    it "cannot update a venue" do
+      patch venue_path(venue), params: { venue: { name: "Hacked" } }
+      expect(response).to redirect_to(root_path)
+      expect(venue.reload.name).to eq("The Grand Hall")
+    end
+
+    it "cannot delete a venue" do
+      expect { delete venue_path(venue) }.not_to change(Venue, :count)
+      expect(response).to redirect_to(root_path)
     end
   end
 

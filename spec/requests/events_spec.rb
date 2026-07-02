@@ -8,7 +8,7 @@ RSpec.describe "Events", type: :request do
   let(:event) { create(:event, account: account) }
 
   before do
-    account.account_users.create!(user: user)
+    account.account_users.create!(user: user, owner: true)
     sign_in user
     post account_session_path, params: { account_id: account.id }
   end
@@ -45,6 +45,23 @@ RSpec.describe "Events", type: :request do
     it "re-renders edit on invalid params" do
       patch event_path(event), params: { event: { title: "" } }
       expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
+  describe "PATCH /events/:id as a non-owner member" do
+    let(:member) { create(:user) }
+
+    before do
+      account.account_users.create!(user: member)
+      sign_in member
+      post account_session_path, params: { account_id: account.id }
+    end
+
+    it "is forbidden and does not update the event" do
+      patch event_path(event), params: { event: { title: "Hacked" } }
+
+      expect(response).to redirect_to(root_path)
+      expect(event.reload.title).not_to eq("Hacked")
     end
   end
 end

@@ -9,20 +9,22 @@ class Views::Events::ShowContent < Views::Base
     div(id: "event-show-content-#{@event.id}") do
       div(class: "mb-6 flex items-center justify-between") do
         Heading(level: 1) { @event.title }
-        Sheet do
-          SheetTrigger do
-            Button(variant: :outline, size: :sm) { "Edit Details" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Edit Event" }
+        if current_account_owner?
+          Sheet do
+            SheetTrigger do
+              Button(variant: :outline, size: :sm) { "Edit Details" }
             end
-            SheetMiddle do
-              render Views::Events::Form.new(
-                event: @event,
-                sheet_mode: true,
-                form_id: "event-edit-form-#{@event.id}"
-              )
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Edit Event" }
+              end
+              SheetMiddle do
+                render Views::Events::Form.new(
+                  event: @event,
+                  sheet_mode: true,
+                  form_id: "event-edit-form-#{@event.id}"
+                )
+              end
             end
           end
         end

@@ -10,20 +10,22 @@ class Views::SupplierCategories::Index < Views::Base
       div(class: "flex items-center justify-between mb-6") do
         Heading(level: 1) { "Supplier Categories" }
 
-        Sheet do
-          SheetTrigger do
-            Button(variant: :primary) { "Add Category" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Add Supplier Category" }
+        if current_account_owner?
+          Sheet do
+            SheetTrigger do
+              Button(variant: :primary) { "Add Category" }
             end
-            SheetMiddle do
-              render Views::SupplierCategories::Form.new(
-                supplier_category: SupplierCategory.new,
-                sheet_mode: true,
-                form_id: "supplier-category-add-form"
-              )
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Add Supplier Category" }
+              end
+              SheetMiddle do
+                render Views::SupplierCategories::Form.new(
+                  supplier_category: SupplierCategory.new,
+                  sheet_mode: true,
+                  form_id: "supplier-category-add-form"
+                )
+              end
             end
           end
         end

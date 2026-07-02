@@ -1,5 +1,6 @@
 class AccountsController < ApplicationController
   before_action :set_account, only: %i[update destroy transfer_ownership]
+  before_action :require_owner, only: %i[update destroy transfer_ownership]
 
   def index
     render Views::Accounts::Index.new(accounts: current_user.accounts)
@@ -69,13 +70,6 @@ class AccountsController < ApplicationController
   end
 
   def transfer_ownership
-    unless @account.owned_by?(current_user)
-      return respond_to do |format|
-        format.turbo_stream { head :forbidden }
-        format.html { redirect_to account_path(@account), alert: "Only the owner can transfer ownership." }
-      end
-    end
-
     new_owner = User.find(params[:user_id])
     result = Accounts::TransferOwnership.new(account: @account, new_owner: new_owner).call
 
@@ -113,6 +107,15 @@ class AccountsController < ApplicationController
 
   def set_account
     @account = current_user.accounts.find(params[:id])
+  end
+
+  def require_owner
+    return if @account.owned_by?(current_user)
+
+    respond_to do |format|
+      format.turbo_stream { head :forbidden }
+      format.html { redirect_to account_path(@account), alert: "Only the owner can do that." }
+    end
   end
 
   def account_params

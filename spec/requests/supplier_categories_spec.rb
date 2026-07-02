@@ -4,9 +4,14 @@ RSpec.describe "SupplierCategories", type: :request do
   include Devise::Test::IntegrationHelpers
 
   let(:user) { create(:user) }
+  let(:account) { create(:account) }
   let!(:supplier_category) { create(:supplier_category, name: "Florists") }
 
-  before { sign_in user }
+  before do
+    account.account_users.create!(user: user, owner: true)
+    sign_in user
+    post account_session_path, params: { account_id: account.id }
+  end
 
   describe "GET /supplier_categories" do
     it "returns http success" do
@@ -69,6 +74,36 @@ RSpec.describe "SupplierCategories", type: :request do
       }.to change(SupplierCategory, :count).by(-1)
 
       expect(response).to redirect_to(supplier_categories_path)
+    end
+  end
+
+  describe "as a non-owner member" do
+    let(:member) { create(:user) }
+
+    before do
+      account.account_users.create!(user: member)
+      sign_in member
+      post account_session_path, params: { account_id: account.id }
+    end
+
+    it "cannot create a supplier category" do
+      expect {
+        post supplier_categories_path,
+             params: { supplier_category: { name: "Photographers", status: "active" } }
+      }.not_to change(SupplierCategory, :count)
+      expect(response).to redirect_to(root_path)
+    end
+
+    it "cannot update a supplier category" do
+      patch supplier_category_path(supplier_category),
+            params: { supplier_category: { name: "Hacked" } }
+      expect(response).to redirect_to(root_path)
+      expect(supplier_category.reload.name).to eq("Florists")
+    end
+
+    it "cannot delete a supplier category" do
+      expect { delete supplier_category_path(supplier_category) }.not_to change(SupplierCategory, :count)
+      expect(response).to redirect_to(root_path)
     end
   end
 

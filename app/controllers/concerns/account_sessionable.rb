@@ -17,6 +17,23 @@ module AccountSessionable
     redirect_to accounts_path unless current_account
   end
 
+  def current_account_owner?
+    current_account&.owned_by?(current_user)
+  end
+
+  def require_account_owner
+    return if current_account_owner?
+
+    deny_non_owner
+  end
+
+  def deny_non_owner(redirect: nil)
+    respond_to do |format|
+      format.turbo_stream { head :forbidden }
+      format.html { redirect_to(redirect || root_path, alert: "Only the account owner can do that.") }
+    end
+  end
+
   def set_event_session(event)
     session[:event_id] = event.id
   end

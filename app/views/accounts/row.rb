@@ -36,27 +36,29 @@ class Views::Accounts::Row < Views::Base
             TooltipContent { "View" }
           end
 
-          Sheet do
-            SheetTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
-                    heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+          if @account.owned_by?(current_user)
+            Sheet do
+              SheetTrigger do
+                Tooltip do
+                  TooltipTrigger do
+                    Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                      heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+                    end
                   end
+                  TooltipContent { "Edit" }
                 end
-                TooltipContent { "Edit" }
               end
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Edit Account" }
-              end
-              SheetMiddle do
-                render Views::Accounts::Form.new(
-                  account: @account,
-                  sheet_mode: true,
-                  form_id: "account-edit-form-#{@account.id}"
-                )
+              SheetContent(side: :right, class: "sm:max-w-lg") do
+                SheetHeader do
+                  SheetTitle { "Edit Account" }
+                end
+                SheetMiddle do
+                  render Views::Accounts::Form.new(
+                    account: @account,
+                    sheet_mode: true,
+                    form_id: "account-edit-form-#{@account.id}"
+                  )
+                end
               end
             end
           end

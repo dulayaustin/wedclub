@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Events", type: :system do
   let(:user) { create(:user) }
-  let!(:account) { create(:account).tap { |a| a.account_users.create!(user: user) } }
+  let!(:account) { create(:account).tap { |a| a.account_users.create!(user: user, owner: true) } }
   let!(:event) do
     create(:event, account: account, title: "Smith & Jones Wedding",
            event_date: Date.new(2026, 6, 15), theme: "Black Tie")
