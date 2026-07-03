@@ -9,7 +9,7 @@ class Views::EventVenues::ShowContent < Views::Base
     div(id: "event-venue-show-content-#{@event_venue.id}") do
       div(class: "flex items-center justify-between mb-6") do
         div(class: "flex items-center gap-3") do
-          Heading(level: 1) { @event_venue.venue.name }
+          Heading(level: 1) { @event_venue.name }
           Badge(variant: :outline) { @event_venue.role.humanize }
           Badge(variant: status_badge_variant) { @event_venue.status.humanize }
         end
@@ -25,7 +25,6 @@ class Views::EventVenues::ShowContent < Views::Base
               SheetMiddle do
                 render Views::EventVenues::Form.new(
                   event_venue:     @event_venue,
-                  venues:          Venue.includes(:address).order(:name),
                   available_roles: available_roles_for_edit,
                   sheet_mode:      true,
                   form_id:         "event-venue-edit-form-#{@event_venue.id}"
@@ -39,6 +38,16 @@ class Views::EventVenues::ShowContent < Views::Base
 
       div(class: "space-y-6") do
         div(class: "grid grid-cols-2 gap-4") do
+          detail_item("Type") { @event_venue.venue_type&.humanize || "—" }
+          detail_item("Address", value_class: "text-sm mt-0.5") { venue_address.presence || "—" }
+          detail_item("Phone") { @event_venue.phone_number.presence || "—" }
+          detail_item("Website", value_class: "text-sm mt-0.5") do
+            if @event_venue.website.present?
+              a(href: website_href, target: "_blank", rel: "noopener", class: "underline hover:text-foreground") { @event_venue.website }
+            else
+              "—"
+            end
+          end
           detail_item("Start") { format_event_datetime(@event_venue.start_at, zone: @event_venue.time_zone).presence || "—" }
           detail_item("End")   { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone).presence || "—" }
           detail_item("Actual Cost") do
@@ -89,6 +98,18 @@ class Views::EventVenues::ShowContent < Views::Base
   def available_roles_for_edit
     taken = @event_venue.event.event_venues.where.not(id: @event_venue.id).pluck(:role)
     EventVenue.roles.keys.reject { |r| taken.include?(r) }
+  end
+
+  # Bare domains (e.g. "www.wedclub.ph") are stored as-is; prepend a scheme so
+  # the link is absolute rather than resolving relative to the current path.
+  def website_href
+    url = @event_venue.website.to_s.strip
+    url =~ %r{\A[a-z][a-z0-9+.-]*://}i ? url : "https://#{url}"
+  end
+
+  def venue_address
+    return "" unless @event_venue.address
+    [ @event_venue.address.lines.join(", "), @event_venue.address.city_state_country ].compact_blank.join(", ")
   end
 
   def detail_item(label, value_class: "text-sm mt-0.5", &block)

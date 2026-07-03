@@ -4,7 +4,6 @@ RSpec.describe "EventVenues", type: :system do
   let(:user) { create(:user) }
   let!(:account) { create(:account).tap { |a| a.account_users.create!(user: user) } }
   let!(:event) { create(:event, account: account) }
-  let!(:venue) { create(:venue, name: "Grand Ballroom") }
 
   before do
     sign_in_as(user)
@@ -25,7 +24,7 @@ RSpec.describe "EventVenues", type: :system do
     end
 
     context "with venues assigned" do
-      let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
+      let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony) }
 
       before { visit event_venues_path }
 
@@ -45,7 +44,7 @@ RSpec.describe "EventVenues", type: :system do
 
     context "viewing the show page for a booked venue" do
       let!(:event_venue) do
-        create(:event_venue, :booked, event: event, venue: venue, role: :ceremony)
+        create(:event_venue, :booked, event: event, name: "Grand Ballroom", role: :ceremony)
       end
 
       before { visit event_venue_path(event_venue) }
@@ -58,9 +57,8 @@ RSpec.describe "EventVenues", type: :system do
     end
 
     context "with both roles taken" do
-      let!(:venue2) { create(:venue, name: "Garden Chapel") }
-      let!(:ceremony_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
-      let!(:reception_venue) { create(:event_venue, event: event, venue: venue2, role: :reception) }
+      let!(:ceremony_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony) }
+      let!(:reception_venue) { create(:event_venue, event: event, name: "Garden Chapel", role: :reception) }
 
       before { visit event_venues_path }
 
@@ -70,7 +68,7 @@ RSpec.describe "EventVenues", type: :system do
     end
 
     context "when removing a venue assignment", js: true do
-      let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
+      let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony) }
 
       before { visit event_venues_path }
 
@@ -86,7 +84,7 @@ RSpec.describe "EventVenues", type: :system do
 
   describe "booking and cancelling from the row", js: true do
     context "when prospective" do
-      let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
+      let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony) }
 
       before { visit event_venues_path }
 
@@ -102,7 +100,7 @@ RSpec.describe "EventVenues", type: :system do
     end
 
     context "when booked" do
-      let!(:event_venue) { create(:event_venue, :booked, event: event, venue: venue, role: :ceremony) }
+      let!(:event_venue) { create(:event_venue, :booked, event: event, name: "Grand Ballroom", role: :ceremony) }
 
       before { visit event_venues_path }
 
@@ -127,8 +125,8 @@ RSpec.describe "EventVenues", type: :system do
       expect(page).to have_css("h3", text: "Assign Venue")
 
       within("form#event-venue-add-form") do
-        click_button "Select a venue"
-        find("[data-ruby-ui--combobox-target='item']", text: "Grand Ballroom").click
+        fill_in "event_venue_name", with: "Grand Ballroom"
+        find("input#event_venue_venue_type", visible: false).set("hall")
         find("input#event_venue_role", visible: false).set("ceremony")
         click_button "Assign Venue"
       end
@@ -139,8 +137,7 @@ RSpec.describe "EventVenues", type: :system do
   end
 
   describe "editing a venue assignment via the sheet", js: true do
-    let!(:venue2) { create(:venue, name: "Beachfront Resort") }
-    let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :ceremony) }
+    let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony) }
 
     before { visit event_venues_path }
 
@@ -149,8 +146,7 @@ RSpec.describe "EventVenues", type: :system do
       expect(page).to have_css("h3", text: "Edit Venue Assignment")
 
       within("form#event-venue-edit-form-#{event_venue.id}") do
-        click_button venue.name
-        find("[data-ruby-ui--combobox-target='item']", text: "Beachfront Resort").click
+        fill_in "event_venue_name", with: "Beachfront Resort"
         click_button "Update Assignment"
       end
 

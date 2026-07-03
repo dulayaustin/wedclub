@@ -96,8 +96,7 @@ RSpec.describe "Payments", type: :system, js: true do
   end
 
   describe "recording a payment against an EventVenue" do
-    let!(:venue)       { create(:venue, name: "Hall A") }
-    let!(:event_venue) { create(:event_venue, event: event, venue: venue, role: :reception, actual_cost: 8_000) }
+    let!(:event_venue) { create(:event_venue, event: event, name: "Hall A", role: :reception, actual_cost: 8_000) }
 
     it "creates a payment against the venue" do
       visit event_venue_path(event_venue)

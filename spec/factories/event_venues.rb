@@ -1,9 +1,10 @@
 FactoryBot.define do
   factory :event_venue do
     association :event
-    association :venue
-    role { EventVenue.roles.keys.first }
-    status { :prospective }
+    name       { Faker::Company.name }
+    venue_type { EventVenue.venue_types.keys.sample }
+    role       { EventVenue.roles.keys.first }
+    status     { :prospective }
 
     trait :booked do
       status { :booked }

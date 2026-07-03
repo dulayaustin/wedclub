@@ -4,7 +4,7 @@ class EventVenuesController < ApplicationController
   before_action :set_event_venue, only: [ :show, :update, :destroy ]
 
   def index
-    render Views::EventVenues::Index.new(event_venues: current_event.event_venues.includes(:venue).order(:role))
+    render Views::EventVenues::Index.new(event_venues: current_event.event_venues.includes(:address).order(:role))
   end
 
   def show
@@ -14,9 +14,7 @@ class EventVenuesController < ApplicationController
   def create
     result = EventVenues::Create.new(
       event:              current_event,
-      event_venue_params: event_venue_params,
-      venue_params:       venue_params,
-      new_venue_mode:     params[:new_venue_mode] == "1"
+      event_venue_params: event_venue_params
     ).call
 
     if result.success?
@@ -30,7 +28,6 @@ class EventVenuesController < ApplicationController
               render_to_string(Views::EventVenues::AddButton.new(
                 event: current_event,
                 event_venues: current_event.event_venues.reload,
-                venues: Venue.includes(:address).order(:name),
                 available_roles: available_roles
               ), layout: false))
           ]
@@ -42,8 +39,6 @@ class EventVenuesController < ApplicationController
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("event-venue-add-form",
             render_to_string(Views::EventVenues::Form.new(event_venue: result.event_venue,
-              venue: result.venue,
-              venues: Venue.includes(:address).order(:name),
               available_roles: available_roles,
               sheet_mode: true,
               form_id: "event-venue-add-form"), layout: false)),
@@ -72,7 +67,6 @@ class EventVenuesController < ApplicationController
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("event-venue-edit-form-#{@event_venue.id}",
             render_to_string(Views::EventVenues::Form.new(event_venue: @event_venue,
-              venues: Venue.includes(:address).order(:name),
               available_roles: available_roles_for_edit,
               sheet_mode: true,
               form_id: "event-venue-edit-form-#{@event_venue.id}"), layout: false)),
@@ -85,7 +79,7 @@ class EventVenuesController < ApplicationController
 
   def destroy
     @event_venue.destroy
-    remaining = current_event.event_venues.includes(:venue).order(:role)
+    remaining = current_event.event_venues.includes(:address).order(:role)
     respond_to do |format|
       format.turbo_stream do
         streams = [ turbo_stream.remove("event-venue-row-#{@event_venue.id}") ]
@@ -97,7 +91,6 @@ class EventVenuesController < ApplicationController
           render_to_string(Views::EventVenues::AddButton.new(
             event: current_event,
             event_venues: remaining,
-            venues: Venue.includes(:address).order(:name),
             available_roles: available_roles
           ), layout: false))
         render turbo_stream: streams
@@ -116,26 +109,20 @@ class EventVenuesController < ApplicationController
   def event_venue_params
     permitted = params.expect(
       event_venue: [
-        :venue_id, :role, :start_at, :end_at, :notes, :actual_cost, :status, :booked_at, :contract,
+        :name, :venue_type, :phone_number, :website,
+        :role, :start_at, :end_at, :notes, :actual_cost, :status, :booked_at, :contract,
+        { address_attributes: [ :id, :line1, :line2, :city, :state, :country ] },
         { packages: [] },
         { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :percentage, :offset_value, :offset_unit, :offset_direction, :anchor, :due_date, :position ] ] },
         { contact_persons_attributes: [ [ :id, :_destroy, :name, :role, :notes, :is_primary, :position,
           { contact_channels_attributes: [ [ :id, :_destroy, :channel_type, :value, :position ] ] } ] ] }
       ]
     )
-    venue_id = permitted[:venue_id]
-    permitted.delete(:venue_id) if venue_id.present? && !Venue.exists?(venue_id.to_i)
     permitted.delete(:role) if permitted[:role].blank?
+    permitted.delete(:venue_type) if permitted[:venue_type].blank?
     permitted.delete(:status) if permitted[:status].blank?
     permitted.delete(:actual_cost) if permitted[:actual_cost].blank?
     permitted.delete(:booked_at) if permitted[:booked_at].blank?
-    permitted
-  end
-
-  def venue_params
-    permitted = params.expect(venue: [ :name, :venue_type, :phone_number, :website,
-      { address_attributes: [ :id, :line1, :line2, :city, :state, :country ] } ])
-    permitted.delete(:venue_type) if permitted[:venue_type].blank?
     permitted
   end
 

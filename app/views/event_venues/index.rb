@@ -13,7 +13,6 @@ class Views::EventVenues::Index < Views::Base
         render Views::EventVenues::AddButton.new(
           event: current_event,
           event_venues: @event_venues,
-          venues: Venue.includes(:address).order(:name),
           available_roles: available_roles
         )
       end

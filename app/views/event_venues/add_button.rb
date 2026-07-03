@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
 class Views::EventVenues::AddButton < Views::Base
-  def initialize(event:, event_venues:, venues:, available_roles:)
+  def initialize(event:, event_venues:, available_roles:)
     @event = event
     @event_venues = event_venues
-    @venues = venues
     @available_roles = available_roles
   end
 
@@ -23,7 +22,6 @@ class Views::EventVenues::AddButton < Views::Base
           SheetMiddle do
             render Views::EventVenues::Form.new(
               event_venue: @event.event_venues.build,
-              venues: @venues,
               available_roles: @available_roles,
               sheet_mode: true,
               form_id: "event-venue-add-form"

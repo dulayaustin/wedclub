@@ -1,17 +1,15 @@
 # frozen_string_literal: true
 
 class Views::EventVenues::Form < Views::Base
-  def initialize(event_venue:, venues:, available_roles:, venue: nil, sheet_mode: false, form_id: nil)
+  def initialize(event_venue:, available_roles:, sheet_mode: false, form_id: nil)
     @event_venue = event_venue
-    @venue = venue || Venue.new
-    @venues = venues
     @available_roles = available_roles
     @sheet_mode = sheet_mode
     @form_id = form_id
   end
 
   def view_template
-    new_venue_address = @venue.address || @venue.build_address
+    address = @event_venue.address || @event_venue.build_address
     form_attrs = { action: form_url, method: :post, enctype: "multipart/form-data", class: "space-y-4" }
     form_attrs[:id] = @form_id if @form_id
     form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
@@ -19,165 +17,84 @@ class Views::EventVenues::Form < Views::Base
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch") if @event_venue.persisted?
 
-      div(data: { controller: "venue-details", action: "change->venue-details#update keydown.enter->venue-details#handleEnter input->venue-details#handleSearchInput" }) do
-        input(type: :hidden, name: "new_venue_mode", value: @venue.errors.any? ? "1" : "0")
+      div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel { "Venue" }
-          Combobox(term: @event_venue.venue&.name) do
-            ComboboxTrigger(placeholder: "Select a venue")
-            ComboboxPopover do
-              ComboboxSearchInput(placeholder: "Search venues...")
-              ComboboxList do
-                @venues.each do |venue|
-                  ComboboxItem do
-                    ComboboxRadio(
-                      name: "event_venue[venue_id]",
-                      value: venue.id.to_s,
-                      checked: @event_venue.venue_id == venue.id,
-                      data: {
-                        venue_name:          venue.name,
-                        venue_type:          venue.venue_type&.humanize,
-                        venue_address_line1: venue.address&.line1.to_s,
-                        venue_address_line2: venue.address&.line2.to_s,
-                        venue_city:          venue.address&.city.to_s,
-                        venue_state:         venue.address&.state.to_s,
-                        venue_country:       venue.address&.country.to_s,
-                        venue_phone:         venue.phone_number.to_s,
-                        venue_website:       venue.website.to_s
-                      }
-                    )
-                    span(class: "truncate") { venue.name }
-                  end
-                end
-                ComboboxEmptyState do
-                  p(class: "text-muted-foreground") { "No venue found. Press Enter to add it." }
+          FormFieldLabel(for: "event_venue_name") { "Name" }
+          Input(
+            id: "event_venue_name",
+            type: :text,
+            name: "event_venue[name]",
+            value: @event_venue.name.to_s,
+            placeholder: "Enter venue name",
+            autocomplete: "organization"
+          )
+          FormFieldError { @event_venue.errors[:name].first }
+        end
+
+        FormField do
+          FormFieldLabel { "Type" }
+          Select do
+            SelectInput(name: "event_venue[venue_type]", value: @event_venue.venue_type.to_s, id: "event_venue_venue_type")
+            SelectTrigger do
+              SelectValue(placeholder: "Select venue type", id: "event_venue_venue_type") { @event_venue.venue_type&.humanize }
+            end
+            SelectContent(outlet_id: "event_venue_venue_type") do
+              SelectGroup do
+                EventVenue.venue_types.each_key do |type|
+                  SelectItem(value: type) { type.humanize }
                 end
               end
             end
           end
-          FormFieldError { @event_venue.errors[:venue_id].first }
+          FormFieldError { @event_venue.errors[:venue_type].first }
+        end
+      end
+
+      input(type: :hidden, name: "event_venue[address_attributes][id]", value: address.id) if address.persisted?
+
+      FormField do
+        FormFieldLabel(for: "event_venue_address_line1") { "Address Line 1" }
+        Input(id: "event_venue_address_line1", type: :text, name: "event_venue[address_attributes][line1]", value: address.line1.to_s, placeholder: "Street address", autocomplete: "organization")
+        FormFieldError { address.errors[:line1].first }
+      end
+
+      FormField do
+        FormFieldLabel(for: "event_venue_address_line2") { "Address Line 2" }
+        Input(id: "event_venue_address_line2", type: :text, name: "event_venue[address_attributes][line2]", value: address.line2.to_s, placeholder: "Apt, suite, unit, etc.", autocomplete: "organization")
+        FormFieldError { address.errors[:line2].first }
+      end
+
+      div(class: "grid grid-cols-3 gap-4") do
+        FormField do
+          FormFieldLabel(for: "event_venue_city") { "City" }
+          Input(id: "event_venue_city", type: :text, name: "event_venue[address_attributes][city]", value: address.city.to_s, placeholder: "City", autocomplete: "organization")
+          FormFieldError { address.errors[:city].first }
         end
 
-        # Read-only details panel — shown when an existing venue is selected
-        div(
-          data: { venue_details_target: "panel" },
-          class: "hidden mt-3 p-4 rounded-lg border bg-muted/50 space-y-2 text-sm"
-        ) do
-          div(class: "grid grid-cols-2 gap-x-4 gap-y-2") do
-            div do
-              span(class: "font-medium text-muted-foreground") { "Name" }
-              p(data: { venue_details_target: "name" }) { }
-            end
-            div do
-              span(class: "font-medium text-muted-foreground") { "Type" }
-              p(data: { venue_details_target: "type" }) { }
-            end
-            div(class: "col-span-2") do
-              span(class: "font-medium text-muted-foreground") { "Address" }
-              p(data: { venue_details_target: "addressLine1" }) { }
-              p(data: { venue_details_target: "addressLine2" }) { }
-              p(data: { venue_details_target: "cityStateCountry" }) { }
-            end
-            div do
-              span(class: "font-medium text-muted-foreground") { "Phone" }
-              p(data: { venue_details_target: "phone" }) { }
-            end
-            div do
-              span(class: "font-medium text-muted-foreground") { "Website" }
-              p(data: { venue_details_target: "website" }) { }
-            end
-          end
+        FormField do
+          FormFieldLabel(for: "event_venue_state") { "State / Province" }
+          Input(id: "event_venue_state", type: :text, name: "event_venue[address_attributes][state]", value: address.state.to_s, placeholder: "State", autocomplete: "organization")
+          FormFieldError { address.errors[:state].first }
         end
 
-        # New venue creation panel — shown when no venue is found in the combobox
-        new_venue_panel_class = @venue.errors.any? ? "mt-3 p-4 rounded-lg border space-y-4" : "hidden mt-3 p-4 rounded-lg border space-y-4"
-        div(
-          data: { venue_details_target: "newVenuePanel" },
-          class: new_venue_panel_class
-        ) do
-          p(class: "text-sm font-medium") { "New Venue" }
+        FormField do
+          FormFieldLabel(for: "event_venue_country") { "Country" }
+          Input(id: "event_venue_country", type: :text, name: "event_venue[address_attributes][country]", value: address.country.to_s, placeholder: "Country", autocomplete: "organization")
+          FormFieldError { address.errors[:country].first }
+        end
+      end
 
-          div(class: "grid grid-cols-2 gap-4") do
-            FormField do
-              FormFieldLabel(for: "venue_name") { "Name" }
-              Input(
-                id: "venue_name",
-                type: :text,
-                name: "venue[name]",
-                value: @venue.name.to_s,
-                placeholder: "Enter venue name",
-                autocomplete: "organization",
-                data: { venue_details_target: "newVenueName" }
-              )
-              FormFieldError { @venue.errors[:name].first }
-            end
+      div(class: "grid grid-cols-2 gap-4") do
+        FormField do
+          FormFieldLabel(for: "event_venue_phone_number") { "Phone Number" }
+          Input(id: "event_venue_phone_number", type: :tel, name: "event_venue[phone_number]", value: @event_venue.phone_number.to_s, placeholder: "+1 (555) 000-0000", autocomplete: "organization")
+          FormFieldError { @event_venue.errors[:phone_number].first }
+        end
 
-            FormField do
-              FormFieldLabel { "Type" }
-              Select do
-                SelectInput(name: "venue[venue_type]", value: @venue.venue_type.to_s, id: "venue_venue_type")
-                SelectTrigger do
-                  SelectValue(placeholder: "Select venue type", id: "venue_venue_type") { @venue.venue_type&.humanize }
-                end
-                SelectContent(outlet_id: "venue_venue_type") do
-                  SelectGroup do
-                    Venue.venue_types.each_key do |type|
-                      SelectItem(value: type) { type.humanize }
-                    end
-                  end
-                end
-              end
-              FormFieldError { @venue.errors[:venue_type].first }
-            end
-          end
-
-          input(type: :hidden, name: "venue[address_attributes][id]", value: new_venue_address.id) if new_venue_address.persisted?
-
-          FormField do
-            FormFieldLabel(for: "venue_address_line1") { "Address Line 1" }
-            Input(id: "venue_address_line1", type: :text, name: "venue[address_attributes][line1]", value: new_venue_address.line1.to_s, placeholder: "Street address", autocomplete: "organization")
-            FormFieldError { new_venue_address.errors[:line1].first }
-          end
-
-          FormField do
-            FormFieldLabel(for: "venue_address_line2") { "Address Line 2" }
-            Input(id: "venue_address_line2", type: :text, name: "venue[address_attributes][line2]", value: new_venue_address.line2.to_s, placeholder: "Apt, suite, unit, etc.", autocomplete: "organization")
-            FormFieldError { new_venue_address.errors[:line2].first }
-          end
-
-          div(class: "grid grid-cols-3 gap-4") do
-            FormField do
-              FormFieldLabel(for: "venue_city") { "City" }
-              Input(id: "venue_city", type: :text, name: "venue[address_attributes][city]", value: new_venue_address.city.to_s, placeholder: "City", autocomplete: "organization")
-              FormFieldError { new_venue_address.errors[:city].first }
-            end
-
-            FormField do
-              FormFieldLabel(for: "venue_state") { "State / Province" }
-              Input(id: "venue_state", type: :text, name: "venue[address_attributes][state]", value: new_venue_address.state.to_s, placeholder: "State", autocomplete: "organization")
-              FormFieldError { new_venue_address.errors[:state].first }
-            end
-
-            FormField do
-              FormFieldLabel(for: "venue_country") { "Country" }
-              Input(id: "venue_country", type: :text, name: "venue[address_attributes][country]", value: new_venue_address.country.to_s, placeholder: "Country", autocomplete: "organization")
-              FormFieldError { new_venue_address.errors[:country].first }
-            end
-          end
-
-          div(class: "grid grid-cols-2 gap-4") do
-            FormField do
-              FormFieldLabel(for: "venue_phone_number") { "Phone Number" }
-              Input(id: "venue_phone_number", type: :tel, name: "venue[phone_number]", value: @venue.phone_number.to_s, placeholder: "+1 (555) 000-0000", autocomplete: "organization")
-              FormFieldError { @venue.errors[:phone_number].first }
-            end
-
-            FormField do
-              FormFieldLabel(for: "venue_website") { "Website" }
-              Input(id: "venue_website", type: :url, name: "venue[website]", value: @venue.website.to_s, placeholder: "https://example.com", autocomplete: "organization")
-              FormFieldError { @venue.errors[:website].first }
-            end
-          end
+        FormField do
+          FormFieldLabel(for: "event_venue_website") { "Website" }
+          Input(id: "event_venue_website", type: :text, name: "event_venue[website]", value: @event_venue.website.to_s, placeholder: "www.example.com", autocomplete: "organization")
+          FormFieldError { @event_venue.errors[:website].first }
         end
       end
 
