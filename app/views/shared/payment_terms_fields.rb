@@ -139,7 +139,7 @@ class Views::Shared::PaymentTermsFields < Views::Base
           hidden: @payment_term.due_date_overridden?
         ) do
           FormField do
-            FormFieldLabel { "In" }
+            FormFieldLabel { "Number" }
             Input(
               type:  :number,
               name:  field_name(:offset_value),
