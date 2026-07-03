@@ -93,7 +93,7 @@ class Views::EventVenues::Form < Views::Base
 
         FormField do
           FormFieldLabel(for: "event_venue_website") { "Website" }
-          Input(id: "event_venue_website", type: :url, name: "event_venue[website]", value: @event_venue.website.to_s, placeholder: "https://example.com", autocomplete: "organization")
+          Input(id: "event_venue_website", type: :text, name: "event_venue[website]", value: @event_venue.website.to_s, placeholder: "www.example.com", autocomplete: "organization")
           FormFieldError { @event_venue.errors[:website].first }
         end
       end

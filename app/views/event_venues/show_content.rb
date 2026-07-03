@@ -43,7 +43,7 @@ class Views::EventVenues::ShowContent < Views::Base
           detail_item("Phone") { @event_venue.phone_number.presence || "—" }
           detail_item("Website", value_class: "text-sm mt-0.5") do
             if @event_venue.website.present?
-              a(href: @event_venue.website, target: "_blank", class: "underline hover:text-foreground") { @event_venue.website }
+              a(href: website_href, target: "_blank", rel: "noopener", class: "underline hover:text-foreground") { @event_venue.website }
             else
               "—"
             end
@@ -98,6 +98,13 @@ class Views::EventVenues::ShowContent < Views::Base
   def available_roles_for_edit
     taken = @event_venue.event.event_venues.where.not(id: @event_venue.id).pluck(:role)
     EventVenue.roles.keys.reject { |r| taken.include?(r) }
+  end
+
+  # Bare domains (e.g. "www.wedclub.ph") are stored as-is; prepend a scheme so
+  # the link is absolute rather than resolving relative to the current path.
+  def website_href
+    url = @event_venue.website.to_s.strip
+    url =~ %r{\A[a-z][a-z0-9+.-]*://}i ? url : "https://#{url}"
   end
 
   def venue_address
