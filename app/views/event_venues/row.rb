@@ -11,7 +11,7 @@ class Views::EventVenues::Row < Views::Base
         Badge(variant: :outline) { @event_venue.role.humanize }
       end
       TableCell do
-        Link(href: event_venue_path(@event_venue), variant: :ghost) { @event_venue.venue.name }
+        Link(href: event_venue_path(@event_venue), variant: :ghost) { @event_venue.name }
       end
       TableCell do
         Badge(variant: status_badge_variant) { @event_venue.status.humanize }
@@ -56,7 +56,6 @@ class Views::EventVenues::Row < Views::Base
               SheetMiddle do
                 render Views::EventVenues::Form.new(
                   event_venue: @event_venue,
-                  venues: Venue.includes(:address).order(:name),
                   available_roles: available_roles_for_edit,
                   sheet_mode: true,
                   form_id: "event-venue-edit-form-#{@event_venue.id}"
@@ -80,7 +79,7 @@ class Views::EventVenues::Row < Views::Base
               AlertDialogContent do
                 AlertDialogHeader do
                   AlertDialogTitle { "Cancel this booking?" }
-                  AlertDialogDescription { "This marks #{@event_venue.venue.name} as cancelled." }
+                  AlertDialogDescription { "This marks #{@event_venue.name} as cancelled." }
                 end
                 AlertDialogFooter do
                   AlertDialogCancel(size: :sm) { "Keep booking" }
@@ -110,7 +109,7 @@ class Views::EventVenues::Row < Views::Base
             AlertDialogContent do
               AlertDialogHeader do
                 AlertDialogTitle { "Remove venue assignment?" }
-                AlertDialogDescription { "This will remove #{@event_venue.venue.name} as the #{@event_venue.role} venue. This action cannot be undone." }
+                AlertDialogDescription { "This will remove #{@event_venue.name} as the #{@event_venue.role} venue. This action cannot be undone." }
               end
               AlertDialogFooter do
                 AlertDialogCancel(size: :sm) { "Cancel" }

@@ -3,7 +3,8 @@ require "rails_helper"
 RSpec.describe EventVenue, type: :model do
   describe "associations" do
     it { should belong_to(:event) }
-    it { should belong_to(:venue) }
+    it { should belong_to(:venue).optional }
+    it { should have_one(:address).dependent(:destroy) }
     it { should have_many(:payment_terms).dependent(:destroy) }
     it { should have_many(:payments).dependent(:destroy) }
     it { should have_many(:contact_persons).dependent(:destroy) }
@@ -70,6 +71,12 @@ RSpec.describe EventVenue, type: :model do
   end
 
   describe "enums" do
+    it do
+      should define_enum_for(:venue_type)
+        .with_values({ church: 0, garden: 1, beach: 2, hall: 3, hotel: 4 })
+        .with_prefix
+    end
+
     it { should define_enum_for(:role).with_values({ ceremony: 0, reception: 1 }).with_prefix }
 
     it do
@@ -83,13 +90,13 @@ RSpec.describe EventVenue, type: :model do
     subject { create(:event_venue) }
 
     it { should validate_presence_of(:role) }
+    it { should validate_presence_of(:name) }
+    it { should validate_presence_of(:venue_type) }
 
     it "enforces uniqueness of role scoped to event" do
       event = create(:event)
-      venue1 = create(:venue)
-      venue2 = create(:venue)
-      create(:event_venue, event: event, venue: venue1, role: :ceremony)
-      duplicate = build(:event_venue, event: event, venue: venue2, role: :ceremony)
+      create(:event_venue, event: event, role: :ceremony)
+      duplicate = build(:event_venue, event: event, role: :ceremony)
       expect(duplicate).not_to be_valid
       expect(duplicate.errors[:role]).to be_present
     end
