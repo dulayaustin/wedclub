@@ -26,10 +26,6 @@ RSpec.describe EventVenues::Create do
         result = call(event_venue_params: params)
         expect(result.event_venue).to be_a(EventVenue).and be_persisted
       end
-
-      it 'does not create a venue' do
-        expect { call(event_venue_params: params) }.not_to change(Venue, :count)
-      end
     end
 
     context 'with nested address attributes' do

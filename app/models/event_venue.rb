@@ -4,7 +4,6 @@
 #
 #  id           :bigint           not null, primary key
 #  event_id     :bigint           not null
-#  venue_id     :bigint
 #  name         :string           not null
 #  venue_type   :integer          not null
 #  phone_number :string
@@ -24,19 +23,16 @@
 #
 #  index_event_venues_on_event_id           (event_id)
 #  index_event_venues_on_event_id_and_role  (event_id,role) UNIQUE
-#  index_event_venues_on_venue_id           (venue_id)
 #
 # Foreign Keys
 #
 #  event_id (event_id => events.id)
-#  venue_id (venue_id => venues.id)
 #
 class EventVenue < ApplicationRecord
   include Payable
   include Contactable
 
   belongs_to :event
-  belongs_to :venue, optional: true
 
   has_one :address, as: :addressable, dependent: :destroy
   accepts_nested_attributes_for :address, reject_if: :all_blank, allow_destroy: true

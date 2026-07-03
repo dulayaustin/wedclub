@@ -47,12 +47,6 @@ class Views::Layouts::Sidebar::Account < Views::Base
           end
           if current_account_owner?
             SidebarMenuItem do
-              SidebarMenuButton(as: :a, href: venues_path, active: active_link?(venues_path)) do
-                heroicon "map-pin", variant: :outline, options: { class: "size-4" }
-                span { "Venues" }
-              end
-            end
-            SidebarMenuItem do
               SidebarMenuButton(as: :a, href: supplier_categories_path, active: active_link?(supplier_categories_path)) do
                 heroicon "tag", variant: :outline, options: { class: "size-4" }
                 span { "Supplier Categories" }

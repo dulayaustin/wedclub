@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_03_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_03_151900) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -147,12 +147,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_03_150000) do
     t.datetime "start_at"
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
-    t.bigint "venue_id"
     t.integer "venue_type", null: false
     t.string "website"
     t.index ["event_id", "role"], name: "index_event_venues_on_event_id_and_role", unique: true
     t.index ["event_id"], name: "index_event_venues_on_event_id"
-    t.index ["venue_id"], name: "index_event_venues_on_venue_id"
   end
 
   create_table "events", force: :cascade do |t|
@@ -244,17 +242,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_03_150000) do
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
-  create_table "venues", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.string "name", null: false
-    t.text "notes"
-    t.string "phone_number"
-    t.datetime "updated_at", null: false
-    t.integer "venue_type", null: false
-    t.string "website"
-    t.index ["name"], name: "index_venues_on_name"
-  end
-
   add_foreign_key "account_collaborator_invites", "accounts"
   add_foreign_key "account_collaborator_invites", "users", column: "accepted_by_id"
   add_foreign_key "account_collaborator_invites", "users", column: "inviter_id"
@@ -266,7 +253,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_03_150000) do
   add_foreign_key "event_suppliers", "events"
   add_foreign_key "event_suppliers", "supplier_categories"
   add_foreign_key "event_venues", "events"
-  add_foreign_key "event_venues", "venues"
   add_foreign_key "events", "accounts"
   add_foreign_key "guest_categories", "events"
   add_foreign_key "guests", "events"

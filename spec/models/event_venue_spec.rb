@@ -3,7 +3,6 @@ require "rails_helper"
 RSpec.describe EventVenue, type: :model do
   describe "associations" do
     it { should belong_to(:event) }
-    it { should belong_to(:venue).optional }
     it { should have_one(:address).dependent(:destroy) }
     it { should have_many(:payment_terms).dependent(:destroy) }
     it { should have_many(:payments).dependent(:destroy) }
