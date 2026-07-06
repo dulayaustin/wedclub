@@ -49,9 +49,31 @@ class Views::Layouts::Sidebar::Event < Views::Base
             end
           end
           SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: event_venues_path, active: active_link?(event_venues_path)) do
-              heroicon "map-pin", variant: :outline, options: { class: "size-4" }
-              span { "Venues" }
+            Collapsible(open: venues_menu_open?, class: "group/venues") do
+              SidebarMenuButton(as: :a, href: event_venues_path, active: active_link?(event_venues_path, exact: true)) do
+                heroicon "map-pin", variant: :outline, options: { class: "size-4" }
+                span { "Venues" }
+              end
+              SidebarMenuAction(data: { action: "click->ruby-ui--collapsible#toggle" }) do
+                heroicon "chevron-up", variant: :outline, options: {
+                  class: "transition-transform duration-200 " \
+                         "group-has-[[data-ruby-ui--collapsible-target=content]:not(.hidden)]/venues:rotate-180"
+                }
+              end
+              CollapsibleContent do
+                SidebarMenuSub do
+                  SidebarMenuSubItem do
+                    SidebarMenuSubButton(as: :a, href: venue_href("ceremony"), active: active_link?(venue_href("ceremony"))) do
+                      span { "Ceremony" }
+                    end
+                  end
+                  SidebarMenuSubItem do
+                    SidebarMenuSubButton(as: :a, href: venue_href("reception"), active: active_link?(venue_href("reception"))) do
+                      span { "Reception" }
+                    end
+                  end
+                end
+              end
             end
           end
           SidebarMenuItem do
@@ -119,5 +141,18 @@ class Views::Layouts::Sidebar::Event < Views::Base
 
   def active_link?(href, exact: false)
     exact ? request.path == href : request.path == href || request.path.start_with?("#{href}/")
+  end
+
+  def venues_menu_open?
+    request.path.start_with?("/event_venues")
+  end
+
+  def event_venues_by_role
+    @event_venues_by_role ||= current_event ? current_event.event_venues.index_by(&:role) : {}
+  end
+
+  def venue_href(role)
+    venue = event_venues_by_role[role]
+    venue ? event_venue_path(venue) : event_venue_role_path(role)
   end
 end

@@ -11,6 +11,13 @@ class EventVenuesController < ApplicationController
     render Views::EventVenues::Show.new(event_venue: @event_venue)
   end
 
+  def by_role
+    venue = current_event.event_venues.find_by(role: params[:role])
+    return redirect_to event_venue_path(venue) if venue
+
+    render Views::EventVenues::NoDetails.new(event: current_event, role: params[:role])
+  end
+
   def create
     result = EventVenues::Create.new(
       event:              current_event,
@@ -18,6 +25,8 @@ class EventVenuesController < ApplicationController
     ).call
 
     if result.success?
+      return redirect_to event_venue_path(result.event_venue) if params[:return_to] == "venue"
+
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: [
@@ -35,13 +44,15 @@ class EventVenuesController < ApplicationController
         format.html { redirect_to event_venues_path }
       end
     else
+      scoped = params[:return_to] == "venue"
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("event-venue-add-form",
             render_to_string(Views::EventVenues::Form.new(event_venue: result.event_venue,
-              available_roles: available_roles,
+              available_roles: scoped ? [ result.event_venue.role ].compact : available_roles,
               sheet_mode: true,
-              form_id: "event-venue-add-form"), layout: false)),
+              form_id: "event-venue-add-form",
+              return_to_show: scoped), layout: false)),
             status: :unprocessable_entity
         end
         format.html { redirect_to event_venues_path, alert: "Could not add venue." }

@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
 class Views::EventVenues::Form < Views::Base
-  def initialize(event_venue:, available_roles:, sheet_mode: false, form_id: nil)
+  def initialize(event_venue:, available_roles:, sheet_mode: false, form_id: nil, return_to_show: false)
     @event_venue = event_venue
     @available_roles = available_roles
     @sheet_mode = sheet_mode
     @form_id = form_id
+    @return_to_show = return_to_show
   end
 
   def view_template
@@ -16,6 +17,7 @@ class Views::EventVenues::Form < Views::Base
     Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch") if @event_venue.persisted?
+      input(type: :hidden, name: "return_to", value: "venue", autocomplete: "off") if @return_to_show
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
