@@ -5,6 +5,7 @@ RSpec.describe Event, type: :model do
     it { should belong_to(:account) }
     it { should have_many(:guests).dependent(:destroy) }
     it { should have_many(:guest_categories).dependent(:destroy) }
+    it { should have_many(:supplier_categories).dependent(:destroy) }
   end
 
   describe 'validations' do
@@ -44,6 +45,10 @@ RSpec.describe Event, type: :model do
     let(:event) { create(:event) }
     it 'creates default guest categories' do
       expect(event.guest_categories.pluck(:name)).to match_array(GuestCategory::DEFAULT_CATEGORIES)
+    end
+
+    it 'creates default supplier categories' do
+      expect(event.supplier_categories.pluck(:name)).to match_array(SupplierCategory::DEFAULT_CATEGORIES)
     end
   end
 end

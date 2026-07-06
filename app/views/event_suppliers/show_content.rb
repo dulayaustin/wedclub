@@ -24,7 +24,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
               SheetMiddle do
                 render Views::EventSuppliers::Form.new(
                   event_supplier:      @event_supplier,
-                  supplier_categories: SupplierCategory.active.order(:name),
+                  supplier_categories: @event_supplier.event.supplier_categories.order(:name),
                   sheet_mode:          true,
                   form_id:             "event-supplier-edit-form-#{@event_supplier.id}"
                 )

@@ -6,26 +6,24 @@ class Views::SupplierCategories::Index < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Account.new do
+    render Views::Layouts::Sidebar::Event.new do
       div(class: "flex items-center justify-between mb-6") do
         Heading(level: 1) { "Supplier Categories" }
 
-        if current_account_owner?
-          Sheet do
-            SheetTrigger do
-              Button(variant: :primary) { "Add Category" }
+        Sheet do
+          SheetTrigger do
+            Button(variant: :primary) { "Add Category" }
+          end
+          SheetContent(side: :right, class: "sm:max-w-lg") do
+            SheetHeader do
+              SheetTitle { "Add Supplier Category" }
             end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Add Supplier Category" }
-              end
-              SheetMiddle do
-                render Views::SupplierCategories::Form.new(
-                  supplier_category: SupplierCategory.new,
-                  sheet_mode: true,
-                  form_id: "supplier-category-add-form"
-                )
-              end
+            SheetMiddle do
+              render Views::SupplierCategories::Form.new(
+                supplier_category: SupplierCategory.new,
+                sheet_mode: true,
+                form_id: "supplier-category-add-form"
+              )
             end
           end
         end
@@ -35,7 +33,6 @@ class Views::SupplierCategories::Index < Views::Base
         TableHeader do
           TableRow do
             TableHead { "Name" }
-            TableHead { "Status" }
             TableHead { "Actions" }
           end
         end

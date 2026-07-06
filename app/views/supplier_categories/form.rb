@@ -28,24 +28,6 @@ class Views::SupplierCategories::Form < Views::Base
         FormFieldError { @supplier_category.errors[:name].first }
       end
 
-      FormField do
-        FormFieldLabel { "Status" }
-        Select do
-          SelectInput(name: "supplier_category[status]", value: @supplier_category.status.to_s, id: "supplier_category_status")
-          SelectTrigger do
-            SelectValue(placeholder: "Select status", id: "supplier_category_status") { @supplier_category.status&.humanize }
-          end
-          SelectContent(outlet_id: "supplier_category_status") do
-            SelectGroup do
-              [ :active, :inactive ].each do |s|
-                SelectItem(value: s.to_s) { s.to_s.humanize }
-              end
-            end
-          end
-        end
-        FormFieldError { @supplier_category.errors[:status].first }
-      end
-
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end

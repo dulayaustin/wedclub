@@ -5,7 +5,9 @@ RSpec.describe "SupplierCategories", type: :request do
 
   let(:user) { create(:user) }
   let(:account) { create(:account) }
-  let!(:supplier_category) { create(:supplier_category, name: "Florists") }
+  let!(:event) { create(:event, account: account) }
+  # Event auto-creates the SupplierCategory::DEFAULT_CATEGORIES via after_create callback
+  let(:supplier_category) { event.supplier_categories.find_by!(name: "Florist") }
 
   before do
     account.account_users.create!(user: user, owner: true)
@@ -22,11 +24,11 @@ RSpec.describe "SupplierCategories", type: :request do
 
   describe "POST /supplier_categories" do
     context "with valid params" do
-      it "creates a supplier category and redirects to index" do
+      it "creates a supplier category scoped to the event and redirects to index" do
         expect {
           post supplier_categories_path,
-               params: { supplier_category: { name: "Photographers", status: "active" } }
-        }.to change(SupplierCategory, :count).by(1)
+               params: { supplier_category: { name: "Photographers" } }
+        }.to change { event.supplier_categories.count }.by(1)
 
         expect(response).to redirect_to(supplier_categories_path)
       end
@@ -35,13 +37,13 @@ RSpec.describe "SupplierCategories", type: :request do
     context "with invalid params" do
       it "redirects on missing name" do
         post supplier_categories_path,
-             params: { supplier_category: { name: "", status: "active" } }
+             params: { supplier_category: { name: "" } }
         expect(response).to redirect_to(supplier_categories_path)
       end
 
-      it "redirects on duplicate name" do
+      it "redirects on a name already used in the event" do
         post supplier_categories_path,
-             params: { supplier_category: { name: "Florists", status: "active" } }
+             params: { supplier_category: { name: "Florist" } }
         expect(response).to redirect_to(supplier_categories_path)
       end
     end
@@ -51,10 +53,10 @@ RSpec.describe "SupplierCategories", type: :request do
     context "with valid params" do
       it "updates the supplier category and redirects to index" do
         patch supplier_category_path(supplier_category),
-              params: { supplier_category: { name: "Updated Florists" } }
+              params: { supplier_category: { name: "Floral Designers" } }
 
         expect(response).to redirect_to(supplier_categories_path)
-        expect(supplier_category.reload.name).to eq("Updated Florists")
+        expect(supplier_category.reload.name).to eq("Floral Designers")
       end
     end
 
@@ -69,11 +71,26 @@ RSpec.describe "SupplierCategories", type: :request do
 
   describe "DELETE /supplier_categories/:id" do
     it "destroys the supplier category and redirects to index" do
+      supplier_category # ensure it exists before counting
       expect {
         delete supplier_category_path(supplier_category)
-      }.to change(SupplierCategory, :count).by(-1)
+      }.to change { event.supplier_categories.count }.by(-1)
 
       expect(response).to redirect_to(supplier_categories_path)
+    end
+  end
+
+  describe "scoping to the current event" do
+    let(:other_account) { create(:account) }
+    let(:other_event) { create(:event, account: other_account) }
+    let(:other_category) { other_event.supplier_categories.find_by!(name: "Florist") }
+
+    it "cannot update a category belonging to another event" do
+      patch supplier_category_path(other_category),
+            params: { supplier_category: { name: "Hijacked" } }
+
+      expect(response).to redirect_to(supplier_categories_path)
+      expect(other_category.reload.name).to eq("Florist")
     end
   end
 
@@ -86,29 +103,16 @@ RSpec.describe "SupplierCategories", type: :request do
       post account_session_path, params: { account_id: account.id }
     end
 
-    it "cannot view the supplier categories index" do
+    it "can view the supplier categories index" do
       get supplier_categories_path
-      expect(response).to redirect_to(root_path)
+      expect(response).to have_http_status(:success)
     end
 
-    it "cannot create a supplier category" do
+    it "can create a supplier category" do
       expect {
         post supplier_categories_path,
-             params: { supplier_category: { name: "Photographers", status: "active" } }
-      }.not_to change(SupplierCategory, :count)
-      expect(response).to redirect_to(root_path)
-    end
-
-    it "cannot update a supplier category" do
-      patch supplier_category_path(supplier_category),
-            params: { supplier_category: { name: "Hacked" } }
-      expect(response).to redirect_to(root_path)
-      expect(supplier_category.reload.name).to eq("Florists")
-    end
-
-    it "cannot delete a supplier category" do
-      expect { delete supplier_category_path(supplier_category) }.not_to change(SupplierCategory, :count)
-      expect(response).to redirect_to(root_path)
+             params: { supplier_category: { name: "Photographers" } }
+      }.to change { event.supplier_categories.count }.by(1)
     end
   end
 

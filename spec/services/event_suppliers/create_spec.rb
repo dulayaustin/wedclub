@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe EventSuppliers::Create do
   let(:event)             { create(:event) }
-  let(:supplier_category) { create(:supplier_category) }
+  let(:supplier_category) { create(:supplier_category, event: event) }
 
   def call(params)
     described_class.new(event: event, params: params).call

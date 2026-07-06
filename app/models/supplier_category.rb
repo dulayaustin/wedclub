@@ -3,17 +3,55 @@
 # Table name: supplier_categories
 #
 #  id         :bigint           not null, primary key
+#  event_id   :bigint           not null
 #  name       :string           not null
-#  status     :integer          default("active"), not null
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
 #
 # Indexes
 #
-#  index_supplier_categories_on_name  (name) UNIQUE
+#  index_supplier_categories_on_event_id           (event_id)
+#  index_supplier_categories_on_event_id_and_name  (event_id,name) UNIQUE
+#
+# Foreign Keys
+#
+#  event_id  (event_id => events.id)
 #
 class SupplierCategory < ApplicationRecord
-  enum :status, { active: 0, inactive: 1, deleted: 2 }
+  DEFAULT_CATEGORIES = [
+    "Accommodation",
+    "Accessories",
+    "Bar Service",
+    "Bridal Wear",
+    "Catering",
+    "Coordinator",
+    "Decoration & Styling",
+    "DJ",
+    "Entertainment",
+    "Florist",
+    "Gifts & Favors",
+    "Grazing Table",
+    "Groom Wear",
+    "Guest Shuttle",
+    "Hair & Makeup",
+    "Host / Emcee",
+    "Invitations",
+    "Live Band",
+    "Officiant",
+    "Planner",
+    "Photo Booth",
+    "Photography & Videography",
+    "Rings & Jewellery",
+    "Sound & Lighting",
+    "Stationery",
+    "Stylist",
+    "Wedding Cake",
+    "Wedding Car",
+    "Other"
+  ].freeze
 
-  validates :name, presence: true, uniqueness: { case_sensitive: false }
+  belongs_to :event
+  has_many :event_suppliers, dependent: :nullify
+
+  validates :name, presence: true, uniqueness: { scope: :event_id }
 end

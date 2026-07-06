@@ -16,6 +16,7 @@ class Account < ApplicationRecord
   has_many :events, dependent: :destroy
   has_many :guests, through: :events
   has_many :guest_categories, through: :events
+  has_many :supplier_categories, through: :events
 
   validates :name, presence: true
   validates :currency, presence: true,

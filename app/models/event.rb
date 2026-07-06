@@ -20,10 +20,12 @@
 #
 class Event < ApplicationRecord
   after_create :create_default_guest_categories
+  after_create :create_default_supplier_categories
 
   belongs_to :account
   has_many :guests, dependent: :destroy
   has_many :guest_categories, dependent: :destroy
+  has_many :supplier_categories, dependent: :destroy
   has_many :event_venues, dependent: :destroy
   has_many :event_suppliers, dependent: :destroy
 
@@ -36,6 +38,12 @@ class Event < ApplicationRecord
   def create_default_guest_categories
     GuestCategory::DEFAULT_CATEGORIES.each do |name|
       guest_categories.find_or_create_by!(name: name)
+    end
+  end
+
+  def create_default_supplier_categories
+    SupplierCategory::DEFAULT_CATEGORIES.each do |name|
+      supplier_categories.find_or_create_by!(name: name)
     end
   end
 end

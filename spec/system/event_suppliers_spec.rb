@@ -4,7 +4,7 @@ RSpec.describe "EventSuppliers", type: :system do
   let(:user)    { create(:user) }
   let!(:account) { create(:account).tap { |a| a.account_users.create!(user: user) } }
   let!(:event)  { create(:event, account: account) }
-  let!(:supplier_category) { create(:supplier_category, name: "Florists") }
+  let!(:supplier_category) { create(:supplier_category, event: event, name: "Florists") }
 
   before do
     sign_in_as(user)

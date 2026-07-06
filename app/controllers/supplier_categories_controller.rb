@@ -1,15 +1,16 @@
 class SupplierCategoriesController < ApplicationController
-  before_action :require_account_owner
+  before_action :require_account
+  before_action :require_event
   before_action :set_supplier_category, only: [ :update, :destroy ]
 
   def index
     render Views::SupplierCategories::Index.new(
-      supplier_categories: SupplierCategory.all
+      supplier_categories: current_event.supplier_categories.order(:name)
     )
   end
 
   def create
-    supplier_category = SupplierCategory.new(supplier_category_params)
+    supplier_category = current_event.supplier_categories.new(supplier_category_params)
 
     if supplier_category.save
       respond_to do |format|
@@ -91,7 +92,7 @@ class SupplierCategoriesController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         streams = [ turbo_stream.remove("supplier-category-row-#{@supplier_category.id}") ]
-        if SupplierCategory.none?
+        if current_event.supplier_categories.empty?
           streams << turbo_stream.append("supplier-categories-table-body",
             render_to_string(Views::SupplierCategories::EmptyRow.new, layout: false))
         end
@@ -104,13 +105,11 @@ class SupplierCategoriesController < ApplicationController
   private
 
   def set_supplier_category
-    @supplier_category = SupplierCategory.find_by(id: params[:id])
+    @supplier_category = current_event.supplier_categories.find_by(id: params[:id])
     redirect_to supplier_categories_path, alert: "Supplier category not found." unless @supplier_category
   end
 
   def supplier_category_params
-    permitted = params.expect(supplier_category: [ :name, :status ])
-    permitted.delete(:status) if permitted[:status].blank?
-    permitted
+    params.expect(supplier_category: [ :name ])
   end
 end

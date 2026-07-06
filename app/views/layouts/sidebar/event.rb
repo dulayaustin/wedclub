@@ -76,6 +76,12 @@ class Views::Layouts::Sidebar::Event < Views::Base
               span { "Guest Categories" }
             end
           end
+          SidebarMenuItem do
+            SidebarMenuButton(as: :a, href: supplier_categories_path, active: active_link?(supplier_categories_path)) do
+              heroicon "tag", variant: :outline, options: { class: "size-4" }
+              span { "Supplier Categories" }
+            end
+          end
         end
       end
     end

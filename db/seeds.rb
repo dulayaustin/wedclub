@@ -2,42 +2,5 @@
 # development, test). The code here should be idempotent so that it can be executed at any point in every environment.
 # The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
 
-supplier_category_names = [
-  "Accommodation",
-  "Accessories",
-  "Bar Service",
-  "Bridal Wear",
-  "Catering",
-  "Coordinator",
-  "Decoration & Styling",
-  "DJ",
-  "Entertainment",
-  "Florist",
-  "Gifts & Favors",
-  "Grazing Table",
-  "Groom Wear",
-  "Guest Shuttle",
-  "Hair & Makeup",
-  "Host / Emcee",
-  "Invitations",
-  "Live Band",
-  "Officiant",
-  "Planner",
-  "Photo Booth",
-  "Photography & Videography",
-  "Rings & Jewellery",
-  "Sound & Lighting",
-  "Stationery",
-  "Stylist",
-  "Wedding Cake",
-  "Wedding Car",
-  "Other"
-]
-
-supplier_category_names.each do |name|
-  SupplierCategory.find_or_create_by!(name: name) do |sc|
-    sc.status = :active
-  end
-end
-
-puts "Seeded #{SupplierCategory.count} supplier categories."
+# Supplier categories are now event-scoped and seeded per event on creation from
+# SupplierCategory::DEFAULT_CATEGORIES (see Event#create_default_supplier_categories).

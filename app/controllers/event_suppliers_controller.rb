@@ -118,7 +118,10 @@ class EventSuppliersController < ApplicationController
           { contact_channels_attributes: [ [ :id, :_destroy, :channel_type, :value, :position ] ] } ] ] }
       ]
     )
-    permitted.delete(:supplier_category_id) if permitted[:supplier_category_id].blank?
+    cat_id = permitted[:supplier_category_id]
+    if cat_id.blank? || !current_event.supplier_categories.exists?(cat_id.to_i)
+      permitted.delete(:supplier_category_id)
+    end
     permitted.delete(:status) if permitted[:status].blank?
     permitted.delete(:actual_cost) if permitted[:actual_cost].blank?
     permitted.delete(:booked_at) if permitted[:booked_at].blank?
@@ -126,6 +129,6 @@ class EventSuppliersController < ApplicationController
   end
 
   def supplier_categories
-    SupplierCategory.active
+    current_event.supplier_categories.order(:name)
   end
 end

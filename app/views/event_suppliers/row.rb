@@ -143,6 +143,6 @@ class Views::EventSuppliers::Row < Views::Base
   end
 
   def supplier_categories_for_edit
-    SupplierCategory.active.order(:name)
+    @event_supplier.event.supplier_categories.order(:name)
   end
 end
