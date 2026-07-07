@@ -29,6 +29,8 @@ Rails.application.routes.draw do
   resources :events, only: [ :index, :show, :update ]
   resources :guests, only: [ :index, :create, :update, :destroy ]
   resources :guest_categories, only: [ :index, :create, :update, :destroy ]
+  get "event_venues/:role", to: "event_venues#by_role",
+      as: :event_venue_role, constraints: { role: /ceremony|reception/ }
   resources :event_venues, only: [ :index, :show, :create, :update, :destroy ] do
     resources :payments, only: [ :create ]
   end
