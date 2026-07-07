@@ -20,7 +20,7 @@ class Views::Accounts::CollaboratorForm < Views::Base
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
 
       FormField do
-        FormFieldLabel(for: "collaborator_email") { "Email" }
+        FormFieldLabel(for: "collaborator_email", required: true) { "Email" }
         Input(
           id: "collaborator_email",
           type: :email,

@@ -18,7 +18,7 @@ class Views::Guests::Form < Views::Base
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel(for: "guest_first_name") { "First Name" }
+          FormFieldLabel(for: "guest_first_name", required: true) { "First Name" }
           Input(
             id: "guest_first_name",
             type: :text,
@@ -31,7 +31,7 @@ class Views::Guests::Form < Views::Base
         end
 
         FormField do
-          FormFieldLabel(for: "guest_last_name") { "Last Name" }
+          FormFieldLabel(for: "guest_last_name", required: true) { "Last Name" }
           Input(
             id: "guest_last_name",
             type: :text,

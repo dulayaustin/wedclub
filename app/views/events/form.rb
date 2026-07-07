@@ -17,7 +17,7 @@ class Views::Events::Form < Views::Base
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel(for: "event_title") { "Event Name" }
+          FormFieldLabel(for: "event_title", required: true) { "Event Name" }
           Input(id: "event_title", type: :text, name: "event[title]", value: @event.title.to_s, required: true)
           FormFieldError { @event.errors[:title].first }
         end

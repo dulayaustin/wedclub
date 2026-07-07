@@ -28,37 +28,37 @@ class Views::Users::Registrations::New < Views::Base
             Heading(level: 2) { "Your Profile" }
 
             FormField do
-              FormFieldLabel(for: "user_first_name") { "First Name" }
+              FormFieldLabel(for: "user_first_name", required: true) { "First Name" }
               Input(id: "user_first_name", type: :text, name: "user[first_name]", value: @user.first_name.to_s, required: true)
               FormFieldError { @user.errors[:first_name].first } if @user.errors[:first_name].any?
             end
 
             FormField do
-              FormFieldLabel(for: "user_last_name") { "Last Name" }
+              FormFieldLabel(for: "user_last_name", required: true) { "Last Name" }
               Input(id: "user_last_name", type: :text, name: "user[last_name]", value: @user.last_name.to_s, required: true)
               FormFieldError { @user.errors[:last_name].first } if @user.errors[:last_name].any?
             end
 
             FormField do
-              FormFieldLabel(for: "user_email") { "Email" }
+              FormFieldLabel(for: "user_email", required: true) { "Email" }
               Input(id: "user_email", type: :email, name: "user[email]", value: @user.email.to_s, required: true)
               FormFieldError { @user.errors[:email].first } if @user.errors[:email].any?
             end
 
             FormField do
-              FormFieldLabel(for: "user_password") { "Password" }
+              FormFieldLabel(for: "user_password", required: true) { "Password" }
               Input(id: "user_password", type: :password, name: "user[password]", required: true)
               FormFieldError { @user.errors[:password].first } if @user.errors[:password].any?
             end
 
             FormField do
-              FormFieldLabel(for: "user_password_confirmation") { "Password Confirmation" }
+              FormFieldLabel(for: "user_password_confirmation", required: true) { "Password Confirmation" }
               Input(id: "user_password_confirmation", type: :password, name: "user[password_confirmation]", required: true)
               FormFieldError { @user.errors[:password_confirmation].first } if @user.errors[:password_confirmation].any?
             end
 
             FormField do
-              FormFieldLabel { "Your Role" }
+              FormFieldLabel(required: true) { "Your Role" }
               div(class: "flex gap-4") do
                 [ [ "coordinator", "Coordinator" ], [ "bride", "Bride" ], [ "groom", "Groom" ] ].each do |value, label|
                   div(class: "flex items-center gap-2") do
@@ -75,7 +75,7 @@ class Views::Users::Registrations::New < Views::Base
             Heading(level: 2) { "Your Event" }
 
             FormField do
-              FormFieldLabel(for: "event_title") { "Event Name" }
+              FormFieldLabel(for: "event_title", required: true) { "Event Name" }
               Input(id: "event_title", type: :text, name: "event[title]", value: @event.title.to_s, placeholder: "Smith & Jones Wedding", required: true)
               FormFieldError { @event.errors[:title].first } if @event.errors[:title].any?
               FormFieldError { @account.errors[:name].first } if @account.errors[:name].any?

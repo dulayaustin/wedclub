@@ -23,13 +23,13 @@ class Views::Users::Sessions::New < Views::Base
             input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
 
             FormField do
-              FormFieldLabel(for: "user_email") { "Email" }
+              FormFieldLabel(for: "user_email", required: true) { "Email" }
               Input(id: "user_email", type: :email, name: "user[email]", value: @user.email.to_s, required: true)
               FormFieldError { @user.errors[:email].first } if @user.errors[:email].any?
             end
 
             FormField do
-              FormFieldLabel(for: "user_password") { "Password" }
+              FormFieldLabel(for: "user_password", required: true) { "Password" }
               Input(id: "user_password", type: :password, name: "user[password]", required: true)
               FormFieldError { @user.errors[:password].first } if @user.errors[:password].any?
             end

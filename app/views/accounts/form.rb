@@ -16,7 +16,7 @@ class Views::Accounts::Form < Views::Base
       input(type: :hidden, name: "_method", value: "patch") if @account.persisted?
 
       FormField do
-        FormFieldLabel(for: "account_name") { "Name" }
+        FormFieldLabel(for: "account_name", required: true) { "Name" }
         Input(
           id: "account_name",
           type: :text,

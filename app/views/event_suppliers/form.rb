@@ -26,7 +26,7 @@ class Views::EventSuppliers::Form < Views::Base
       input(type: :hidden, name: "_method", value: "patch") if @event_supplier.persisted?
 
       FormField do
-        FormFieldLabel(for: "event_supplier_name") { "Name" }
+        FormFieldLabel(for: "event_supplier_name", required: true) { "Name" }
         Input(
           id:          "event_supplier_name",
           type:        :text,

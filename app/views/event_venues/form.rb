@@ -21,20 +21,21 @@ class Views::EventVenues::Form < Views::Base
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel(for: "event_venue_name") { "Name" }
+          FormFieldLabel(for: "event_venue_name", required: true) { "Name" }
           Input(
             id: "event_venue_name",
             type: :text,
             name: "event_venue[name]",
             value: @event_venue.name.to_s,
             placeholder: "Enter venue name",
-            autocomplete: "organization"
+            autocomplete: "organization",
+            required: true
           )
           FormFieldError { @event_venue.errors[:name].first }
         end
 
         FormField do
-          FormFieldLabel { "Type" }
+          FormFieldLabel(required: true) { "Type" }
           Select do
             SelectInput(name: "event_venue[venue_type]", value: @event_venue.venue_type.to_s, id: "event_venue_venue_type")
             SelectTrigger do
@@ -102,7 +103,7 @@ class Views::EventVenues::Form < Views::Base
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel { "Role" }
+          FormFieldLabel(required: true) { "Role" }
           Select do
             SelectInput(name: "event_venue[role]", value: @event_venue.role.to_s, id: "event_venue_role")
             SelectTrigger do

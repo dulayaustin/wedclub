@@ -25,7 +25,7 @@ class Views::Payments::Form < Views::Base
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel(for: "#{field_prefix}_amount") { "Amount" }
+          FormFieldLabel(for: "#{field_prefix}_amount", required: true) { "Amount" }
           div(class: "flex items-center gap-2") do
             span(class: "text-sm text-muted-foreground") { currency_symbol_for(@payable.currency) }
             Input(
@@ -43,7 +43,7 @@ class Views::Payments::Form < Views::Base
         end
 
         FormField do
-          FormFieldLabel(for: "#{field_prefix}_paid_at") { "Paid At" }
+          FormFieldLabel(for: "#{field_prefix}_paid_at", required: true) { "Paid At" }
           Input(
             id:       "#{field_prefix}_paid_at",
             type:     :date,
