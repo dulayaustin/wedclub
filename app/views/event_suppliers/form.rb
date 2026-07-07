@@ -108,7 +108,7 @@ class Views::EventSuppliers::Form < Views::Base
       end
 
       FormField do
-        FormFieldLabel(for: "event_supplier_contract") { "Contract" }
+        FormFieldLabel(for: "event_supplier_contract", class: "cursor-pointer") { "Contract" }
         if @event_supplier.persisted? && @event_supplier.contract.attached?
           div(class: "mb-2 text-sm text-muted-foreground") do
             a(
@@ -128,7 +128,7 @@ class Views::EventSuppliers::Form < Views::Base
       end
 
       FormField do
-        FormFieldLabel(for: "event_supplier_packages") { "Packages" }
+        FormFieldLabel(for: "event_supplier_packages", class: "cursor-pointer") { "Packages" }
         if @event_supplier.persisted? && @event_supplier.packages.attached?
           ul(class: "mb-2 space-y-1") do
             @event_supplier.packages.each do |pkg|
