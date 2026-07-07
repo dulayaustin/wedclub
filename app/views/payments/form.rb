@@ -116,7 +116,7 @@ class Views::Payments::Form < Views::Base
       end
 
       FormField do
-        FormFieldLabel(for: "#{field_prefix}_receipt") { "Receipt" }
+        FormFieldLabel(for: "#{field_prefix}_receipt", class: "cursor-pointer") { "Receipt" }
         if @payment.persisted? && @payment.receipt.attached?
           div(class: "mb-2 text-sm text-muted-foreground") do
             a(
