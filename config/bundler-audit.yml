@@ -2,4 +2,7 @@
 # CVEs that are not relevant to the application can be enumerated on the ignore list below.
 
 ignore:
-  - CVE-THAT-DOES-NOT-APPLY
+  # CVE-2026-38969: WEBrick trailer reparsing. WEBrick is a test-only transitive
+  # dependency (via ferrum for system tests); production serves via Puma + Thruster.
+  # 1.9.2 is the latest release with no patch available yet — revisit when one ships.
+  - CVE-2026-38969
