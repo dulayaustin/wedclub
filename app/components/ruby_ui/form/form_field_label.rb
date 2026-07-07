@@ -2,8 +2,19 @@
 
 module RubyUI
   class FormFieldLabel < Base
-    def view_template(&)
-      label(**attrs, &)
+    def initialize(required: false, **attrs)
+      @required = required
+      super(**attrs)
+    end
+
+    def view_template(&block)
+      label(**attrs) do
+        yield if block
+        if @required
+          whitespace
+          span(class: "text-destructive", aria: { hidden: "true" }) { "*" }
+        end
+      end
     end
 
     private

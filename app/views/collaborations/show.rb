@@ -87,25 +87,25 @@ class Views::Collaborations::Show < Views::Base
       end
 
       FormField do
-        FormFieldLabel(for: "user_first_name") { "First Name" }
+        FormFieldLabel(for: "user_first_name", required: true) { "First Name" }
         Input(id: "user_first_name", type: :text, name: "user[first_name]", value: @user.first_name.to_s, required: true)
         FormFieldError { @user.errors[:first_name].first }
       end
 
       FormField do
-        FormFieldLabel(for: "user_last_name") { "Last Name" }
+        FormFieldLabel(for: "user_last_name", required: true) { "Last Name" }
         Input(id: "user_last_name", type: :text, name: "user[last_name]", value: @user.last_name.to_s, required: true)
         FormFieldError { @user.errors[:last_name].first }
       end
 
       FormField do
-        FormFieldLabel(for: "user_password") { "Password" }
+        FormFieldLabel(for: "user_password", required: true) { "Password" }
         Input(id: "user_password", type: :password, name: "user[password]", required: true)
         FormFieldError { @user.errors[:password].first }
       end
 
       FormField do
-        FormFieldLabel(for: "user_password_confirmation") { "Password Confirmation" }
+        FormFieldLabel(for: "user_password_confirmation", required: true) { "Password Confirmation" }
         Input(id: "user_password_confirmation", type: :password, name: "user[password_confirmation]", required: true)
         FormFieldError { @user.errors[:password_confirmation].first }
       end

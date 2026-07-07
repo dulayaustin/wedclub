@@ -16,7 +16,7 @@ class Views::SupplierCategories::Form < Views::Base
       input(type: :hidden, name: "_method", value: "patch") if @supplier_category.persisted?
 
       FormField do
-        FormFieldLabel(for: "supplier_category_name") { "Name" }
+        FormFieldLabel(for: "supplier_category_name", required: true) { "Name" }
         Input(
           id: "supplier_category_name",
           type: :text,

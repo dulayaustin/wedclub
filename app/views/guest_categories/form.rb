@@ -16,7 +16,7 @@ class Views::GuestCategories::Form < Views::Base
       input(type: :hidden, name: "_method", value: "patch") if @guest_category.persisted?
 
       FormField do
-        FormFieldLabel(for: "guest_category_name") { "Name" }
+        FormFieldLabel(for: "guest_category_name", required: true) { "Name" }
         Input(
           id: "guest_category_name",
           type: :text,
