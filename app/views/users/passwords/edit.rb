@@ -19,13 +19,13 @@ class Views::Users::Passwords::Edit < Views::Base
         FormField do
           FormFieldLabel(for: "user_password", required: true) { "New Password" }
           Input(id: "user_password", type: :password, name: "user[password]", autocomplete: "new-password", required: true)
-          FormFieldError { @user.errors[:password].first } if @user.errors[:password].any?
+          FormFieldError { @user.errors[:password].first }
         end
 
         FormField do
           FormFieldLabel(for: "user_password_confirmation", required: true) { "Confirm New Password" }
           Input(id: "user_password_confirmation", type: :password, name: "user[password_confirmation]", autocomplete: "new-password", required: true)
-          FormFieldError { @user.errors[:password_confirmation].first } if @user.errors[:password_confirmation].any?
+          FormFieldError { @user.errors[:password_confirmation].first }
         end
 
         Button(type: :submit, variant: :primary, class: "w-full") { "Change My Password" }

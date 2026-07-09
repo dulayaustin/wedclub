@@ -25,13 +25,13 @@ class Views::Users::Sessions::New < Views::Base
             FormField do
               FormFieldLabel(for: "user_email", required: true) { "Email" }
               Input(id: "user_email", type: :email, name: "user[email]", value: @user.email.to_s, required: true)
-              FormFieldError { @user.errors[:email].first } if @user.errors[:email].any?
+              FormFieldError { @user.errors[:email].first }
             end
 
             FormField do
               FormFieldLabel(for: "user_password", required: true) { "Password" }
               Input(id: "user_password", type: :password, name: "user[password]", required: true)
-              FormFieldError { @user.errors[:password].first } if @user.errors[:password].any?
+              FormFieldError { @user.errors[:password].first }
             end
 
             FormField do
