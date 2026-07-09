@@ -25,6 +25,7 @@ module RubyUI
           "disabled:cursor-not-allowed disabled:opacity-50",
           "file:border-0 file:bg-transparent file:text-sm file:font-medium",
           "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          "group-data-[invalid]:border-destructive group-data-[invalid]:focus-visible:ring-destructive",
           "aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:pointer-events-none"
         ]
       }

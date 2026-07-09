@@ -8,6 +8,7 @@ export default class extends Controller {
     if (this.hasErrorTarget) {
       if (this.errorTarget.textContent) {
         this.shouldValidateValue = true;
+        this.#setInvalid(true);
       } else {
         this.errorTarget.classList.add("hidden");
       }
@@ -35,9 +36,21 @@ export default class extends Controller {
     if (this.inputTarget.validity.valid) {
       this.errorTarget.textContent = "";
       this.errorTarget.classList.add("hidden");
+      this.#setInvalid(false);
     } else {
       this.errorTarget.textContent = this.#getValidationMessage();
       this.errorTarget.classList.remove("hidden");
+      this.#setInvalid(true);
+    }
+  }
+
+  #setInvalid(invalid) {
+    if (invalid) {
+      this.element.setAttribute("data-invalid", "");
+      this.inputTarget.setAttribute("aria-invalid", "true");
+    } else {
+      this.element.removeAttribute("data-invalid");
+      this.inputTarget.removeAttribute("aria-invalid");
     }
   }
 

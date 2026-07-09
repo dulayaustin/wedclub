@@ -50,6 +50,7 @@ module RubyUI
           "truncate w-full flex h-9 items-center justify-between whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background",
           "placeholder:text-muted-foreground",
           "focus:outline-none focus:ring-1 focus:ring-ring",
+          "group-data-[invalid]:border-destructive group-data-[invalid]:focus:ring-destructive",
           "disabled:cursor-not-allowed disabled:opacity-50",
           "aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:pointer-events-none"
         ]

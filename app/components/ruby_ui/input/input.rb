@@ -26,6 +26,7 @@ module RubyUI
           "file:border-0 file:bg-transparent file:text-sm file:font-medium",
           "aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:pointer-events-none",
           "focus-visible:outline-none focus-visible:ring-ring/50 focus-visible:ring-2 focus-visible:border-ring focus-visible:shadow-sm",
+          "group-data-[invalid]:border-destructive group-data-[invalid]:focus-visible:ring-destructive/50 group-data-[invalid]:focus-visible:border-destructive",
           (@type.to_s == "file") ? "pt-[7px] cursor-pointer file:cursor-pointer group-hover:bg-muted/50" : ""
         ]
       }
