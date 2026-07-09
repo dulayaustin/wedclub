@@ -18,7 +18,7 @@ class Views::Users::Passwords::New < Views::Base
         FormField do
           FormFieldLabel(for: "user_email", required: true) { "Email" }
           Input(id: "user_email", type: :email, name: "user[email]", value: @user.email.to_s, required: true)
-          FormFieldError { @user.errors[:email].first } if @user.errors[:email].any?
+          FormFieldError { @user.errors[:email].first }
         end
 
         Button(type: :submit, variant: :primary, class: "w-full") { "Send Reset Instructions" }
