@@ -32,10 +32,12 @@ Rails.application.routes.draw do
   get "event_venues/:role", to: "event_venues#by_role",
       as: :event_venue_role, constraints: { role: /ceremony|reception/ }
   resources :event_venues, only: [ :index, :show, :create, :update, :destroy ] do
+    resource :contract, only: [ :update ], module: :event_venues
     resources :payments, only: [ :create ]
   end
   resources :supplier_categories, only: [ :index, :create, :update, :destroy ]
   resources :event_suppliers, only: [ :index, :show, :create, :update, :destroy ] do
+    resource :contract, only: [ :update ], module: :event_suppliers
     resources :payments, only: [ :create ]
   end
   resources :payment_terms, only: [] do

@@ -11,14 +11,14 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
     select_account(account)
   end
 
-  it "adds a supplier with multiple nested payment terms" do
+  it "attaches multiple nested payment terms via the Contract & Payment Terms sheet" do
+    supplier = create(:event_supplier, event: event, name: "Tier 1 Florals",
+                                       actual_cost: 10000, supplier_category: supplier_category)
+
     visit event_suppliers_path
-    click_button "Add Supplier"
+    within("#event-supplier-row-#{supplier.id}") { click_button "Contract & Payment Terms" }
 
-    within("form#event-supplier-add-form") do
-      fill_in "event_supplier_name", with: "Tier 1 Florals"
-      fill_in "event_supplier_actual_cost", with: "10000"
-
+    within("form#event-supplier-contract-form-#{supplier.id}") do
       click_button "Payment Terms"
       click_button "Add Payment Term"
       click_button "Add Payment Term"
@@ -48,17 +48,16 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
         find("select[name*='[offset_unit]']").find("option[value='days']").select_option
       end
 
-      click_button "Add Supplier"
+      click_button "Save"
     end
 
     expect(page).to have_css("td", text: "Tier 1 Florals")
 
-    supplier = event.event_suppliers.find_by(name: "Tier 1 Florals")
-    expect(supplier.payment_terms.size).to eq(3)
+    expect(supplier.reload.payment_terms.size).to eq(3)
     expect(supplier.payment_terms.map(&:description)).to contain_exactly("Reservation", "Interim", "Final")
   end
 
-  it "removes a persisted payment term on edit" do
+  it "removes a persisted payment term from the Contract & Payment Terms sheet" do
     supplier = create(:event_supplier, event: event, name: "Catering Co", actual_cost: 5000)
     create(:payment_term, payable: supplier, position: 0, description: "Deposit",
                           amount_type: :percentage, amount_value: 2500, percentage: 50,
@@ -68,12 +67,12 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
                           offset_value: 0, offset_unit: :days, offset_direction: :before, anchor: :event_date)
 
     visit event_suppliers_path
-    within("#event-supplier-row-#{supplier.id}") { click_button "Edit" }
+    within("#event-supplier-row-#{supplier.id}") { click_button "Contract & Payment Terms" }
 
-    within("form#event-supplier-edit-form-#{supplier.id}") do
+    within("form#event-supplier-contract-form-#{supplier.id}") do
       rows = all("[data-nested-form-target='row']")
       within(rows.last) { click_button "Remove" }
-      click_button "Update Supplier"
+      click_button "Save"
     end
 
     expect(page).to have_css("td", text: "Catering Co")
@@ -82,13 +81,12 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
   end
 
   it "toggles the percentage field and amount readonly based on amount_type" do
+    supplier = create(:event_supplier, event: event, name: "Photo Co", actual_cost: 4000)
+
     visit event_suppliers_path
-    click_button "Add Supplier"
+    within("#event-supplier-row-#{supplier.id}") { click_button "Contract & Payment Terms" }
 
-    within("form#event-supplier-add-form") do
-      fill_in "event_supplier_name", with: "Photo Co"
-      fill_in "event_supplier_actual_cost", with: "4000"
-
+    within("form#event-supplier-contract-form-#{supplier.id}") do
       click_button "Payment Terms"
       click_button "Add Payment Term"
       row = all("[data-nested-form-target='row']").first
