@@ -40,7 +40,6 @@ class Views::EventVenues::ShowContent < Views::Base
         div(class: "grid grid-cols-2 gap-4") do
           detail_item("Type") { @event_venue.venue_type&.humanize || "—" }
           detail_item("Address", value_class: "text-sm mt-0.5") { venue_address.presence || "—" }
-          detail_item("Phone") { @event_venue.phone_number.presence || "—" }
           detail_item("Website", value_class: "text-sm mt-0.5") do
             if @event_venue.website.present?
               a(href: website_href, target: "_blank", rel: "noopener", class: "underline hover:text-foreground") { @event_venue.website }

@@ -71,12 +71,6 @@ class Views::Shared::ContactPersonFields < Views::Base
         FormFieldLabel(for: primary_dom_id) { "Primary contact" }
       end
 
-      FormField do
-        FormFieldLabel { "Notes" }
-        Textarea(name: field_name(:notes), rows: "2") { @contact_person.notes.to_s }
-        FormFieldError { @contact_person.errors[:notes].first }
-      end
-
       render_channels
     end
   end

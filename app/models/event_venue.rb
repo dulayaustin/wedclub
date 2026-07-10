@@ -6,7 +6,6 @@
 #  event_id     :bigint           not null
 #  name         :string           not null
 #  venue_type   :integer          not null
-#  phone_number :string
 #  website      :string
 #  role         :integer          not null
 #  start_at     :datetime
