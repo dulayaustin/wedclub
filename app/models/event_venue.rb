@@ -31,11 +31,9 @@
 class EventVenue < ApplicationRecord
   include Payable
   include Contactable
+  include HasAddress
 
   belongs_to :event
-
-  has_one :address, as: :addressable, dependent: :destroy
-  accepts_nested_attributes_for :address, reject_if: :all_blank, allow_destroy: true
 
   has_one_attached :contract
   has_many_attached :packages

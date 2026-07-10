@@ -10,7 +10,6 @@ class Views::EventVenues::Form < Views::Base
   end
 
   def view_template
-    address = @event_venue.address || @event_venue.build_address
     form_attrs = { action: form_url, method: :post, enctype: "multipart/form-data", class: "space-y-4" }
     form_attrs[:id] = @form_id if @form_id
     form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
@@ -53,55 +52,24 @@ class Views::EventVenues::Form < Views::Base
         end
       end
 
-      input(type: :hidden, name: "event_venue[address_attributes][id]", value: address.id) if address.persisted?
-
-      FormField do
-        FormFieldLabel(for: "event_venue_address_line1") { "Address Line 1" }
-        Input(id: "event_venue_address_line1", type: :text, name: "event_venue[address_attributes][line1]", value: address.line1.to_s, placeholder: "Street address", autocomplete: "organization")
-        FormFieldError { address.errors[:line1].first }
-      end
-
-      FormField do
-        FormFieldLabel(for: "event_venue_address_line2") { "Address Line 2" }
-        Input(id: "event_venue_address_line2", type: :text, name: "event_venue[address_attributes][line2]", value: address.line2.to_s, placeholder: "Apt, suite, unit, etc.", autocomplete: "organization")
-        FormFieldError { address.errors[:line2].first }
-      end
-
-      div(class: "grid grid-cols-3 gap-4") do
-        FormField do
-          FormFieldLabel(for: "event_venue_city") { "City" }
-          Input(id: "event_venue_city", type: :text, name: "event_venue[address_attributes][city]", value: address.city.to_s, placeholder: "City", autocomplete: "organization")
-          FormFieldError { address.errors[:city].first }
-        end
-
-        FormField do
-          FormFieldLabel(for: "event_venue_state") { "State / Province" }
-          Input(id: "event_venue_state", type: :text, name: "event_venue[address_attributes][state]", value: address.state.to_s, placeholder: "State", autocomplete: "organization")
-          FormFieldError { address.errors[:state].first }
-        end
-
-        FormField do
-          FormFieldLabel(for: "event_venue_country") { "Country" }
-          Input(id: "event_venue_country", type: :text, name: "event_venue[address_attributes][country]", value: address.country.to_s, placeholder: "Country", autocomplete: "organization")
-          FormFieldError { address.errors[:country].first }
-        end
-      end
-
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel(for: "event_venue_phone_number") { "Phone Number" }
-          Input(id: "event_venue_phone_number", type: :tel, name: "event_venue[phone_number]", value: @event_venue.phone_number.to_s, placeholder: "+1 (555) 000-0000", autocomplete: "organization")
-          FormFieldError { @event_venue.errors[:phone_number].first }
+          FormFieldLabel(for: "event_venue_actual_cost") { "Actual Cost" }
+          div(class: "flex items-center gap-2") do
+            span(class: "text-sm text-muted-foreground") { currency_symbol_for(@event_venue.currency) }
+            Input(
+              id:          "event_venue_actual_cost",
+              type:        :number,
+              name:        "event_venue[actual_cost]",
+              value:       number_with_precision(@event_venue.actual_cost, precision: 2),
+              placeholder: "0.00",
+              step:        "0.01",
+              min:         "0"
+            )
+          end
+          FormFieldError { @event_venue.errors[:actual_cost].first }
         end
 
-        FormField do
-          FormFieldLabel(for: "event_venue_website") { "Website" }
-          Input(id: "event_venue_website", type: :text, name: "event_venue[website]", value: @event_venue.website.to_s, placeholder: "www.example.com", autocomplete: "organization")
-          FormFieldError { @event_venue.errors[:website].first }
-        end
-      end
-
-      div(class: "grid grid-cols-2 gap-4") do
         FormField do
           FormFieldLabel(required: true) { "Role" }
           Select do
@@ -145,69 +113,34 @@ class Views::EventVenues::Form < Views::Base
         end
       end
 
-      FormField do
-        FormFieldLabel(for: "event_venue_actual_cost") { "Actual Cost" }
-        div(class: "flex items-center gap-2") do
-          span(class: "text-sm text-muted-foreground") { currency_symbol_for(@event_venue.currency) }
-          Input(
-            id:          "event_venue_actual_cost",
-            type:        :number,
-            name:        "event_venue[actual_cost]",
-            value:       number_with_precision(@event_venue.actual_cost, precision: 2),
-            placeholder: "0.00",
-            step:        "0.01",
-            min:         "0"
-          )
-        end
-        FormFieldError { @event_venue.errors[:actual_cost].first }
-      end
-
-      if @event_venue.status_booked?
+      div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel(for: "event_venue_booked_at") { "Booked At" }
-          Popover(options: { trigger: "click" }) do
-            PopoverTrigger(class: "w-full") do
-              Input(
-                type:            :string,
-                placeholder:     "Select a date",
-                id:              "event_venue_booked_at",
-                name:            "event_venue[booked_at]",
-                value:           @event_venue.booked_at&.in_time_zone(@event_venue.time_zone)&.to_date&.to_s,
-                data_controller: "ruby-ui--calendar-input"
-              )
-            end
-            PopoverContent do
-              Calendar(input_id: "#event_venue_booked_at", selected_date: @event_venue.booked_at&.in_time_zone(@event_venue.time_zone)&.to_date)
-            end
-          end
-          FormFieldError { @event_venue.errors[:booked_at].first }
+          FormFieldLabel(for: "event_venue_website") { "Website" }
+          Input(id: "event_venue_website", type: :text, name: "event_venue[website]", value: @event_venue.website.to_s, placeholder: "www.example.com", autocomplete: "organization")
+          FormFieldError { @event_venue.errors[:website].first }
         end
-      end
 
-      FormField do
-        FormFieldLabel(for: "event_venue_notes") { "Notes" }
-        Textarea(id: "event_venue_notes", name: "event_venue[notes]", rows: "3") { @event_venue.notes.to_s }
-        FormFieldError { @event_venue.errors[:notes].first }
-      end
-
-      FormField do
-        FormFieldLabel(for: "event_venue_contract", class: "cursor-pointer") { "Contract" }
-        if @event_venue.persisted? && @event_venue.contract.attached?
-          div(class: "mb-2 text-sm text-muted-foreground") do
-            a(
-              href:   rails_blob_path(@event_venue.contract, disposition: :attachment),
-              target: "_blank",
-              class:  "underline hover:text-foreground"
-            ) { @event_venue.contract.filename.to_s }
-            span(class: "ml-2 text-xs") { "(replace below)" }
+        if @event_venue.status_booked?
+          FormField do
+            FormFieldLabel(for: "event_venue_booked_at") { "Booked At" }
+            Popover(options: { trigger: "click" }) do
+              PopoverTrigger(class: "w-full") do
+                Input(
+                  type:            :string,
+                  placeholder:     "Select a date",
+                  id:              "event_venue_booked_at",
+                  name:            "event_venue[booked_at]",
+                  value:           @event_venue.booked_at&.in_time_zone(@event_venue.time_zone)&.to_date&.to_s,
+                  data_controller: "ruby-ui--calendar-input"
+                )
+              end
+              PopoverContent do
+                Calendar(input_id: "#event_venue_booked_at", selected_date: @event_venue.booked_at&.in_time_zone(@event_venue.time_zone)&.to_date)
+              end
+            end
+            FormFieldError { @event_venue.errors[:booked_at].first }
           end
         end
-        Input(
-          id:   "event_venue_contract",
-          type: :file,
-          name: "event_venue[contract]"
-        )
-        FormFieldError { @event_venue.errors[:contract].first }
       end
 
       FormField do
@@ -235,13 +168,44 @@ class Views::EventVenues::Form < Views::Base
         FormFieldError { @event_venue.errors[:packages].first }
       end
 
-      render Views::Shared::PaymentTermsSection.new(
-        payable:      @event_venue,
+      render Views::Shared::AddressSection.new(
+        addressable:  @event_venue,
         parent_param: "event_venue"
       )
 
       render Views::Shared::ContactPersonsSection.new(
         contactable:  @event_venue,
+        parent_param: "event_venue"
+      )
+
+      FormField do
+        FormFieldLabel(for: "event_venue_notes") { "Notes" }
+        Textarea(id: "event_venue_notes", name: "event_venue[notes]", rows: "3") { @event_venue.notes.to_s }
+        FormFieldError { @event_venue.errors[:notes].first }
+      end
+
+      FormField do
+        FormFieldLabel(for: "event_venue_contract", class: "cursor-pointer") { "Contract" }
+        if @event_venue.persisted? && @event_venue.contract.attached?
+          div(class: "mb-2 text-sm text-muted-foreground") do
+            a(
+              href:   rails_blob_path(@event_venue.contract, disposition: :attachment),
+              target: "_blank",
+              class:  "underline hover:text-foreground"
+            ) { @event_venue.contract.filename.to_s }
+            span(class: "ml-2 text-xs") { "(replace below)" }
+          end
+        end
+        Input(
+          id:   "event_venue_contract",
+          type: :file,
+          name: "event_venue[contract]"
+        )
+        FormFieldError { @event_venue.errors[:contract].first }
+      end
+
+      render Views::Shared::PaymentTermsSection.new(
+        payable:      @event_venue,
         parent_param: "event_venue"
       )
 
