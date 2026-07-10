@@ -12,9 +12,21 @@ class Views::Shared::PaymentTermsList < Views::Base
         div(class: "flex items-center gap-3") do
           span(class: "text-sm font-medium") { "Payment Terms" }
           remaining = initial_remaining
-          span(class: "text-xs #{remaining_color_class(remaining)}") do
-            plain "Remaining: "
-            plain format_currency(remaining, currency: @payable.currency)
+          div(class: "flex items-center gap-1") do
+            span(class: "text-xs #{remaining_color_class(remaining)}") do
+              plain "Remaining: "
+              plain format_currency(remaining, currency: @payable.currency)
+            end
+            Tooltip do
+              TooltipTrigger do
+                span(class: "cursor-help text-muted-foreground hover:text-foreground") do
+                  heroicon "information-circle", variant: :outline, options: { class: "size-4" }
+                end
+              end
+              TooltipContent(class: "max-w-xs whitespace-normal") do
+                "Remaining compares the Actual Cost against the total of the payment terms added here. It does not reflect actual payments recorded."
+              end
+            end
           end
         end
         render_add_dialog
@@ -141,9 +153,9 @@ class Views::Shared::PaymentTermsList < Views::Base
     if value.negative?
       "text-red-600"
     elsif value.positive?
-      "text-green-600"
+      "text-amber-600"
     else
-      "text-muted-foreground"
+      "text-green-600"
     end
   end
 end
