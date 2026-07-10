@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_06_135802) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_10_154311) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -110,7 +110,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_06_135802) do
     t.datetime "created_at", null: false
     t.boolean "is_primary", default: false, null: false
     t.string "name", null: false
-    t.text "notes"
     t.integer "position"
     t.string "role"
     t.datetime "updated_at", null: false
@@ -142,7 +141,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_06_135802) do
     t.bigint "event_id", null: false
     t.string "name", null: false
     t.text "notes"
-    t.string "phone_number"
     t.integer "role", null: false
     t.datetime "start_at"
     t.integer "status", default: 0, null: false

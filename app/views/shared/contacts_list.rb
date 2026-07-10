@@ -30,10 +30,6 @@ class Views::Shared::ContactsList < Views::Base
         Badge(variant: :success) { "Primary" } if person.is_primary?
       end
 
-      if person.notes.present?
-        p(class: "text-sm text-muted-foreground whitespace-pre-line mb-2") { person.notes }
-      end
-
       channels = person.contact_channels
       if channels.any?
         div(class: "space-y-0.5") do

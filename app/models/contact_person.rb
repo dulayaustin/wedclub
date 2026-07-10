@@ -7,7 +7,6 @@
 #  contactable_id   :bigint           not null
 #  name             :string           not null
 #  role             :string
-#  notes            :text
 #  is_primary       :boolean          default(FALSE), not null
 #  position         :integer
 #  created_at       :datetime         not null
