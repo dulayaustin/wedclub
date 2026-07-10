@@ -40,11 +40,6 @@ class EventSuppliers::ContractsController < ApplicationController
   end
 
   def contract_params
-    params.expect(
-      event_supplier: [
-        :contract,
-        { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :percentage, :offset_value, :offset_unit, :offset_direction, :anchor, :due_date, :position ] ] }
-      ]
-    )
+    params.expect(event_supplier: [ :contract ])
   end
 end

@@ -1,63 +1,45 @@
 # frozen_string_literal: true
 
-class Views::Shared::PaymentTermsFields < Views::Base
+class Views::PaymentTerms::Form < Views::Base
   AMOUNT_TYPES      = PaymentTerm.amount_types.keys.freeze
   OFFSET_UNITS      = PaymentTerm.offset_units.keys.freeze
   OFFSET_DIRECTIONS = PaymentTerm.offset_directions.keys.freeze
   ANCHORS           = PaymentTerm.anchors.keys.freeze
 
-  def initialize(payment_term:, index:, parent_param:, payable:, available_anchors: ANCHORS)
-    @payment_term      = payment_term
-    @index             = index
-    @parent_param      = parent_param
-    @payable           = payable
-    @available_anchors = available_anchors
-  end
-
-  def override_dom_id
-    "#{@parent_param}_payment_terms_#{@index}_override_due_date"
-  end
-
-  def due_date_dom_id
-    "#{@parent_param}_payment_terms_#{@index}_due_date"
+  def initialize(payment_term:, payable:, form_id:)
+    @payment_term = payment_term
+    @payable      = payable
+    @form_id      = form_id
   end
 
   def view_template
-    row_attrs = {
-      class: "rounded-md border p-3 space-y-2 bg-muted/30",
-      data:  { nested_form_target: "row" }
-    }
-    row_attrs[:data][:persisted] = "true" if @payment_term.persisted?
+    Form(
+      action: form_url,
+      method: :post,
+      id:     @form_id,
+      class:  "space-y-4",
+      data:   {
+        controller: "turbo-dialog",
+        action:     "turbo:submit-end->turbo-dialog#closeOnSuccess"
+      }
+    ) do
+      input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+      input(type: :hidden, name: "_method", value: "patch") if @payment_term.persisted?
 
-    div(**row_attrs) do
-      input(type: :hidden, name: field_name(:id), value: @payment_term.id) if @payment_term.persisted?
-      input(
-        type:  :hidden,
-        name:  field_name(:_destroy),
-        value: "0",
-        data:  { nested_form_target: "destroy" }
-      )
+      # Carries the payable total so amount-type-toggle can compute the amount from a
+      # percentage (it reads `input[name$="[actual_cost]"]`). Not permitted, never saved.
+      input(type: :hidden, name: "payment_term[actual_cost]", value: @payable.actual_cost.to_s)
 
-      div(class: "flex items-end gap-2") do
-        div(class: "flex-1") do
-          FormField do
-            FormFieldLabel { "Description" }
-            Input(
-              type:        :text,
-              name:        field_name(:description),
-              value:       @payment_term.description.to_s,
-              placeholder: "e.g. Reservation, Final payment"
-            )
-            FormFieldError { @payment_term.errors[:description].first }
-          end
-        end
-        Button(
-          type:    :button,
-          variant: :ghost,
-          size:    :sm,
-          class:   "shrink-0",
-          data:    { action: "click->nested-form#remove" }
-        ) { "Remove" }
+      FormField do
+        FormFieldLabel(for: "#{@form_id}_description") { "Description" }
+        Input(
+          id:          "#{@form_id}_description",
+          type:        :text,
+          name:        field_name(:description),
+          value:       @payment_term.description.to_s,
+          placeholder: "e.g. Reservation, Final payment"
+        )
+        FormFieldError { @payment_term.errors[:description].first }
       end
 
       div(data: { controller: "amount-type-toggle" }, class: "flex gap-2") do
@@ -127,10 +109,10 @@ class Views::Shared::PaymentTermsFields < Views::Base
       div(
         class: "space-y-2",
         data:  {
-          controller:                                "due-date-override",
-          due_date_override_event_date_value:        anchor_value(:event_date),
-          due_date_override_booked_date_value:       anchor_value(:booked_date),
-          due_date_override_booked_at_input_name_value: "#{@parent_param}[booked_at]"
+          controller:                                   "due-date-override",
+          due_date_override_event_date_value:           anchor_value(:event_date),
+          due_date_override_booked_date_value:          anchor_value(:booked_date),
+          due_date_override_booked_at_input_name_value: ""
         }
       ) do
         div(
@@ -186,7 +168,7 @@ class Views::Shared::PaymentTermsFields < Views::Base
             FormFieldLabel { "Anchor" }
             native_select(
               field_name(:anchor),
-              @available_anchors,
+              ANCHORS,
               @payment_term.anchor,
               data: {
                 due_date_override_target: "anchor",
@@ -212,7 +194,9 @@ class Views::Shared::PaymentTermsFields < Views::Base
         FormField do
           FormFieldLabel(for: due_date_dom_id) { "Due date" }
           input(type: :hidden, name: field_name(:due_date), value: "")
-          Popover(options: { trigger: "click" }) do
+          # `portal: true` renders the calendar in <body> so it is not clipped by the
+          # modal's overflow/transform (see ruby-ui--popover controller).
+          Popover(options: { trigger: "click", portal: true }) do
             PopoverTrigger(class: "w-full") do
               Input(
                 type:        :string,
@@ -234,10 +218,29 @@ class Views::Shared::PaymentTermsFields < Views::Base
           FormFieldError { @payment_term.errors[:due_date].first }
         end
       end
+
+      Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end
 
   private
+
+  def override_dom_id = "#{@form_id}_override_due_date"
+  def due_date_dom_id = "#{@form_id}_due_date"
+
+  def submit_label
+    @payment_term.persisted? ? "Save Payment Term" : "Add Payment Term"
+  end
+
+  def form_url
+    if @payment_term.persisted?
+      payment_term_path(@payment_term)
+    elsif @payable.is_a?(EventVenue)
+      event_venue_payment_terms_path(@payable)
+    elsif @payable.is_a?(EventSupplier)
+      event_supplier_payment_terms_path(@payable)
+    end
+  end
 
   def anchor_value(anchor)
     return nil unless @payable.respond_to?(:payment_terms_anchor_date)
@@ -248,7 +251,7 @@ class Views::Shared::PaymentTermsFields < Views::Base
   end
 
   def field_name(attr)
-    "#{@parent_param}[payment_terms_attributes][#{@index}][#{attr}]"
+    "payment_term[#{attr}]"
   end
 
   def native_select(name, options, selected, **extra_attrs)

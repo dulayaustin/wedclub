@@ -40,11 +40,6 @@ class EventVenues::ContractsController < ApplicationController
   end
 
   def contract_params
-    params.expect(
-      event_venue: [
-        :contract,
-        { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :percentage, :offset_value, :offset_unit, :offset_direction, :anchor, :due_date, :position ] ] }
-      ]
-    )
+    params.expect(event_venue: [ :contract ])
   end
 end
