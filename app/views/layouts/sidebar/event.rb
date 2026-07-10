@@ -56,7 +56,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
               end
               SidebarMenuAction(data: { action: "click->ruby-ui--collapsible#toggle" }) do
                 heroicon "chevron-up", variant: :outline, options: {
-                  class: "transition-transform duration-200 " \
+                  class: "cursor-pointer transition-transform duration-200 " \
                          "group-has-[[data-ruby-ui--collapsible-target=content]:not(.hidden)]/venues:rotate-180"
                 }
               end
