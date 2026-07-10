@@ -11,107 +11,157 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
     select_account(account)
   end
 
-  it "adds a supplier with multiple nested payment terms" do
+  def open_contract_sheet(supplier)
     visit event_suppliers_path
-    click_button "Add Supplier"
-
-    within("form#event-supplier-add-form") do
-      fill_in "event_supplier_name", with: "Tier 1 Florals"
-      fill_in "event_supplier_actual_cost", with: "10000"
-
-      click_button "Payment Terms"
-      click_button "Add Payment Term"
-      click_button "Add Payment Term"
-      click_button "Add Payment Term"
-
-      payment_rows = all("[data-nested-form-target='row']")
-      within(payment_rows[0]) do
-        find("input[name*='[description]']").set("Reservation")
-        find("select[name*='[amount_type]']").find("option[value='percentage']").select_option
-        find("input[name*='[percentage]']").set("50")
-        find("input[name*='[offset_value]']").set("6")
-        find("select[name*='[offset_unit]']").find("option[value='months']").select_option
-      end
-
-      within(payment_rows[1]) do
-        find("input[name*='[description]']").set("Interim")
-        find("select[name*='[amount_type]']").find("option[value='percentage']").select_option
-        find("input[name*='[percentage]']").set("25")
-        find("input[name*='[offset_value]']").set("2")
-        find("select[name*='[offset_unit]']").find("option[value='months']").select_option
-      end
-      within(payment_rows[2]) do
-        find("input[name*='[description]']").set("Final")
-        find("select[name*='[amount_type]']").find("option[value='percentage']").select_option
-        find("input[name*='[percentage]']").set("25")
-        find("input[name*='[offset_value]']").set("0")
-        find("select[name*='[offset_unit]']").find("option[value='days']").select_option
-      end
-
-      click_button "Add Supplier"
-    end
-
-    expect(page).to have_css("td", text: "Tier 1 Florals")
-
-    supplier = event.event_suppliers.find_by(name: "Tier 1 Florals")
-    expect(supplier.payment_terms.size).to eq(3)
-    expect(supplier.payment_terms.map(&:description)).to contain_exactly("Reservation", "Interim", "Final")
+    within("#event-supplier-row-#{supplier.id}") { click_button "Contract & Payment Terms" }
   end
 
-  it "removes a persisted payment term on edit" do
-    supplier = create(:event_supplier, event: event, name: "Catering Co", actual_cost: 5000)
-    create(:payment_term, payable: supplier, position: 0, description: "Deposit",
-                          amount_type: :percentage, amount_value: 2500, percentage: 50,
+  it "adds payment terms via the Add Payment Term modal" do
+    supplier = create(:event_supplier, :booked, event: event, name: "Tier 1 Florals",
+                                       actual_cost: 10000, supplier_category: supplier_category)
+    open_contract_sheet(supplier)
+
+    # First term: percentage of actual cost
+    within("#payment-terms-list-supplier-#{supplier.id}") { click_button "Add Payment Term" }
+    within("form#payment-term-form-new-supplier-#{supplier.id}") do
+      find("input[name*='[description]']").set("Reservation")
+      find("select[name*='[amount_type]']").find("option[value='percentage']").select_option
+      find("input[name*='[percentage]']").set("50")
+      click_button "Add Payment Term"
+    end
+    expect(page).to have_css("#payment-terms-list-supplier-#{supplier.id}", text: "Reservation")
+
+    # Second term: fixed amount
+    within("#payment-terms-list-supplier-#{supplier.id}") { click_button "Add Payment Term" }
+    within("form#payment-term-form-new-supplier-#{supplier.id}") do
+      find("input[name*='[description]']").set("Balance")
+      find("input[name*='[amount_value]']").set("5000")
+      click_button "Add Payment Term"
+    end
+    expect(page).to have_css("#payment-terms-list-supplier-#{supplier.id}", text: "Balance")
+
+    expect(supplier.reload.payment_terms.size).to eq(2)
+    expect(supplier.payment_terms.map(&:description)).to contain_exactly("Reservation", "Balance")
+    reservation = supplier.payment_terms.find_by(description: "Reservation")
+    expect(reservation.absolute_amount).to eq(5000) # 50% of 10,000
+  end
+
+  it "edits a persisted payment term through the modal" do
+    supplier = create(:event_supplier, :booked, event: event, name: "Catering Co", actual_cost: 5000)
+    term = create(:payment_term, payable: supplier, description: "Deposit",
+                                 amount_type: :fixed, amount_value: 2000,
+                                 offset_value: 1, offset_unit: :months, offset_direction: :before, anchor: :event_date)
+
+    open_contract_sheet(supplier)
+    within("#payment-terms-list-supplier-#{supplier.id}") do
+      find("button[aria-label='Edit payment term']").click
+    end
+    within("form#payment-term-form-#{term.id}") do
+      find("input[name*='[description]']").set("Deposit (revised)")
+      find("input[name*='[amount_value]']").set("2500")
+      click_button "Save Payment Term"
+    end
+
+    expect(page).to have_css("#payment-terms-list-supplier-#{supplier.id}", text: "Deposit (revised)")
+    expect(term.reload.description).to eq("Deposit (revised)")
+    expect(term.amount_value).to eq(2500)
+  end
+
+  it "deletes a persisted payment term" do
+    supplier = create(:event_supplier, :booked, event: event, name: "Photo Co", actual_cost: 4000)
+    create(:payment_term, payable: supplier, description: "Deposit",
+                          amount_type: :fixed, amount_value: 2000,
                           offset_value: 1, offset_unit: :months, offset_direction: :before, anchor: :event_date)
-    create(:payment_term, payable: supplier, position: 1, description: "Balance",
-                          amount_type: :percentage, amount_value: 2500, percentage: 50,
-                          offset_value: 0, offset_unit: :days, offset_direction: :before, anchor: :event_date)
 
-    visit event_suppliers_path
-    within("#event-supplier-row-#{supplier.id}") { click_button "Edit" }
-
-    within("form#event-supplier-edit-form-#{supplier.id}") do
-      rows = all("[data-nested-form-target='row']")
-      within(rows.last) { click_button "Remove" }
-      click_button "Update Supplier"
+    open_contract_sheet(supplier)
+    within("#payment-terms-list-supplier-#{supplier.id}") do
+      find("button[aria-label='Delete payment term']").click
     end
+    within("[role='alertdialog']") { click_button "Delete" }
 
-    expect(page).to have_css("td", text: "Catering Co")
-    expect(supplier.reload.payment_terms.size).to eq(1)
-    expect(supplier.payment_terms.first.description).to eq("Deposit")
+    expect(page).to have_css("#payment-terms-list-supplier-#{supplier.id}", text: "No payment terms yet.")
+    expect(supplier.reload.payment_terms).to be_empty
   end
 
-  it "toggles the percentage field and amount readonly based on amount_type" do
-    visit event_suppliers_path
-    click_button "Add Supplier"
+  it "saves a custom due date via the calendar field" do
+    supplier = create(:event_supplier, :booked, event: event, name: "Venue Stylist", actual_cost: 3000)
+    open_contract_sheet(supplier)
+    within("#payment-terms-list-supplier-#{supplier.id}") { click_button "Add Payment Term" }
 
-    within("form#event-supplier-add-form") do
-      fill_in "event_supplier_name", with: "Photo Co"
-      fill_in "event_supplier_actual_cost", with: "4000"
-
-      click_button "Payment Terms"
+    within("form#payment-term-form-new-supplier-#{supplier.id}") do
+      find("input[name*='[description]']").set("Custom")
+      find("input[name*='[amount_value]']").set("1000")
+      check("#{'payment-term-form-new-supplier-'}#{supplier.id}_override_due_date")
+      fill_in("payment-term-form-new-supplier-#{supplier.id}_due_date", with: "2026-10-15")
       click_button "Add Payment Term"
-      row = all("[data-nested-form-target='row']").first
+    end
 
-      within(row) do
-        percentage_input = find("input[name*='[percentage]']", visible: :all)
-        amount_input = find("input[name*='[amount_value]']")
-        amount_type_select = find("select[name*='[amount_type]']")
+    expect(page).to have_css("#payment-terms-list-supplier-#{supplier.id}", text: "Custom")
+    term = supplier.reload.payment_terms.find_by(description: "Custom")
+    expect(term.due_date_overridden?).to be(true)
+    expect(term.due_date).to eq(Date.new(2026, 10, 15))
+  end
 
-        expect(percentage_input).not_to be_visible
-        expect(amount_input[:readonly]).to be_falsey
+  it "portals the due-date calendar to <body> so the modal doesn't clip it" do
+    supplier = create(:event_supplier, :booked, event: event, name: "Portal Co", actual_cost: 3000)
+    open_contract_sheet(supplier)
+    within("#payment-terms-list-supplier-#{supplier.id}") { click_button "Add Payment Term" }
 
-        amount_type_select.find("option[value='percentage']").select_option
-        expect(percentage_input).to be_visible
-        expect(amount_input[:readonly]).to be_truthy
+    form_id = "payment-term-form-new-supplier-#{supplier.id}"
+    check("#{form_id}_override_due_date")
+    find("##{form_id}_due_date").click # opens the calendar popover
 
-        percentage_input.set("25")
-        expect(amount_input.value).to eq("1000.00")
+    parent_tag = page.evaluate_script(<<~JS)
+      (() => {
+        const cal = document.querySelector("[data-controller~='ruby-ui--calendar']");
+        if (!cal) return null;
+        const content = cal.closest("[data-ruby-ui--popover-target='content']");
+        return content ? content.parentElement.tagName : null;
+      })()
+    JS
+    expect(parent_tag).to eq("BODY")
+  end
 
-        amount_type_select.find("option[value='fixed']").select_option
-        expect(percentage_input).not_to be_visible
-        expect(amount_input[:readonly]).to be_falsey
-      end
+  it "keeps the modal open and shows an error on invalid input" do
+    supplier = create(:event_supplier, :booked, event: event, name: "Sound Co", actual_cost: 4000)
+    open_contract_sheet(supplier)
+    within("#payment-terms-list-supplier-#{supplier.id}") { click_button "Add Payment Term" }
+
+    within("form#payment-term-form-new-supplier-#{supplier.id}") do
+      find("input[name*='[description]']").set("Bad term")
+      find("input[name*='[amount_value]']").set("0")
+      click_button "Add Payment Term"
+    end
+
+    # Modal stays open with a re-rendered form carrying the validation error.
+    expect(page).to have_css("form#payment-term-form-new-supplier-#{supplier.id}")
+    expect(page).to have_text("must be greater than 0")
+    expect(supplier.reload.payment_terms).to be_empty
+  end
+
+  it "toggles the percentage field and computes amount from actual cost" do
+    supplier = create(:event_supplier, :booked, event: event, name: "Decor Co", actual_cost: 4000)
+    open_contract_sheet(supplier)
+    within("#payment-terms-list-supplier-#{supplier.id}") { click_button "Add Payment Term" }
+
+    within("form#payment-term-form-new-supplier-#{supplier.id}") do
+      percentage_input = find("input[name*='[percentage]']", visible: :all)
+      amount_input = find("input[name*='[amount_value]']")
+      amount_type_select = find("select[name*='[amount_type]']")
+
+      expect(percentage_input).not_to be_visible
+      expect(amount_input[:readonly]).to be_falsey
+
+      amount_type_select.find("option[value='percentage']").select_option
+      expect(percentage_input).to be_visible
+      expect(amount_input[:readonly]).to be_truthy
+
+      percentage_input.set("25")
+      expect(amount_input.value).to eq("1000.00")
+
+      amount_type_select.find("option[value='fixed']").select_option
+      expect(percentage_input).not_to be_visible
+      expect(amount_input[:readonly]).to be_falsey
     end
   end
 end

@@ -8,10 +8,6 @@ module Payable
              dependent: :destroy
 
     has_many :payments, as: :payable, dependent: :destroy
-
-    accepts_nested_attributes_for :payment_terms,
-                                  allow_destroy: true,
-                                  reject_if:     :all_blank
   end
 
   def time_zone

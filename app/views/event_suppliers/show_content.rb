@@ -31,6 +31,26 @@ class Views::EventSuppliers::ShowContent < Views::Base
               end
             end
           end
+          unless @event_supplier.status_prospective?
+            Sheet do
+              SheetTrigger do
+                Button(variant: :outline) { "Contract & Payment Terms" }
+              end
+              SheetContent(side: :right, class: "sm:max-w-lg") do
+                SheetHeader do
+                  SheetTitle { "Contract & Payment Terms" }
+                end
+                SheetMiddle do
+                  render Views::Shared::ContractForm.new(
+                    payable:      @event_supplier,
+                    parent_param: "event_supplier",
+                    form_url:     event_supplier_contract_path(@event_supplier),
+                    form_id:      "event-supplier-contract-form-#{@event_supplier.id}"
+                  )
+                end
+              end
+            end
+          end
           Link(href: event_suppliers_path, variant: :ghost) { "Back" }
         end
       end

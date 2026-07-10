@@ -121,10 +121,9 @@ class EventVenuesController < ApplicationController
     permitted = params.expect(
       event_venue: [
         :name, :venue_type, :website,
-        :role, :start_at, :end_at, :notes, :actual_cost, :status, :booked_at, :contract,
+        :role, :start_at, :end_at, :notes, :actual_cost, :status, :booked_at,
         { address_attributes: [ :id, :line1, :line2, :city, :state, :country ] },
         { packages: [] },
-        { payment_terms_attributes: [ [ :id, :_destroy, :description, :amount_type, :amount_value, :percentage, :offset_value, :offset_unit, :offset_direction, :anchor, :due_date, :position ] ] },
         { contact_persons_attributes: [ [ :id, :_destroy, :name, :role, :is_primary, :position,
           { contact_channels_attributes: [ [ :id, :_destroy, :channel_type, :value, :position ] ] } ] ] }
       ]

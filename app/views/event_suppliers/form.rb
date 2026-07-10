@@ -137,31 +137,6 @@ class Views::EventSuppliers::Form < Views::Base
         FormFieldError { @event_supplier.errors[:notes].first }
       end
 
-      FormField do
-        FormFieldLabel(for: "event_supplier_contract", class: "cursor-pointer") { "Contract" }
-        if @event_supplier.persisted? && @event_supplier.contract.attached?
-          div(class: "mb-2 text-sm text-muted-foreground") do
-            a(
-              href:   rails_blob_path(@event_supplier.contract, disposition: :attachment),
-              target: "_blank",
-              class:  "underline hover:text-foreground"
-            ) { @event_supplier.contract.filename.to_s }
-            span(class: "ml-2 text-xs") { "(replace below)" }
-          end
-        end
-        Input(
-          id:   "event_supplier_contract",
-          type: :file,
-          name: "event_supplier[contract]"
-        )
-        FormFieldError { @event_supplier.errors[:contract].first }
-      end
-
-      render Views::Shared::PaymentTermsSection.new(
-        payable:      @event_supplier,
-        parent_param: "event_supplier"
-      )
-
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end

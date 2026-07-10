@@ -60,6 +60,34 @@ class Views::EventSuppliers::Row < Views::Base
             end
           end
 
+          unless @event_supplier.status_prospective?
+            Sheet do
+              SheetTrigger do
+                Tooltip do
+                  TooltipTrigger do
+                    Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Contract & Payment Terms" }) do
+                      heroicon "document-text", variant: :outline, options: { class: "size-4" }
+                    end
+                  end
+                  TooltipContent { "Contract & Payment Terms" }
+                end
+              end
+              SheetContent(side: :right, class: "sm:max-w-lg") do
+                SheetHeader do
+                  SheetTitle { "Contract & Payment Terms" }
+                end
+                SheetMiddle do
+                  render Views::Shared::ContractForm.new(
+                    payable:      @event_supplier,
+                    parent_param: "event_supplier",
+                    form_url:     event_supplier_contract_path(@event_supplier),
+                    form_id:      "event-supplier-contract-form-#{@event_supplier.id}"
+                  )
+                end
+              end
+            end
+          end
+
           if @event_supplier.status_prospective?
             Form(action: event_supplier_path(@event_supplier), method: :post) do
               input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
