@@ -12,7 +12,7 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
   end
 
   it "attaches multiple nested payment terms via the Contract & Payment Terms sheet" do
-    supplier = create(:event_supplier, event: event, name: "Tier 1 Florals",
+    supplier = create(:event_supplier, :booked, event: event, name: "Tier 1 Florals",
                                        actual_cost: 10000, supplier_category: supplier_category)
 
     visit event_suppliers_path
@@ -58,7 +58,7 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
   end
 
   it "removes a persisted payment term from the Contract & Payment Terms sheet" do
-    supplier = create(:event_supplier, event: event, name: "Catering Co", actual_cost: 5000)
+    supplier = create(:event_supplier, :booked, event: event, name: "Catering Co", actual_cost: 5000)
     create(:payment_term, payable: supplier, position: 0, description: "Deposit",
                           amount_type: :percentage, amount_value: 2500, percentage: 50,
                           offset_value: 1, offset_unit: :months, offset_direction: :before, anchor: :event_date)
@@ -81,7 +81,7 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
   end
 
   it "toggles the percentage field and amount readonly based on amount_type" do
-    supplier = create(:event_supplier, event: event, name: "Photo Co", actual_cost: 4000)
+    supplier = create(:event_supplier, :booked, event: event, name: "Photo Co", actual_cost: 4000)
 
     visit event_suppliers_path
     within("#event-supplier-row-#{supplier.id}") { click_button "Contract & Payment Terms" }

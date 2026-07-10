@@ -64,28 +64,30 @@ class Views::EventVenues::Row < Views::Base
             end
           end
 
-          Sheet do
-            SheetTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Contract & Payment Terms" }) do
-                    heroicon "document-text", variant: :outline, options: { class: "size-4" }
+          unless @event_venue.status_prospective?
+            Sheet do
+              SheetTrigger do
+                Tooltip do
+                  TooltipTrigger do
+                    Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Contract & Payment Terms" }) do
+                      heroicon "document-text", variant: :outline, options: { class: "size-4" }
+                    end
                   end
+                  TooltipContent { "Contract & Payment Terms" }
                 end
-                TooltipContent { "Contract & Payment Terms" }
               end
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Contract & Payment Terms" }
-              end
-              SheetMiddle do
-                render Views::Shared::ContractForm.new(
-                  payable:      @event_venue,
-                  parent_param: "event_venue",
-                  form_url:     event_venue_contract_path(@event_venue),
-                  form_id:      "event-venue-contract-form-#{@event_venue.id}"
-                )
+              SheetContent(side: :right, class: "sm:max-w-lg") do
+                SheetHeader do
+                  SheetTitle { "Contract & Payment Terms" }
+                end
+                SheetMiddle do
+                  render Views::Shared::ContractForm.new(
+                    payable:      @event_venue,
+                    parent_param: "event_venue",
+                    form_url:     event_venue_contract_path(@event_venue),
+                    form_id:      "event-venue-contract-form-#{@event_venue.id}"
+                  )
+                end
               end
             end
           end
