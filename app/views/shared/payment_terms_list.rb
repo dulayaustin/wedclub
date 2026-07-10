@@ -20,10 +20,6 @@ class Views::Shared::PaymentTermsList < Views::Base
         render_add_dialog
       end
 
-      if percentage_overflow_warning
-        p(class: "text-xs text-amber-600") { percentage_overflow_warning }
-      end
-
       if @terms.any?
         div(class: "space-y-2") do
           @terms.each { |term| render_term_row(term) }
@@ -134,14 +130,6 @@ class Views::Shared::PaymentTermsList < Views::Base
 
   def payable_kind
     @payable.is_a?(EventSupplier) ? "supplier" : "venue"
-  end
-
-  def percentage_overflow_warning
-    pct_total = @terms
-                  .select { |t| t.amount_type_percentage? && t.percentage.present? }
-                  .sum { |t| t.percentage.to_i }
-    return nil if pct_total.zero? || pct_total == 100
-    "Percentage payment terms add up to #{pct_total}%, not 100%."
   end
 
   def initial_remaining
