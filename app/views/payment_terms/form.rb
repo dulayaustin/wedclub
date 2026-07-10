@@ -219,7 +219,7 @@ class Views::PaymentTerms::Form < Views::Base
         end
       end
 
-      Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
+      Button(type: :submit, variant: :primary, class: "w-full cursor-pointer") { submit_label }
     end
   end
 
