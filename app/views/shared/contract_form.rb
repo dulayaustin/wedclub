@@ -10,7 +10,7 @@ class Views::Shared::ContractForm < Views::Base
 
   def view_template
     div(class: "space-y-6") do
-      p(class: "text-base font-semibold") { @payable.name }
+      render Views::Shared::PayableSummary.new(payable: @payable)
 
       Form(
         action:  @form_url,

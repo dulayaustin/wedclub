@@ -25,6 +25,12 @@ module CurrencyFormatting
     spec_for(currency)[:symbol]
   end
 
+  # Public spec (symbol/precision/separator/delimiter) so views can hand the
+  # formatting rules to JS controllers without duplicating SUPPORTED_CURRENCIES.
+  def currency_format_options(currency)
+    spec_for(currency)
+  end
+
   private
 
   def spec_for(currency)
