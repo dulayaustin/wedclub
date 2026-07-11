@@ -84,7 +84,7 @@ RSpec.describe "EventVenues", type: :system do
 
   describe "booking and cancelling from the row", js: true do
     context "when prospective" do
-      let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony) }
+      let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony, actual_cost: 20_000) }
 
       before { visit event_venues_path }
 
@@ -96,6 +96,18 @@ RSpec.describe "EventVenues", type: :system do
         end
         expect(event_venue.reload.status).to eq("booked")
         expect(event_venue.booked_at).not_to be_nil
+      end
+    end
+
+    context "when prospective without an actual cost" do
+      let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony, actual_cost: nil) }
+
+      before { visit event_venues_path }
+
+      it "disables the Book button" do
+        within("#event-venue-row-#{event_venue.id}") do
+          expect(page).to have_button("Book", disabled: true)
+        end
       end
     end
 

@@ -114,17 +114,38 @@ RSpec.describe EventSupplier, type: :model do
       es = build(:event_supplier, actual_cost: 0)
       expect(es).to be_valid
     end
+
+    context "when status is booked" do
+      it "requires actual_cost" do
+        es = build(:event_supplier, status: :booked, actual_cost: nil)
+        expect(es).not_to be_valid
+        expect(es.errors[:actual_cost]).to be_present
+      end
+
+      it "requires booked_at (auto-filled by callback so it stays valid)" do
+        es = build(:event_supplier, status: :booked, actual_cost: 20_000, booked_at: nil)
+        expect(es).to be_valid
+        expect(es.booked_at).not_to be_nil
+      end
+    end
+
+    context "when status is prospective" do
+      it "does not require actual_cost" do
+        es = build(:event_supplier, status: :prospective, actual_cost: nil)
+        expect(es).to be_valid
+      end
+    end
   end
 
   describe "status timestamp callbacks" do
     context "when status changes to booked" do
       it "sets booked_at" do
-        es = create(:event_supplier, status: :prospective)
+        es = create(:event_supplier, status: :prospective, actual_cost: 20_000)
         expect { es.update!(status: :booked) }.to change { es.reload.booked_at }.from(nil)
       end
 
       it "does not set cancelled_at" do
-        es = create(:event_supplier, status: :prospective)
+        es = create(:event_supplier, status: :prospective, actual_cost: 20_000)
         es.update!(status: :booked)
         expect(es.reload.cancelled_at).to be_nil
       end
@@ -145,7 +166,7 @@ RSpec.describe EventSupplier, type: :model do
 
     context "when status does not change" do
       it "does not overwrite booked_at on re-save" do
-        es = create(:event_supplier, status: :prospective)
+        es = create(:event_supplier, status: :prospective, actual_cost: 20_000)
         es.update!(status: :booked)
         original_booked_at = es.reload.booked_at
 
@@ -156,7 +177,7 @@ RSpec.describe EventSupplier, type: :model do
 
     context "on initial create with status: :booked" do
       it "sets booked_at at creation" do
-        es = create(:event_supplier, status: :booked)
+        es = create(:event_supplier, status: :booked, actual_cost: 20_000)
         expect(es.reload.booked_at).not_to be_nil
       end
     end
@@ -164,19 +185,19 @@ RSpec.describe EventSupplier, type: :model do
     context "with a user-supplied booked_at" do
       it "preserves the provided booked_at when transitioning to booked" do
         chosen   = 3.days.ago.change(usec: 0)
-        es       = create(:event_supplier, status: :prospective)
+        es       = create(:event_supplier, status: :prospective, actual_cost: 20_000)
         es.update!(status: :booked, booked_at: chosen)
         expect(es.reload.booked_at).to be_within(1.second).of(chosen)
       end
 
       it "preserves the provided booked_at when created already booked" do
         chosen = 1.week.ago.change(usec: 0)
-        es     = create(:event_supplier, status: :booked, booked_at: chosen)
+        es     = create(:event_supplier, status: :booked, booked_at: chosen, actual_cost: 20_000)
         expect(es.reload.booked_at).to be_within(1.second).of(chosen)
       end
 
       it "allows editing booked_at on an already-booked record" do
-        es     = create(:event_supplier, status: :booked)
+        es     = create(:event_supplier, status: :booked, actual_cost: 20_000)
         chosen = 2.days.ago.change(usec: 0)
         es.update!(booked_at: chosen)
         expect(es.reload.booked_at).to be_within(1.second).of(chosen)

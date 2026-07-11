@@ -6,7 +6,7 @@ RSpec.describe "EventSuppliers", type: :request do
   let(:user)             { create(:user) }
   let!(:account)         { create(:account).tap { |a| a.account_users.create!(user: user) } }
   let!(:event)           { create(:event, account: account) }
-  let!(:event_supplier)  { create(:event_supplier, event: event, name: "Bloom Florists") }
+  let!(:event_supplier)  { create(:event_supplier, event: event, name: "Bloom Florists", actual_cost: 20_000) }
 
   before do
     sign_in user

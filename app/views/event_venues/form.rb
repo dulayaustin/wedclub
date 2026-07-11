@@ -54,7 +54,7 @@ class Views::EventVenues::Form < Views::Base
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel(for: "event_venue_actual_cost") { "Actual Cost" }
+          FormFieldLabel(for: "event_venue_actual_cost", required: @event_venue.persisted?) { "Actual Cost" }
           div(class: "flex items-center gap-2") do
             span(class: "text-sm text-muted-foreground") { currency_symbol_for(@event_venue.currency) }
             Input(
@@ -122,7 +122,7 @@ class Views::EventVenues::Form < Views::Base
 
         if @event_venue.status_booked?
           FormField do
-            FormFieldLabel(for: "event_venue_booked_at") { "Booked At" }
+            FormFieldLabel(for: "event_venue_booked_at", required: true) { "Booked At" }
             Popover(options: { trigger: "click" }) do
               PopoverTrigger(class: "w-full") do
                 Input(

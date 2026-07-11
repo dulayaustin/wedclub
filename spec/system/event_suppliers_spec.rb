@@ -98,7 +98,7 @@ RSpec.describe "EventSuppliers", type: :system do
 
   describe "booking and cancelling from the row", js: true do
     context "when prospective" do
-      let!(:event_supplier) { create(:event_supplier, event: event, name: "Bloom Florists", status: :prospective) }
+      let!(:event_supplier) { create(:event_supplier, event: event, name: "Bloom Florists", status: :prospective, actual_cost: 20_000) }
 
       before { visit event_suppliers_path }
 
@@ -113,10 +113,22 @@ RSpec.describe "EventSuppliers", type: :system do
       end
     end
 
+    context "when prospective without an actual cost" do
+      let!(:event_supplier) { create(:event_supplier, event: event, name: "Bloom Florists", status: :prospective, actual_cost: nil) }
+
+      before { visit event_suppliers_path }
+
+      it "disables the Book button" do
+        within("#event-supplier-row-#{event_supplier.id}") do
+          expect(page).to have_button("Book", disabled: true)
+        end
+      end
+    end
+
     context "when booked" do
       let!(:event_supplier) do
         create(:event_supplier, event: event, name: "Bloom Florists",
-                                status: :booked, booked_at: 2.days.ago)
+                                status: :booked, booked_at: 2.days.ago, actual_cost: 20_000)
       end
 
       before { visit event_suppliers_path }
@@ -151,7 +163,7 @@ RSpec.describe "EventSuppliers", type: :system do
     context "when already booked" do
       let!(:event_supplier) do
         create(:event_supplier, event: event, name: "Bloom Florists",
-                                status: :booked, booked_at: 2.days.ago)
+                                status: :booked, booked_at: 2.days.ago, actual_cost: 20_000)
       end
 
       before { visit event_suppliers_path }

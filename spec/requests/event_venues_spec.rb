@@ -6,7 +6,7 @@ RSpec.describe "EventVenues", type: :request do
   let(:user)        { create(:user) }
   let!(:account)    { create(:account).tap { |a| a.account_users.create!(user: user) } }
   let!(:event)      { create(:event, account: account) }
-  let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony) }
+  let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony, actual_cost: 20_000) }
 
   before do
     sign_in user
