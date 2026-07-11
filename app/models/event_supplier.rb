@@ -39,8 +39,10 @@ class EventSupplier < ApplicationRecord
 
   validates :name, presence: true, uniqueness: { scope: :event_id, case_sensitive: false }
   validates :actual_cost, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :actual_cost, presence: true, if: :status_booked?
+  validates :booked_at, presence: true, if: :status_booked?
 
-  before_save :set_status_timestamps
+  before_validation :set_status_timestamps
 
   private
 

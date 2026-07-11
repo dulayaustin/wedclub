@@ -63,7 +63,7 @@ class Views::EventSuppliers::Form < Views::Base
       end
 
       FormField do
-        FormFieldLabel(for: "event_supplier_actual_cost") { "Actual Cost" }
+        FormFieldLabel(for: "event_supplier_actual_cost", required: @event_supplier.persisted?) { "Actual Cost" }
         div(class: "flex items-center gap-2") do
           span(class: "text-sm text-muted-foreground") { currency_symbol_for(@event_supplier.currency) }
           Input(
@@ -81,7 +81,7 @@ class Views::EventSuppliers::Form < Views::Base
 
       if @event_supplier.status_booked?
         FormField do
-          FormFieldLabel(for: "event_supplier_booked_at") { "Booked At" }
+          FormFieldLabel(for: "event_supplier_booked_at", required: true) { "Booked At" }
           Popover(options: { trigger: "click" }) do
             PopoverTrigger(class: "w-full") do
               Input(

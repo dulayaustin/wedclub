@@ -7,7 +7,8 @@ FactoryBot.define do
     status     { :prospective }
 
     trait :booked do
-      status { :booked }
+      status      { :booked }
+      actual_cost { 20_000 }
     end
 
     trait :cancelled do

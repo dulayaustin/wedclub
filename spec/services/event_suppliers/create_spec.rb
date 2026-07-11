@@ -41,7 +41,7 @@ RSpec.describe EventSuppliers::Create do
     end
 
     context "when status is booked" do
-      let(:params) { { name: "DJ Sound", status: "booked" } }
+      let(:params) { { name: "DJ Sound", status: "booked", actual_cost: 20_000 } }
 
       it "sets booked_at via the model callback" do
         result = call(params)

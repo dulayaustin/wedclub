@@ -89,11 +89,20 @@ class Views::EventSuppliers::Row < Views::Base
           end
 
           if @event_supplier.status_prospective?
-            Form(action: event_supplier_path(@event_supplier), method: :post) do
-              input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-              input(type: :hidden, name: "_method", value: "patch")
-              input(type: :hidden, name: "event_supplier[status]", value: "booked")
-              Button(type: :submit, size: :sm, class: "cursor-pointer bg-green-600 text-white shadow hover:bg-green-700") { "Book" }
+            if @event_supplier.actual_cost.present?
+              Form(action: event_supplier_path(@event_supplier), method: :post) do
+                input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+                input(type: :hidden, name: "_method", value: "patch")
+                input(type: :hidden, name: "event_supplier[status]", value: "booked")
+                Button(type: :submit, size: :sm, class: "cursor-pointer bg-green-600 text-white shadow hover:bg-green-700") { "Book" }
+              end
+            else
+              Tooltip do
+                TooltipTrigger(class: "cursor-not-allowed") do
+                  Button(type: :button, size: :sm, disabled: true, class: "bg-green-600 text-white shadow") { "Book" }
+                end
+                TooltipContent { "Add an Actual Cost before booking" }
+              end
             end
           elsif @event_supplier.status_booked?
             AlertDialog do
