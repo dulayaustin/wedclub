@@ -19,8 +19,13 @@ class Views::PaymentTerms::Form < Views::Base
       id:     @form_id,
       class:  "space-y-4",
       data:   {
-        controller: "turbo-dialog",
-        action:     "turbo:submit-end->turbo-dialog#closeOnSuccess"
+        controller:                             "turbo-dialog payment-terms-remaining",
+        action:                                 "turbo:submit-end->turbo-dialog#closeOnSuccess",
+        payment_terms_remaining_base_value:      remaining_base,
+        payment_terms_remaining_symbol_value:    currency_spec[:symbol],
+        payment_terms_remaining_precision_value: currency_spec[:precision],
+        payment_terms_remaining_separator_value: currency_spec[:separator],
+        payment_terms_remaining_delimiter_value: currency_spec[:delimiter]
       }
     ) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
@@ -98,12 +103,24 @@ class Views::PaymentTerms::Form < Views::Base
                 min:         "0",
                 readonly:    @payment_term.amount_type_percentage?,
                 aria:        { disabled: @payment_term.amount_type_percentage? },
-                data:        { amount_type_toggle_target: "amountValue" }
+                data:        {
+                  amount_type_toggle_target:     "amountValue",
+                  payment_terms_remaining_target: "amount",
+                  action:                        "input->payment-terms-remaining#recompute"
+                }
               )
             end
             FormFieldError { @payment_term.errors[:amount_value].first }
           end
         end
+      end
+
+      div(class: "flex items-center gap-1") do
+        span(class: "text-xs #{remaining_color_class(initial_remaining_display)}", data: { payment_terms_remaining_target: "output" }) do
+          plain "Remaining: "
+          plain format_currency(initial_remaining_display, currency: @payable.currency)
+        end
+        remaining_info_tooltip
       end
 
       div(
@@ -227,6 +244,24 @@ class Views::PaymentTerms::Form < Views::Base
 
   def override_dom_id = "#{@form_id}_override_due_date"
   def due_date_dom_id = "#{@form_id}_due_date"
+
+  def currency_spec
+    @currency_spec ||= currency_format_options(@payable.currency)
+  end
+
+  # Actual cost minus every sibling term, so the live figure reflects what's
+  # unallocated before the amount being entered here is subtracted.
+  def remaining_base
+    allocated = @payable.payment_terms.reject { |t| t == @payment_term }
+                        .sum { |t| t.absolute_amount.to_f }
+    @payable.actual_cost.to_f - allocated
+  end
+
+  # Server-rendered fallback (JS overwrites on connect): base minus this term's
+  # current amount, matching what the controller computes for the initial value.
+  def initial_remaining_display
+    remaining_base - @payment_term.absolute_amount.to_f
+  end
 
   def submit_label
     @payment_term.persisted? ? "Save Payment Term" : "Add Payment Term"
