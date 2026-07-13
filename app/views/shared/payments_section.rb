@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 class Views::Shared::PaymentsSection < Views::Base
-  def initialize(payable:)
+  def initialize(payable:, manageable: true)
     @payable = payable
+    @manageable = manageable
     @terms   = @payable.payment_terms.includes(:payments).to_a
     @payments_by_term = @payable.payments.includes(:payment_term).order(:paid_at, :id).group_by(&:payment_term_id)
   end
@@ -30,20 +31,22 @@ class Views::Shared::PaymentsSection < Views::Base
             Badge(variant: status_variant(@payable.payment_status)) { @payable.payment_status.to_s.humanize }
           end
         end
-        Sheet do
-          SheetTrigger do
-            Button(variant: :outline, size: :sm) { "Record Payment" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Record Payment" }
+        if @manageable
+          Sheet do
+            SheetTrigger do
+              Button(variant: :outline, size: :sm) { "Record Payment" }
             end
-            SheetMiddle do
-              render Views::Payments::Form.new(
-                payment: Payment.new,
-                payable: @payable,
-                form_id: "payment-add-form-#{payable_kind}-#{@payable.id}"
-              )
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Record Payment" }
+              end
+              SheetMiddle do
+                render Views::Payments::Form.new(
+                  payment: Payment.new,
+                  payable: @payable,
+                  form_id: "payment-add-form-#{payable_kind}-#{@payable.id}"
+                )
+              end
             end
           end
         end
@@ -82,22 +85,24 @@ class Views::Shared::PaymentsSection < Views::Base
         end
       end
 
-      div do
-        Sheet do
-          SheetTrigger do
-            Button(variant: :ghost, size: :sm) { "Record Payment" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Record Payment" }
+      if @manageable
+        div do
+          Sheet do
+            SheetTrigger do
+              Button(variant: :ghost, size: :sm) { "Record Payment" }
             end
-            SheetMiddle do
-              render Views::Payments::Form.new(
-                payment:      Payment.new,
-                payable:      @payable,
-                payment_term: term,
-                form_id:      "payment-add-form-term-#{term.id}"
-              )
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Record Payment" }
+              end
+              SheetMiddle do
+                render Views::Payments::Form.new(
+                  payment:      Payment.new,
+                  payable:      @payable,
+                  payment_term: term,
+                  form_id:      "payment-add-form-term-#{term.id}"
+                )
+              end
             end
           end
         end
@@ -144,47 +149,49 @@ class Views::Shared::PaymentsSection < Views::Base
           ) { payment.receipt.filename.to_s }
         end
       end
-      div(class: "flex items-center gap-1") do
-        Sheet do
-          SheetTrigger do
-            Button(variant: :ghost, size: :sm) { "Edit" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Edit Payment" }
+      if @manageable
+        div(class: "flex items-center gap-1") do
+          Sheet do
+            SheetTrigger do
+              Button(variant: :ghost, size: :sm) { "Edit" }
             end
-            SheetMiddle do
-              render Views::Payments::Form.new(
-                payment:      payment,
-                payable:      @payable,
-                payment_term: payment.payment_term,
-                form_id:      "payment-edit-form-#{payment.id}"
-              )
-            end
-          end
-        end
-
-        AlertDialog do
-          AlertDialogTrigger do
-            Button(variant: :ghost, size: :sm) { "Delete" }
-          end
-          AlertDialogContent do
-            AlertDialogHeader do
-              AlertDialogTitle { "Delete payment?" }
-              AlertDialogDescription do
-                plain "This will permanently delete the #{format_currency(payment.amount, currency: payment.currency)} payment on #{format_event_date(payment.paid_at, zone: payment.time_zone)}."
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Edit Payment" }
+              end
+              SheetMiddle do
+                render Views::Payments::Form.new(
+                  payment:      payment,
+                  payable:      @payable,
+                  payment_term: payment.payment_term,
+                  form_id:      "payment-edit-form-#{payment.id}"
+                )
               end
             end
-            AlertDialogFooter do
-              AlertDialogCancel(size: :sm) { "Cancel" }
-              Form(
-                action: payment_path(payment),
-                method: :post,
-                data:   { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }
-              ) do
-                input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-                input(type: :hidden, name: "_method", value: "delete")
-                Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
+          end
+
+          AlertDialog do
+            AlertDialogTrigger do
+              Button(variant: :ghost, size: :sm) { "Delete" }
+            end
+            AlertDialogContent do
+              AlertDialogHeader do
+                AlertDialogTitle { "Delete payment?" }
+                AlertDialogDescription do
+                  plain "This will permanently delete the #{format_currency(payment.amount, currency: payment.currency)} payment on #{format_event_date(payment.paid_at, zone: payment.time_zone)}."
+                end
+              end
+              AlertDialogFooter do
+                AlertDialogCancel(size: :sm) { "Cancel" }
+                Form(
+                  action: payment_path(payment),
+                  method: :post,
+                  data:   { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }
+                ) do
+                  input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+                  input(type: :hidden, name: "_method", value: "delete")
+                  Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
+                end
               end
             end
           end

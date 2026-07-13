@@ -89,7 +89,12 @@ class Views::EventSuppliers::ShowContent < Views::Base
 
         render Views::Shared::ContactsList.new(contactable: @event_supplier)
 
-        render Views::Shared::PaymentsSection.new(payable: @event_supplier)
+        unless @event_supplier.status_prospective?
+          render Views::Shared::PaymentsSection.new(
+            payable:    @event_supplier,
+            manageable: @event_supplier.status_booked?
+          )
+        end
       end
     end
   end

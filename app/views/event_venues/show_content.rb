@@ -100,7 +100,12 @@ class Views::EventVenues::ShowContent < Views::Base
 
         render Views::Shared::ContactsList.new(contactable: @event_venue)
 
-        render Views::Shared::PaymentsSection.new(payable: @event_venue)
+        unless @event_venue.status_prospective?
+          render Views::Shared::PaymentsSection.new(
+            payable:    @event_venue,
+            manageable: @event_venue.status_booked?
+          )
+        end
       end
     end
   end
