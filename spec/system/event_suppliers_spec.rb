@@ -66,7 +66,7 @@ RSpec.describe "EventSuppliers", type: :system do
   end
 
   describe "editing a supplier via the sheet", js: true do
-    let!(:event_supplier) { create(:event_supplier, event: event, name: "Old Florists", status: :prospective) }
+    let!(:event_supplier) { create(:event_supplier, event: event, name: "Old Florists", status: :prospective, actual_cost: 20_000) }
 
     before { visit event_suppliers_path }
 

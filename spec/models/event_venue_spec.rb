@@ -30,9 +30,16 @@ RSpec.describe EventVenue, type: :model do
       expect(event_venue).to be_valid
     end
 
-    it "allows a nil actual_cost" do
-      event_venue = create(:event_venue, actual_cost: nil)
+    it "allows a nil actual_cost on a new record" do
+      event_venue = build(:event_venue, actual_cost: nil)
       expect(event_venue).to be_valid
+    end
+
+    it "requires actual_cost once persisted" do
+      event_venue = create(:event_venue, actual_cost: 20_000)
+      event_venue.actual_cost = nil
+      expect(event_venue).not_to be_valid
+      expect(event_venue.errors[:actual_cost]).to be_present
     end
   end
 
@@ -110,25 +117,19 @@ RSpec.describe EventVenue, type: :model do
 
     context "when end_at is after start_at" do
       it "is valid" do
-        event_venue = create(:event_venue, start_at: 1.hour.from_now, end_at: 2.hours.from_now)
+        event_venue = build(:event_venue, start_at: 1.hour.from_now, end_at: 2.hours.from_now)
         expect(event_venue).to be_valid
       end
     end
 
     context "when start_at and end_at are both blank" do
       it "is valid" do
-        event_venue = create(:event_venue, start_at: nil, end_at: nil)
+        event_venue = build(:event_venue, start_at: nil, end_at: nil)
         expect(event_venue).to be_valid
       end
     end
 
     context "when status is booked" do
-      it "requires actual_cost" do
-        event_venue = build(:event_venue, status: :booked, actual_cost: nil)
-        expect(event_venue).not_to be_valid
-        expect(event_venue.errors[:actual_cost]).to be_present
-      end
-
       it "requires booked_at (auto-filled by callback so it stays valid)" do
         event_venue = build(:event_venue, status: :booked, actual_cost: 20_000, booked_at: nil)
         expect(event_venue).to be_valid
@@ -160,12 +161,12 @@ RSpec.describe EventVenue, type: :model do
 
     context "when status changes to cancelled" do
       it "sets cancelled_at" do
-        ev = create(:event_venue, status: :prospective)
+        ev = create(:event_venue, status: :prospective, actual_cost: 20_000)
         expect { ev.update!(status: :cancelled) }.to change { ev.reload.cancelled_at }.from(nil)
       end
 
       it "does not set booked_at" do
-        ev = create(:event_venue, status: :prospective)
+        ev = create(:event_venue, status: :prospective, actual_cost: 20_000)
         ev.update!(status: :cancelled)
         expect(ev.reload.booked_at).to be_nil
       end
@@ -214,7 +215,7 @@ RSpec.describe EventVenue, type: :model do
     context "with a user-supplied cancelled_at" do
       it "preserves the provided cancelled_at when transitioning to cancelled" do
         chosen = 4.days.ago.change(usec: 0)
-        ev     = create(:event_venue, status: :prospective)
+        ev     = create(:event_venue, status: :prospective, actual_cost: 20_000)
         ev.update!(status: :cancelled, cancelled_at: chosen)
         expect(ev.reload.cancelled_at).to be_within(1.second).of(chosen)
       end

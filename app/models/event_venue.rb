@@ -45,7 +45,7 @@ class EventVenue < ApplicationRecord
   validates :name, presence: true
   validates :venue_type, presence: true
   validates :actual_cost, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
-  validates :actual_cost, presence: true, if: :status_booked?
+  validates :actual_cost, presence: true, unless: :new_record?
   validates :booked_at, presence: true, if: :status_booked?
   validate :end_at_after_start_at, if: -> { start_at.present? && end_at.present? }
 
