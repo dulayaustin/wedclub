@@ -92,7 +92,7 @@ class Views::Payments::Form < Views::Base
             type:        :text,
             name:        "payment[paid_by]",
             value:       @payment.paid_by.to_s,
-            placeholder: "e.g. Bride's parents"
+            placeholder: "e.g. Couple, Bride's parents"
           )
           FormFieldError { @payment.errors[:paid_by].first }
         end
