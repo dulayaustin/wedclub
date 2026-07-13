@@ -12,21 +12,21 @@ class Views::Shared::PaymentsSection < Views::Base
     div(class: "space-y-6") do
       render_summary if show_summary?
       render_terms_section if @terms.any?
-      render_unallocated_section if show_unallocated?
-      render_no_terms_payments if @terms.empty? && all_payments.any?
+      render_unallocated_fallback if !show_summary? && unallocated_payments.any?
     end
   end
 
   private
 
   def render_summary
-    div(class: "rounded-lg border bg-card p-4") do
+    total = @payable.payment_terms_total
+    div(class: "rounded-lg border bg-card p-4 space-y-3") do
       div(class: "flex items-start justify-between gap-3") do
         div do
           p(class: "text-sm font-medium text-muted-foreground") { "Payments" }
           div(class: "mt-1 flex items-center gap-2") do
             p(class: "text-lg font-semibold") do
-              plain "Paid #{format_currency(@payable.paid_amount, currency: @payable.currency)} of #{format_currency(@payable.payment_terms_total, currency: @payable.currency)}"
+              plain "Paid #{format_currency(@payable.paid_amount, currency: @payable.currency)} of #{format_currency(total, currency: @payable.currency)}"
             end
             Badge(variant: status_variant(@payable.payment_status)) { @payable.payment_status.to_s.humanize }
           end
@@ -34,7 +34,10 @@ class Views::Shared::PaymentsSection < Views::Base
         if @manageable
           Sheet do
             SheetTrigger do
-              Button(variant: :outline, size: :sm) { "Record Payment" }
+              Button(variant: :outline, size: :sm, class: "gap-1.5 cursor-pointer") do
+                heroicon "plus", variant: :outline, options: { class: "size-4" }
+                plain "Record Payment"
+              end
             end
             SheetContent(side: :right, class: "sm:max-w-lg") do
               SheetHeader do
@@ -51,6 +54,17 @@ class Views::Shared::PaymentsSection < Views::Base
           end
         end
       end
+
+      if total.present? && total.positive?
+        Progress(value: @payable.paid_amount / total * 100, class: "h-2 #{progress_indicator_class(@payable.payment_status)}")
+      end
+
+      if unallocated_payments.any?
+        div(class: "border-t pt-3 space-y-2") do
+          p(class: "text-xs font-medium text-muted-foreground") { @terms.any? ? "Other Payments" : "Payment History" }
+          unallocated_payments.each { |p| render_payment_row(p) }
+        end
+      end
     end
   end
 
@@ -63,12 +77,14 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def render_term_card(term)
     payments = @payments_by_term[term.id] || []
+    overdue  = term_overdue?(term)
     div(id: "payment-term-#{term.id}", class: "rounded-lg border bg-card p-4 space-y-3") do
       div(class: "flex items-start justify-between gap-3") do
         div(class: "space-y-1") do
           p(class: "text-sm font-medium") { term.description.presence || "—" }
-          p(class: "text-xs text-muted-foreground") do
+          p(class: "text-xs #{overdue ? 'text-destructive font-medium' : 'text-muted-foreground'}") do
             plain "Due #{format_event_date(term.due_date, zone: term.time_zone).presence || '—'}"
+            plain " · Overdue" if overdue
           end
         end
         div(class: "flex flex-col items-end gap-1") do
@@ -79,6 +95,12 @@ class Views::Shared::PaymentsSection < Views::Base
         end
       end
 
+      total = term.absolute_amount
+      if total.present? && total.positive?
+        indicator = overdue ? "[&>*]:bg-destructive" : progress_indicator_class(term.payment_status)
+        Progress(value: term.paid_amount / total * 100, class: "h-1.5 #{indicator}")
+      end
+
       if payments.any?
         div(class: "border-t pt-3 space-y-2") do
           payments.each { |p| render_payment_row(p) }
@@ -86,10 +108,13 @@ class Views::Shared::PaymentsSection < Views::Base
       end
 
       if @manageable
-        div do
+        div(class: "flex justify-center") do
           Sheet do
             SheetTrigger do
-              Button(variant: :ghost, size: :sm) { "Record Payment" }
+              Button(variant: :outline, size: :sm, class: "gap-1.5 cursor-pointer") do
+                heroicon "plus", variant: :outline, options: { class: "size-4" }
+                plain "Record Payment"
+              end
             end
             SheetContent(side: :right, class: "sm:max-w-lg") do
               SheetHeader do
@@ -110,23 +135,11 @@ class Views::Shared::PaymentsSection < Views::Base
     end
   end
 
-  def render_unallocated_section
-    payments = @payments_by_term[nil] || []
-    return if payments.empty?
-
-    div(class: "rounded-lg border bg-card p-4 space-y-2") do
-      p(class: "text-sm font-medium text-muted-foreground") { "Unallocated Payments" }
-      div(class: "space-y-2") do
-        payments.each { |p| render_payment_row(p) }
-      end
-    end
-  end
-
-  def render_no_terms_payments
+  def render_unallocated_fallback
     div(class: "rounded-lg border bg-card p-4 space-y-2") do
       p(class: "text-sm font-medium text-muted-foreground") { "Payment History" }
       div(class: "space-y-2") do
-        all_payments.each { |p| render_payment_row(p) }
+        unallocated_payments.each { |p| render_payment_row(p) }
       end
     end
   end
@@ -153,7 +166,14 @@ class Views::Shared::PaymentsSection < Views::Base
         div(class: "flex items-center gap-1") do
           Sheet do
             SheetTrigger do
-              Button(variant: :ghost, size: :sm) { "Edit" }
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                    heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Edit" }
+              end
             end
             SheetContent(side: :right, class: "sm:max-w-lg") do
               SheetHeader do
@@ -172,7 +192,14 @@ class Views::Shared::PaymentsSection < Views::Base
 
           AlertDialog do
             AlertDialogTrigger do
-              Button(variant: :ghost, size: :sm) { "Delete" }
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer text-destructive hover:text-destructive", aria: { label: "Delete" }) do
+                    heroicon "trash", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Delete" }
+              end
             end
             AlertDialogContent do
               AlertDialogHeader do
@@ -208,16 +235,12 @@ class Views::Shared::PaymentsSection < Views::Base
     parts.join(" · ")
   end
 
-  def all_payments
-    @all_payments ||= @payments_by_term.values.flatten.sort_by { |p| [ p.paid_at, p.id ] }
+  def unallocated_payments
+    @unallocated_payments ||= @payments_by_term[nil] || []
   end
 
   def show_summary?
     @payable.actual_cost.present?
-  end
-
-  def show_unallocated?
-    @terms.any? && (@payments_by_term[nil] || []).any?
   end
 
   def payable_kind
@@ -225,6 +248,18 @@ class Views::Shared::PaymentsSection < Views::Base
     when EventSupplier then "supplier"
     when EventVenue    then "venue"
     end
+  end
+
+  def progress_indicator_class(status)
+    case status
+    when :paid    then "[&>*]:bg-green-600"
+    when :partial then "[&>*]:bg-amber-500"
+    else               "[&>*]:bg-sky-500"
+    end
+  end
+
+  def term_overdue?(term)
+    term.due_date.present? && term.due_date < Date.current && term.payment_status != :paid
   end
 
   def status_variant(status)
