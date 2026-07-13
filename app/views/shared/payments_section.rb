@@ -1,51 +1,68 @@
 # frozen_string_literal: true
 
 class Views::Shared::PaymentsSection < Views::Base
-  def initialize(payable:)
+  def initialize(payable:, manageable: true)
     @payable = payable
+    @manageable = manageable
     @terms   = @payable.payment_terms.includes(:payments).to_a
     @payments_by_term = @payable.payments.includes(:payment_term).order(:paid_at, :id).group_by(&:payment_term_id)
   end
 
   def view_template
     div(class: "space-y-6") do
-      render_summary if show_summary?
       render_terms_section if @terms.any?
-      render_unallocated_section if show_unallocated?
-      render_no_terms_payments if @terms.empty? && all_payments.any?
+      render_summary if show_summary?
+      render_unallocated_fallback if !show_summary? && unallocated_payments.any?
     end
   end
 
   private
 
   def render_summary
-    div(class: "rounded-lg border bg-card p-4") do
+    total = @payable.payment_terms_total
+    div(class: "rounded-lg border bg-card p-4 space-y-3") do
       div(class: "flex items-start justify-between gap-3") do
         div do
-          p(class: "text-sm font-medium text-muted-foreground") { "Payments" }
+          p(class: "text-sm font-medium text-muted-foreground") { "Total Payments" }
           div(class: "mt-1 flex items-center gap-2") do
             p(class: "text-lg font-semibold") do
-              plain "Paid #{format_currency(@payable.paid_amount, currency: @payable.currency)} of #{format_currency(@payable.payment_terms_total, currency: @payable.currency)}"
+              plain "Paid #{format_currency(@payable.paid_amount, currency: @payable.currency)} of #{format_currency(total, currency: @payable.currency)}"
             end
             Badge(variant: status_variant(@payable.payment_status)) { @payable.payment_status.to_s.humanize }
           end
         end
-        Sheet do
-          SheetTrigger do
-            Button(variant: :outline, size: :sm) { "Record Payment" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Record Payment" }
+        if @manageable
+          Dialog do
+            DialogTrigger do
+              Button(variant: :outline, size: :sm, class: "gap-1.5 cursor-pointer") do
+                heroicon "plus", variant: :outline, options: { class: "size-4" }
+                plain "Record Payment"
+              end
             end
-            SheetMiddle do
-              render Views::Payments::Form.new(
-                payment: Payment.new,
-                payable: @payable,
-                form_id: "payment-add-form-#{payable_kind}-#{@payable.id}"
-              )
+            DialogContent do
+              DialogHeader do
+                DialogTitle { "Record Payment" }
+              end
+              DialogMiddle do
+                render Views::Payments::Form.new(
+                  payment: Payment.new,
+                  payable: @payable,
+                  form_id: "payment-add-form-#{payable_kind}-#{@payable.id}"
+                )
+              end
             end
           end
+        end
+      end
+
+      if total.present? && total.positive?
+        Progress(value: @payable.paid_amount / total * 100, class: "h-2 #{progress_indicator_class(@payable.payment_status)}")
+      end
+
+      if unallocated_payments.any?
+        div(class: "border-t pt-3 space-y-2") do
+          p(class: "text-xs font-medium text-muted-foreground") { @terms.any? ? "Other Payments" : "Payment History" }
+          unallocated_payments.each { |p| render_payment_row(p) }
         end
       end
     end
@@ -60,12 +77,14 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def render_term_card(term)
     payments = @payments_by_term[term.id] || []
+    overdue  = term_overdue?(term)
     div(id: "payment-term-#{term.id}", class: "rounded-lg border bg-card p-4 space-y-3") do
       div(class: "flex items-start justify-between gap-3") do
         div(class: "space-y-1") do
           p(class: "text-sm font-medium") { term.description.presence || "—" }
-          p(class: "text-xs text-muted-foreground") do
+          p(class: "text-xs #{overdue ? 'text-destructive font-medium' : 'text-muted-foreground'}") do
             plain "Due #{format_event_date(term.due_date, zone: term.time_zone).presence || '—'}"
+            plain " · Overdue" if overdue
           end
         end
         div(class: "flex flex-col items-end gap-1") do
@@ -76,28 +95,39 @@ class Views::Shared::PaymentsSection < Views::Base
         end
       end
 
+      total = term.absolute_amount
+      if total.present? && total.positive?
+        indicator = overdue ? "[&>*]:bg-destructive" : progress_indicator_class(term.payment_status)
+        Progress(value: term.paid_amount / total * 100, class: "h-1.5 #{indicator}")
+      end
+
       if payments.any?
         div(class: "border-t pt-3 space-y-2") do
           payments.each { |p| render_payment_row(p) }
         end
       end
 
-      div do
-        Sheet do
-          SheetTrigger do
-            Button(variant: :ghost, size: :sm) { "Record Payment" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Record Payment" }
+      if @manageable && term.payment_status != :paid
+        div(class: "flex justify-center") do
+          Dialog do
+            DialogTrigger do
+              Button(variant: :outline, size: :sm, class: "gap-1.5 cursor-pointer") do
+                heroicon "plus", variant: :outline, options: { class: "size-4" }
+                plain "Record Payment"
+              end
             end
-            SheetMiddle do
-              render Views::Payments::Form.new(
-                payment:      Payment.new,
-                payable:      @payable,
-                payment_term: term,
-                form_id:      "payment-add-form-term-#{term.id}"
-              )
+            DialogContent do
+              DialogHeader do
+                DialogTitle { "Record Payment" }
+              end
+              DialogMiddle do
+                render Views::Payments::Form.new(
+                  payment:      Payment.new,
+                  payable:      @payable,
+                  payment_term: term,
+                  form_id:      "payment-add-form-term-#{term.id}"
+                )
+              end
             end
           end
         end
@@ -105,23 +135,11 @@ class Views::Shared::PaymentsSection < Views::Base
     end
   end
 
-  def render_unallocated_section
-    payments = @payments_by_term[nil] || []
-    return if payments.empty?
-
-    div(class: "rounded-lg border bg-card p-4 space-y-2") do
-      p(class: "text-sm font-medium text-muted-foreground") { "Unallocated Payments" }
-      div(class: "space-y-2") do
-        payments.each { |p| render_payment_row(p) }
-      end
-    end
-  end
-
-  def render_no_terms_payments
+  def render_unallocated_fallback
     div(class: "rounded-lg border bg-card p-4 space-y-2") do
       p(class: "text-sm font-medium text-muted-foreground") { "Payment History" }
       div(class: "space-y-2") do
-        all_payments.each { |p| render_payment_row(p) }
+        unallocated_payments.each { |p| render_payment_row(p) }
       end
     end
   end
@@ -144,47 +162,63 @@ class Views::Shared::PaymentsSection < Views::Base
           ) { payment.receipt.filename.to_s }
         end
       end
-      div(class: "flex items-center gap-1") do
-        Sheet do
-          SheetTrigger do
-            Button(variant: :ghost, size: :sm) { "Edit" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Edit Payment" }
-            end
-            SheetMiddle do
-              render Views::Payments::Form.new(
-                payment:      payment,
-                payable:      @payable,
-                payment_term: payment.payment_term,
-                form_id:      "payment-edit-form-#{payment.id}"
-              )
-            end
-          end
-        end
-
-        AlertDialog do
-          AlertDialogTrigger do
-            Button(variant: :ghost, size: :sm) { "Delete" }
-          end
-          AlertDialogContent do
-            AlertDialogHeader do
-              AlertDialogTitle { "Delete payment?" }
-              AlertDialogDescription do
-                plain "This will permanently delete the #{format_currency(payment.amount, currency: payment.currency)} payment on #{format_event_date(payment.paid_at, zone: payment.time_zone)}."
+      if @manageable
+        div(class: "flex items-center gap-1") do
+          Dialog do
+            DialogTrigger do
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                    heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Edit" }
               end
             end
-            AlertDialogFooter do
-              AlertDialogCancel(size: :sm) { "Cancel" }
-              Form(
-                action: payment_path(payment),
-                method: :post,
-                data:   { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }
-              ) do
-                input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-                input(type: :hidden, name: "_method", value: "delete")
-                Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
+            DialogContent do
+              DialogHeader do
+                DialogTitle { "Edit Payment" }
+              end
+              DialogMiddle do
+                render Views::Payments::Form.new(
+                  payment:      payment,
+                  payable:      @payable,
+                  payment_term: payment.payment_term,
+                  form_id:      "payment-edit-form-#{payment.id}"
+                )
+              end
+            end
+          end
+
+          AlertDialog do
+            AlertDialogTrigger do
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer text-destructive hover:text-destructive", aria: { label: "Delete" }) do
+                    heroicon "trash", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Delete" }
+              end
+            end
+            AlertDialogContent do
+              AlertDialogHeader do
+                AlertDialogTitle { "Delete payment?" }
+                AlertDialogDescription do
+                  plain "This will permanently delete the #{format_currency(payment.amount, currency: payment.currency)} payment on #{format_event_date(payment.paid_at, zone: payment.time_zone)}."
+                end
+              end
+              AlertDialogFooter do
+                AlertDialogCancel(size: :sm) { "Cancel" }
+                Form(
+                  action: payment_path(payment),
+                  method: :post,
+                  data:   { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }
+                ) do
+                  input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+                  input(type: :hidden, name: "_method", value: "delete")
+                  Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
+                end
               end
             end
           end
@@ -201,16 +235,12 @@ class Views::Shared::PaymentsSection < Views::Base
     parts.join(" · ")
   end
 
-  def all_payments
-    @all_payments ||= @payments_by_term.values.flatten.sort_by { |p| [ p.paid_at, p.id ] }
+  def unallocated_payments
+    @unallocated_payments ||= @payments_by_term[nil] || []
   end
 
   def show_summary?
     @payable.actual_cost.present?
-  end
-
-  def show_unallocated?
-    @terms.any? && (@payments_by_term[nil] || []).any?
   end
 
   def payable_kind
@@ -218,6 +248,18 @@ class Views::Shared::PaymentsSection < Views::Base
     when EventSupplier then "supplier"
     when EventVenue    then "venue"
     end
+  end
+
+  def progress_indicator_class(status)
+    case status
+    when :paid    then "[&>*]:bg-green-600"
+    when :partial then "[&>*]:bg-amber-500"
+    else               "[&>*]:bg-sky-500"
+    end
+  end
+
+  def term_overdue?(term)
+    term.due_date.present? && term.due_date < Date.current && term.payment_status != :paid
   end
 
   def status_variant(status)

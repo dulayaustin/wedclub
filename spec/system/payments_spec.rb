@@ -10,8 +10,15 @@ RSpec.describe "Payments", type: :system, js: true do
     select_account(account)
   end
 
+  # Drives the custom RubyUI Select for the payment_method field (required).
+  # Scope the call inside the relevant form with `within`.
+  def choose_payment_method(value = "cash")
+    find("[role='combobox']").click
+    find("[role='option'][data-value='#{value}']").click
+  end
+
   describe "recording a payment without payment terms" do
-    let!(:supplier) { create(:event_supplier, event: event, name: "Solo Florals", actual_cost: 5_000) }
+    let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Solo Florals", actual_cost: 5_000) }
 
     it "creates a payment and updates the running total" do
       visit event_supplier_path(supplier)
@@ -22,6 +29,7 @@ RSpec.describe "Payments", type: :system, js: true do
 
       within("form#payment-add-form-supplier-#{supplier.id}") do
         find("#payment_add_form_supplier_#{supplier.id}_amount").set("2000")
+        choose_payment_method("cash")
         click_button "Record Payment"
       end
 
@@ -30,12 +38,13 @@ RSpec.describe "Payments", type: :system, js: true do
       expect(supplier.reload.payments.size).to eq(1)
       payment = supplier.payments.first
       expect(payment.amount).to eq(2_000)
+      expect(payment.payment_method).to eq("cash")
       expect(payment.payment_term_id).to be_nil
     end
   end
 
   describe "recording a payment against a specific term" do
-    let!(:supplier) { create(:event_supplier, event: event, name: "Tiered Florals", actual_cost: 10_000) }
+    let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Tiered Florals", actual_cost: 10_000) }
     let!(:term) do
       create(:payment_term, payable: supplier, position: 0, description: "Reservation",
                             amount_type: :percentage, amount_value: 5000, percentage: 50,
@@ -51,6 +60,7 @@ RSpec.describe "Payments", type: :system, js: true do
 
       within("form#payment-add-form-term-#{term.id}") do
         find("#payment_add_form_term_#{term.id}_amount").set("3000")
+        choose_payment_method("cash")
         click_button "Record Payment"
       end
 
@@ -64,12 +74,15 @@ RSpec.describe "Payments", type: :system, js: true do
       end
       within("form#payment-add-form-term-#{term.id}") do
         find("#payment_add_form_term_#{term.id}_amount").set("2000")
+        choose_payment_method("cash")
         click_button "Record Payment"
       end
 
       within("#payment-term-#{term.id}") do
         expect(page).to have_text("Paid")
         expect(page).to have_text("₱5,000.00 / ₱5,000.00")
+        # Fully paid: the per-term Record Payment button is hidden.
+        expect(page).not_to have_button("Record Payment")
       end
 
       expect(supplier.reload.paid_amount).to eq(5_000)
@@ -77,8 +90,35 @@ RSpec.describe "Payments", type: :system, js: true do
     end
   end
 
+  describe "editing a payment" do
+    let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Edit Florals", actual_cost: 5_000) }
+    let!(:payment) do
+      create(:payment, payable: supplier, amount: 1_000, paid_at: Date.current,
+                       payment_method: :cash, reference: "OLD-REF")
+    end
+
+    it "disables the amount field and updates other fields" do
+      visit event_supplier_path(supplier)
+
+      within("#payment-row-#{payment.id}") do
+        find("button[aria-label='Edit']").click
+      end
+
+      within("form#payment-edit-form-#{payment.id}") do
+        expect(page).to have_field("payment_edit_form_#{payment.id}_amount", disabled: true)
+        fill_in "payment_edit_form_#{payment.id}_reference", with: "NEW-REF"
+        click_button "Update Payment"
+      end
+
+      expect(page).to have_text("NEW-REF")
+      payment.reload
+      expect(payment.amount).to eq(1_000)
+      expect(payment.reference).to eq("NEW-REF")
+    end
+  end
+
   describe "deleting a payment" do
-    let!(:supplier) { create(:event_supplier, event: event, name: "Refund Florals", actual_cost: 5_000) }
+    let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Refund Florals", actual_cost: 5_000) }
     let!(:payment) { create(:payment, payable: supplier, amount: 1_000, paid_at: Date.current) }
 
     it "removes the payment and reverts the status" do
@@ -96,7 +136,7 @@ RSpec.describe "Payments", type: :system, js: true do
   end
 
   describe "recording a payment against an EventVenue" do
-    let!(:event_venue) { create(:event_venue, event: event, name: "Hall A", role: :reception, actual_cost: 8_000) }
+    let!(:event_venue) { create(:event_venue, :booked, event: event, name: "Hall A", role: :reception, actual_cost: 8_000) }
 
     it "creates a payment against the venue" do
       visit event_venue_path(event_venue)
@@ -107,6 +147,7 @@ RSpec.describe "Payments", type: :system, js: true do
 
       within("form#payment-add-form-venue-#{event_venue.id}") do
         find("#payment_add_form_venue_#{event_venue.id}_amount").set("3500")
+        choose_payment_method("cash")
         click_button "Record Payment"
       end
 

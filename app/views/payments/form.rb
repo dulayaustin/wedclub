@@ -16,8 +16,8 @@ class Views::Payments::Form < Views::Base
       id:      @form_id,
       class:   "space-y-4",
       data:    {
-        controller: "turbo-sheet",
-        action:     "turbo:submit-end->turbo-sheet#closeOnSuccess"
+        controller: "turbo-dialog",
+        action:     "turbo:submit-end->turbo-dialog#closeOnSuccess"
       }
     ) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
@@ -36,8 +36,12 @@ class Views::Payments::Form < Views::Base
               placeholder: "0.00",
               step:        "0.01",
               min:         "0.01",
-              required:    true
+              required:    !@payment.persisted?,
+              disabled:    @payment.persisted?
             )
+          end
+          if @payment.persisted?
+            p(class: "text-xs text-muted-foreground") { "Amount can't be changed after recording." }
           end
           FormFieldError { @payment.errors[:amount].first }
         end
@@ -57,12 +61,13 @@ class Views::Payments::Form < Views::Base
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel(for: "#{field_prefix}_payment_method") { "Payment Method" }
+          FormFieldLabel(for: "#{field_prefix}_payment_method", required: true) { "Payment Method" }
           Select do
             SelectInput(
-              name:  "payment[payment_method]",
-              value: @payment.payment_method.to_s,
-              id:    "#{field_prefix}_payment_method"
+              name:     "payment[payment_method]",
+              value:    @payment.payment_method.to_s,
+              id:       "#{field_prefix}_payment_method",
+              required: true
             )
             SelectTrigger do
               SelectValue(placeholder: "Select payment method", id: "#{field_prefix}_payment_method") do
@@ -87,7 +92,7 @@ class Views::Payments::Form < Views::Base
             type:        :text,
             name:        "payment[paid_by]",
             value:       @payment.paid_by.to_s,
-            placeholder: "e.g. Bride's parents"
+            placeholder: "e.g. Couple, Bride's parents"
           )
           FormFieldError { @payment.errors[:paid_by].first }
         end

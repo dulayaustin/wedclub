@@ -13,9 +13,7 @@ class Views::EventVenues::Row < Views::Base
       TableCell do
         Link(href: event_venue_path(@event_venue), variant: :ghost) { @event_venue.name }
       end
-      TableCell do
-        Badge(variant: status_badge_variant) { @event_venue.status.humanize }
-      end
+      TableCell { status_badge }
       TableCell { format_event_datetime(@event_venue.start_at, zone: @event_venue.time_zone) }
       TableCell { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone) }
       TableCell do
@@ -38,33 +36,35 @@ class Views::EventVenues::Row < Views::Base
             TooltipContent { "View" }
           end
 
-          Sheet do
-            SheetTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
-                    heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+          unless @event_venue.status_cancelled?
+            Sheet do
+              SheetTrigger do
+                Tooltip do
+                  TooltipTrigger do
+                    Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                      heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+                    end
                   end
+                  TooltipContent { "Edit" }
                 end
-                TooltipContent { "Edit" }
               end
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Edit Venue Assignment" }
-              end
-              SheetMiddle do
-                render Views::EventVenues::Form.new(
-                  event_venue: @event_venue,
-                  available_roles: available_roles_for_edit,
-                  sheet_mode: true,
-                  form_id: "event-venue-edit-form-#{@event_venue.id}"
-                )
+              SheetContent(side: :right, class: "sm:max-w-lg") do
+                SheetHeader do
+                  SheetTitle { "Edit Venue Assignment" }
+                end
+                SheetMiddle do
+                  render Views::EventVenues::Form.new(
+                    event_venue: @event_venue,
+                    available_roles: available_roles_for_edit,
+                    sheet_mode: true,
+                    form_id: "event-venue-edit-form-#{@event_venue.id}"
+                  )
+                end
               end
             end
           end
 
-          unless @event_venue.status_prospective?
+          if @event_venue.status_booked?
             Sheet do
               SheetTrigger do
                 Tooltip do
@@ -165,6 +165,26 @@ class Views::EventVenues::Row < Views::Base
   end
 
   private
+
+  def status_badge
+    badge = -> { Badge(variant: status_badge_variant) { @event_venue.status.humanize } }
+
+    timestamp =
+      if @event_venue.status_booked?
+        @event_venue.booked_at
+      elsif @event_venue.status_cancelled?
+        @event_venue.cancelled_at
+      end
+
+    if timestamp
+      Tooltip do
+        TooltipTrigger { badge.call }
+        TooltipContent { format_event_date(timestamp, zone: @event_venue.time_zone) }
+      end
+    else
+      badge.call
+    end
+  end
 
   def status_badge_variant
     case @event_venue.status
