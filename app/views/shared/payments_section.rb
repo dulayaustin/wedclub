@@ -10,8 +10,8 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def view_template
     div(class: "space-y-6") do
-      render_summary if show_summary?
       render_terms_section if @terms.any?
+      render_summary if show_summary?
       render_unallocated_fallback if !show_summary? && unallocated_payments.any?
     end
   end
