@@ -32,18 +32,18 @@ class Views::Shared::PaymentsSection < Views::Base
           end
         end
         if @manageable
-          Sheet do
-            SheetTrigger do
+          Dialog do
+            DialogTrigger do
               Button(variant: :outline, size: :sm, class: "gap-1.5 cursor-pointer") do
                 heroicon "plus", variant: :outline, options: { class: "size-4" }
                 plain "Record Payment"
               end
             end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Record Payment" }
+            DialogContent do
+              DialogHeader do
+                DialogTitle { "Record Payment" }
               end
-              SheetMiddle do
+              DialogMiddle do
                 render Views::Payments::Form.new(
                   payment: Payment.new,
                   payable: @payable,
@@ -109,18 +109,18 @@ class Views::Shared::PaymentsSection < Views::Base
 
       if @manageable
         div(class: "flex justify-center") do
-          Sheet do
-            SheetTrigger do
+          Dialog do
+            DialogTrigger do
               Button(variant: :outline, size: :sm, class: "gap-1.5 cursor-pointer") do
                 heroicon "plus", variant: :outline, options: { class: "size-4" }
                 plain "Record Payment"
               end
             end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Record Payment" }
+            DialogContent do
+              DialogHeader do
+                DialogTitle { "Record Payment" }
               end
-              SheetMiddle do
+              DialogMiddle do
                 render Views::Payments::Form.new(
                   payment:      Payment.new,
                   payable:      @payable,
@@ -164,8 +164,8 @@ class Views::Shared::PaymentsSection < Views::Base
       end
       if @manageable
         div(class: "flex items-center gap-1") do
-          Sheet do
-            SheetTrigger do
+          Dialog do
+            DialogTrigger do
               Tooltip do
                 TooltipTrigger do
                   Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
@@ -175,11 +175,11 @@ class Views::Shared::PaymentsSection < Views::Base
                 TooltipContent { "Edit" }
               end
             end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Edit Payment" }
+            DialogContent do
+              DialogHeader do
+                DialogTitle { "Edit Payment" }
               end
-              SheetMiddle do
+              DialogMiddle do
                 render Views::Payments::Form.new(
                   payment:      payment,
                   payable:      @payable,

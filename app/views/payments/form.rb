@@ -16,8 +16,8 @@ class Views::Payments::Form < Views::Base
       id:      @form_id,
       class:   "space-y-4",
       data:    {
-        controller: "turbo-sheet",
-        action:     "turbo:submit-end->turbo-sheet#closeOnSuccess"
+        controller: "turbo-dialog",
+        action:     "turbo:submit-end->turbo-dialog#closeOnSuccess"
       }
     ) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
