@@ -67,7 +67,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
             detail_item("Booked At") { format_event_date(@event_supplier.booked_at, zone: @event_supplier.time_zone) }
           end
           if @event_supplier.status_cancelled?
-            detail_item("Cancelled At") { format_event_datetime(@event_supplier.cancelled_at, zone: @event_supplier.time_zone) }
+            detail_item("Cancelled At") { format_event_date(@event_supplier.cancelled_at, zone: @event_supplier.time_zone) }
           end
           detail_item("Notes", value_class: "text-sm mt-0.5 whitespace-pre-line") { @event_supplier.notes.presence || "—" }
         end

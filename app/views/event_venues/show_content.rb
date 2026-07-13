@@ -74,13 +74,13 @@ class Views::EventVenues::ShowContent < Views::Base
           detail_item("Actual Cost") do
             format_currency(@event_venue.actual_cost, currency: @event_venue.currency).presence || "—"
           end
-          detail_item("Notes", value_class: "text-sm mt-0.5 whitespace-pre-line") { @event_venue.notes.presence || "—" }
           if @event_venue.status_booked?
             detail_item("Booked At") { format_event_date(@event_venue.booked_at, zone: @event_venue.time_zone) }
           end
           if @event_venue.status_cancelled?
-            detail_item("Cancelled At") { format_event_datetime(@event_venue.cancelled_at, zone: @event_venue.time_zone) }
+            detail_item("Cancelled At") { format_event_date(@event_venue.cancelled_at, zone: @event_venue.time_zone) }
           end
+          detail_item("Notes", value_class: "text-sm mt-0.5 whitespace-pre-line") { @event_venue.notes.presence || "—" }
         end
 
         if @event_venue.contract.attached?
