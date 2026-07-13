@@ -11,9 +11,7 @@ class Views::EventSuppliers::Row < Views::Base
         Link(href: event_supplier_path(@event_supplier), variant: :ghost) { @event_supplier.name }
       end
       TableCell { @event_supplier.supplier_category&.name }
-      TableCell do
-        Badge(variant: status_badge_variant) { @event_supplier.status.humanize }
-      end
+      TableCell { status_badge }
       TableCell do
         div do
           plain format_currency(@event_supplier.actual_cost, currency: @event_supplier.currency) if @event_supplier.actual_cost
@@ -169,6 +167,26 @@ class Views::EventSuppliers::Row < Views::Base
   end
 
   private
+
+  def status_badge
+    badge = -> { Badge(variant: status_badge_variant) { @event_supplier.status.humanize } }
+
+    timestamp =
+      if @event_supplier.status_booked?
+        @event_supplier.booked_at
+      elsif @event_supplier.status_cancelled?
+        @event_supplier.cancelled_at
+      end
+
+    if timestamp
+      Tooltip do
+        TooltipTrigger { badge.call }
+        TooltipContent { format_event_date(timestamp, zone: @event_supplier.time_zone) }
+      end
+    else
+      badge.call
+    end
+  end
 
   def status_badge_variant
     case @event_supplier.status

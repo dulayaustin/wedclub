@@ -13,9 +13,7 @@ class Views::EventVenues::Row < Views::Base
       TableCell do
         Link(href: event_venue_path(@event_venue), variant: :ghost) { @event_venue.name }
       end
-      TableCell do
-        Badge(variant: status_badge_variant) { @event_venue.status.humanize }
-      end
+      TableCell { status_badge }
       TableCell { format_event_datetime(@event_venue.start_at, zone: @event_venue.time_zone) }
       TableCell { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone) }
       TableCell do
@@ -165,6 +163,26 @@ class Views::EventVenues::Row < Views::Base
   end
 
   private
+
+  def status_badge
+    badge = -> { Badge(variant: status_badge_variant) { @event_venue.status.humanize } }
+
+    timestamp =
+      if @event_venue.status_booked?
+        @event_venue.booked_at
+      elsif @event_venue.status_cancelled?
+        @event_venue.cancelled_at
+      end
+
+    if timestamp
+      Tooltip do
+        TooltipTrigger { badge.call }
+        TooltipContent { format_event_date(timestamp, zone: @event_venue.time_zone) }
+      end
+    else
+      badge.call
+    end
+  end
 
   def status_badge_variant
     case @event_venue.status
