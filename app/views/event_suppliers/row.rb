@@ -32,33 +32,35 @@ class Views::EventSuppliers::Row < Views::Base
             TooltipContent { "View" }
           end
 
-          Sheet do
-            SheetTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
-                    heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+          unless @event_supplier.status_cancelled?
+            Sheet do
+              SheetTrigger do
+                Tooltip do
+                  TooltipTrigger do
+                    Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                      heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+                    end
                   end
+                  TooltipContent { "Edit" }
                 end
-                TooltipContent { "Edit" }
               end
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Edit Supplier" }
-              end
-              SheetMiddle do
-                render Views::EventSuppliers::Form.new(
-                  event_supplier:      @event_supplier,
-                  supplier_categories: supplier_categories_for_edit,
-                  sheet_mode:          true,
-                  form_id:             "event-supplier-edit-form-#{@event_supplier.id}"
-                )
+              SheetContent(side: :right, class: "sm:max-w-lg") do
+                SheetHeader do
+                  SheetTitle { "Edit Supplier" }
+                end
+                SheetMiddle do
+                  render Views::EventSuppliers::Form.new(
+                    event_supplier:      @event_supplier,
+                    supplier_categories: supplier_categories_for_edit,
+                    sheet_mode:          true,
+                    form_id:             "event-supplier-edit-form-#{@event_supplier.id}"
+                  )
+                end
               end
             end
           end
 
-          unless @event_supplier.status_prospective?
+          if @event_supplier.status_booked?
             Sheet do
               SheetTrigger do
                 Tooltip do

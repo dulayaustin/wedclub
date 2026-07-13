@@ -14,25 +14,27 @@ class Views::EventVenues::ShowContent < Views::Base
           Badge(variant: status_badge_variant) { @event_venue.status.humanize }
         end
         div(class: "flex items-center gap-2") do
-          Sheet do
-            SheetTrigger do
-              Button(variant: :outline) { "Edit" }
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Edit Venue Assignment" }
+          unless @event_venue.status_cancelled?
+            Sheet do
+              SheetTrigger do
+                Button(variant: :outline) { "Edit" }
               end
-              SheetMiddle do
-                render Views::EventVenues::Form.new(
-                  event_venue:     @event_venue,
-                  available_roles: available_roles_for_edit,
-                  sheet_mode:      true,
-                  form_id:         "event-venue-edit-form-#{@event_venue.id}"
-                )
+              SheetContent(side: :right, class: "sm:max-w-lg") do
+                SheetHeader do
+                  SheetTitle { "Edit Venue Assignment" }
+                end
+                SheetMiddle do
+                  render Views::EventVenues::Form.new(
+                    event_venue:     @event_venue,
+                    available_roles: available_roles_for_edit,
+                    sheet_mode:      true,
+                    form_id:         "event-venue-edit-form-#{@event_venue.id}"
+                  )
+                end
               end
             end
           end
-          unless @event_venue.status_prospective?
+          if @event_venue.status_booked?
             Sheet do
               SheetTrigger do
                 Button(variant: :outline) { "Contract & Payment Terms" }

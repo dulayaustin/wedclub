@@ -13,25 +13,27 @@ class Views::EventSuppliers::ShowContent < Views::Base
           Badge(variant: status_badge_variant) { @event_supplier.status.humanize }
         end
         div(class: "flex items-center gap-2") do
-          Sheet do
-            SheetTrigger do
-              Button(variant: :outline) { "Edit" }
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Edit Supplier" }
+          unless @event_supplier.status_cancelled?
+            Sheet do
+              SheetTrigger do
+                Button(variant: :outline) { "Edit" }
               end
-              SheetMiddle do
-                render Views::EventSuppliers::Form.new(
-                  event_supplier:      @event_supplier,
-                  supplier_categories: @event_supplier.event.supplier_categories.order(:name),
-                  sheet_mode:          true,
-                  form_id:             "event-supplier-edit-form-#{@event_supplier.id}"
-                )
+              SheetContent(side: :right, class: "sm:max-w-lg") do
+                SheetHeader do
+                  SheetTitle { "Edit Supplier" }
+                end
+                SheetMiddle do
+                  render Views::EventSuppliers::Form.new(
+                    event_supplier:      @event_supplier,
+                    supplier_categories: @event_supplier.event.supplier_categories.order(:name),
+                    sheet_mode:          true,
+                    form_id:             "event-supplier-edit-form-#{@event_supplier.id}"
+                  )
+                end
               end
             end
           end
-          unless @event_supplier.status_prospective?
+          if @event_supplier.status_booked?
             Sheet do
               SheetTrigger do
                 Button(variant: :outline) { "Contract & Payment Terms" }
