@@ -61,12 +61,13 @@ class Views::Payments::Form < Views::Base
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel(for: "#{field_prefix}_payment_method") { "Payment Method" }
+          FormFieldLabel(for: "#{field_prefix}_payment_method", required: true) { "Payment Method" }
           Select do
             SelectInput(
-              name:  "payment[payment_method]",
-              value: @payment.payment_method.to_s,
-              id:    "#{field_prefix}_payment_method"
+              name:     "payment[payment_method]",
+              value:    @payment.payment_method.to_s,
+              id:       "#{field_prefix}_payment_method",
+              required: true
             )
             SelectTrigger do
               SelectValue(placeholder: "Select payment method", id: "#{field_prefix}_payment_method") do

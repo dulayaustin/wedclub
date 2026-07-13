@@ -45,8 +45,9 @@ class Payment < ApplicationRecord
     other:         5
   }, prefix: true
 
-  validates :amount,  presence: true, numericality: { greater_than: 0 }
-  validates :paid_at, presence: true
+  validates :amount,         presence: true, numericality: { greater_than: 0 }
+  validates :paid_at,        presence: true
+  validates :payment_method, presence: true
   validate  :payment_term_matches_payable
   validate  :receipt_content_type, if: -> { receipt.attached? }
 

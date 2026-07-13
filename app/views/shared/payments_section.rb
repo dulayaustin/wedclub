@@ -23,7 +23,7 @@ class Views::Shared::PaymentsSection < Views::Base
     div(class: "rounded-lg border bg-card p-4 space-y-3") do
       div(class: "flex items-start justify-between gap-3") do
         div do
-          p(class: "text-sm font-medium text-muted-foreground") { "Payments" }
+          p(class: "text-sm font-medium text-muted-foreground") { "Total Payments" }
           div(class: "mt-1 flex items-center gap-2") do
             p(class: "text-lg font-semibold") do
               plain "Paid #{format_currency(@payable.paid_amount, currency: @payable.currency)} of #{format_currency(total, currency: @payable.currency)}"

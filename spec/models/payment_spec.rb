@@ -22,6 +22,16 @@ RSpec.describe Payment, type: :model do
     it { should validate_presence_of(:amount) }
     it { should validate_presence_of(:paid_at) }
 
+    it "requires a payment_method" do
+      payment = build(:payment, payment_method: nil)
+      expect(payment).not_to be_valid
+      expect(payment.errors[:payment_method]).to be_present
+    end
+
+    it "is valid with a payment_method" do
+      expect(build(:payment, payment_method: :cash)).to be_valid
+    end
+
     it "rejects zero amount" do
       payment = build(:payment, amount: 0)
       expect(payment).not_to be_valid
@@ -57,7 +67,7 @@ RSpec.describe Payment, type: :model do
     it "sets payable from the payment_term when payable is missing" do
       supplier = create(:event_supplier, actual_cost: 1000)
       term     = create(:payment_term, payable: supplier)
-      payment  = Payment.new(amount: 100, paid_at: Date.current, payment_term: term)
+      payment  = Payment.new(amount: 100, paid_at: Date.current, payment_method: :cash, payment_term: term)
       expect(payment).to be_valid
       expect(payment.payable).to eq(supplier)
     end

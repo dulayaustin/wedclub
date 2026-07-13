@@ -4,7 +4,7 @@ FactoryBot.define do
 
     amount         { 100.00 }
     paid_at        { Date.current }
-    payment_method { nil }
+    payment_method { :cash }
     paid_by        { nil }
     reference      { nil }
     notes          { nil }
