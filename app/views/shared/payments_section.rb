@@ -107,7 +107,7 @@ class Views::Shared::PaymentsSection < Views::Base
         end
       end
 
-      if @manageable
+      if @manageable && term.payment_status != :paid
         div(class: "flex justify-center") do
           Dialog do
             DialogTrigger do

@@ -36,8 +36,12 @@ class Views::Payments::Form < Views::Base
               placeholder: "0.00",
               step:        "0.01",
               min:         "0.01",
-              required:    true
+              required:    !@payment.persisted?,
+              disabled:    @payment.persisted?
             )
+          end
+          if @payment.persisted?
+            p(class: "text-xs text-muted-foreground") { "Amount can't be changed after recording." }
           end
           FormFieldError { @payment.errors[:amount].first }
         end

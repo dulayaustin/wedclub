@@ -35,7 +35,7 @@ class PaymentsController < ApplicationController
     @payment = find_payment
     return redirect_to(event_path(current_event), alert: "Payment not found.") if @payment.nil?
 
-    if @payment.update(payment_params)
+    if @payment.update(payment_params.except(:amount))
       respond_to do |format|
         format.turbo_stream { render turbo_stream: streams_after_change(@payment.payable) }
         format.html         { redirect_to show_path_for(@payment.payable) }
