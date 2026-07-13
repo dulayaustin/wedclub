@@ -149,7 +149,7 @@ RSpec.describe "EventVenues", type: :system do
   end
 
   describe "editing a venue assignment via the sheet", js: true do
-    let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony) }
+    let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony, actual_cost: 20_000) }
 
     before { visit event_venues_path }
 

@@ -73,7 +73,8 @@ class Views::EventSuppliers::Form < Views::Base
             value:       number_with_precision(@event_supplier.actual_cost, precision: 2),
             placeholder: "0.00",
             step:        "0.01",
-            min:         "0"
+            min:         "0",
+            required:    @event_supplier.persisted?
           )
         end
         FormFieldError { @event_supplier.errors[:actual_cost].first }

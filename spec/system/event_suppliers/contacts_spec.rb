@@ -61,7 +61,7 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
   end
 
   it "removes a persisted channel on edit" do
-    supplier = create(:event_supplier, event: event, name: "Catering Co")
+    supplier = create(:event_supplier, event: event, name: "Catering Co", actual_cost: 20_000)
     person   = create(:contact_person, contactable: supplier, name: "Existing Contact")
     create(:contact_channel, contact_person: person, channel_type: :mobile, value: "+63 900 000 0000")
     create(:contact_channel, contact_person: person, channel_type: :email, value: "hello@example.com")

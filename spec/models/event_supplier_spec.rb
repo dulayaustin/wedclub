@@ -105,9 +105,16 @@ RSpec.describe EventSupplier, type: :model do
       expect(es.errors[:actual_cost]).to be_present
     end
 
-    it "allows nil actual_cost" do
+    it "allows a nil actual_cost on a new record" do
       es = build(:event_supplier, actual_cost: nil)
       expect(es).to be_valid
+    end
+
+    it "requires actual_cost once persisted" do
+      es = create(:event_supplier, actual_cost: 20_000)
+      es.actual_cost = nil
+      expect(es).not_to be_valid
+      expect(es.errors[:actual_cost]).to be_present
     end
 
     it "allows zero actual_cost" do
@@ -116,12 +123,6 @@ RSpec.describe EventSupplier, type: :model do
     end
 
     context "when status is booked" do
-      it "requires actual_cost" do
-        es = build(:event_supplier, status: :booked, actual_cost: nil)
-        expect(es).not_to be_valid
-        expect(es.errors[:actual_cost]).to be_present
-      end
-
       it "requires booked_at (auto-filled by callback so it stays valid)" do
         es = build(:event_supplier, status: :booked, actual_cost: 20_000, booked_at: nil)
         expect(es).to be_valid
@@ -153,12 +154,12 @@ RSpec.describe EventSupplier, type: :model do
 
     context "when status changes to cancelled" do
       it "sets cancelled_at" do
-        es = create(:event_supplier, status: :prospective)
+        es = create(:event_supplier, status: :prospective, actual_cost: 20_000)
         expect { es.update!(status: :cancelled) }.to change { es.reload.cancelled_at }.from(nil)
       end
 
       it "does not set booked_at" do
-        es = create(:event_supplier, status: :prospective)
+        es = create(:event_supplier, status: :prospective, actual_cost: 20_000)
         es.update!(status: :cancelled)
         expect(es.reload.booked_at).to be_nil
       end
@@ -207,7 +208,7 @@ RSpec.describe EventSupplier, type: :model do
     context "with a user-supplied cancelled_at" do
       it "preserves the provided cancelled_at when transitioning to cancelled" do
         chosen = 4.days.ago.change(usec: 0)
-        es     = create(:event_supplier, status: :prospective)
+        es     = create(:event_supplier, status: :prospective, actual_cost: 20_000)
         es.update!(status: :cancelled, cancelled_at: chosen)
         expect(es.reload.cancelled_at).to be_within(1.second).of(chosen)
       end
