@@ -149,31 +149,38 @@ The data model is a hierarchy rooted at the **Account** (the couple's workspace)
 
 ```
 User ──< AccountUser >── Account ──< Event ──┬── Guest ──> GuestCategory
-                                             ├── EventVenue ──> Venue
-                                             └── EventSupplier ──> SupplierCategory
+       │                        │            ├── EventVenue
+       │                        │            └── EventSupplier ──> SupplierCategory
+       └── AccountCollaboratorInvite (pending members, emailed a token)
 
 EventVenue / EventSupplier  (both are "Payable")
         ├──< PaymentTerm  (the schedule: e.g. "30% on booking, balance 2 weeks before")
-        └──< Payment      (money actually paid)
+        └──< Remittance   (money actually paid, with method + receipt)
+
+EventVenue / EventSupplier  ──< ContactPerson ──< ContactChannel  (phone/email/socials…)
+EventVenue                  ──  Address        (polymorphic, one per venue)
 ```
 
 ### The core records
 
 
-| Model                | What it represents                                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **User**             | A login (Devise). Belongs to one or more accounts through `AccountUser`.                                                              |
-| **Account**          | The couple's workspace (the tenant). Owns `currency` (default `PHP`) and `time_zone` (default `Asia/Manila`).                         |
-| **AccountUser**      | Join row with a `role` enum: `bride`, `groom`, `coordinator`. *(Coordinator role exists but isn't wired up yet.)*                     |
-| **Event**            | The wedding. Has a `title`, `event_date`, `theme`. Seeds default guest categories on create.                                          |
-| **Guest**            | A person on the list. `age_group` (`adult`/`child`), `guest_of` (`bride`/`groom`/`both`), a category.                                 |
-| **GuestCategory**    | A grouping for guests (e.g. "Family", "Friends"). Event-scoped.                                                                       |
-| **Venue**            | A reusable place (`venue_type`: church/garden/beach/hall/hotel) with address & contact details.                                       |
-| **EventVenue**       | A venue *booked for the wedding* in a `role` (`ceremony`/`reception`) with a `status`, cost, and timing.                              |
-| **SupplierCategory** | A grouping for suppliers (e.g. "Catering", "Photography").                                                                            |
-| **EventSupplier**    | A vendor engaged for the wedding, with a category, `status`, and cost.                                                                |
-| **PaymentTerm**      | One installment in a payment schedule (polymorphic on `payable`). Fixed or %-based, with a due date computed from an anchor + offset. |
-| **Payment**          | A payment the couple made (polymorphic on `payable`), with method, reference, payer, and an optional receipt.                         |
+| Model                        | What it represents                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **User**                     | A login (Devise). Belongs to one or more accounts through `AccountUser`.                                                              |
+| **Account**                  | The couple's workspace (the tenant). Owns `currency` (default `PHP`) and `time_zone` (default `Asia/Manila`).                         |
+| **AccountUser**              | Membership join row with a `role` enum (`coordinator`/`bride`/`groom`) and an `owner` boolean (exactly one owner per account).        |
+| **AccountCollaboratorInvite**| A pending invitation to join an account in a given role. Carries a `has_secure_token`, expires after 14 days, emailed to the invitee. |
+| **Event**                    | The wedding. Has a `title`, `event_date`, `theme`. Seeds default guest **and** supplier categories on create.                        |
+| **Guest**                    | A person on the list. `age_group` (`adult`/`child`), `guest_of` (`bride`/`groom`/`both`), a category.                                 |
+| **GuestCategory**            | A grouping for guests (e.g. "Family", "Friends"). Event-scoped.                                                                       |
+| **EventVenue**               | A venue booked for the wedding: `name`, `venue_type` (church/garden/beach/hall/hotel), `website`, a `role` (`ceremony`/`reception`), `status`, cost, and timing. |
+| **SupplierCategory**         | A grouping for suppliers (e.g. "Catering", "Photography").                                                                            |
+| **EventSupplier**            | A vendor engaged for the wedding: `name`, `website`, a category, `status`, and cost.                                                  |
+| **ContactPerson**            | A named contact (polymorphic on `contactable`) for a venue or supplier, with a `role` and an `is_primary` flag.                       |
+| **ContactChannel**           | A way to reach a `ContactPerson` — a typed value (`phone`, `mobile`, `email`, `whatsapp`, `viber`, `messenger`, `website`, …).        |
+| **Address**                  | A polymorphic (`addressable`) postal address — one per venue.                                                                         |
+| **PaymentTerm**              | One installment in a payment schedule (polymorphic on `payable`). Fixed or %-based, with a due date computed from an anchor + offset. |
+| **Remittance**               | A payment the couple actually made (polymorphic on `payable`, optionally tied to a `PaymentTerm`), with `payment_method`, reference, payer, and an optional receipt. |
 
 
 ### Bookings are "Payable"
@@ -181,14 +188,32 @@ EventVenue / EventSupplier  (both are "Payable")
 `EventVenue` and `EventSupplier` both `include Payable`
 (`[app/models/concerns/payable.rb](app/models/concerns/payable.rb)`). That mixin gives them:
 
-- `has_many :payment_terms` (ordered) and `has_many :payments`, both polymorphic.
-- `accepts_nested_attributes_for :payment_terms`.
+- `has_many :payment_terms` (ordered) and `has_many :remittances`, both polymorphic.
 - Delegation of `time_zone` and `currency` down from the event/account, so any payable can be
 passed to formatting helpers as `zone: record.time_zone`.
+- Money roll-ups: `paid_amount` (sum of remittances), `remaining_amount`, and a
+`payment_status` of `:unpaid` / `:partial` / `:paid`.
 
 `PaymentTerm#due_date` is either an explicit date or **computed** from an `anchor`
 (`booked_date` or `event_date`) plus an `offset` (value + unit + direction), so schedules
-re-derive automatically when a booking date moves.
+re-derive automatically when a booking date moves. Terms are fixed or percentage-based, and
+carry the same `paid_amount`/`remaining_amount`/`payment_status` helpers scoped to their own
+remittances.
+
+### Contacts & addresses
+
+Venues and suppliers carry rich contact info through two small concerns:
+
+- **`Contactable`** (`[app/models/concerns/contactable.rb](app/models/concerns/contactable.rb)`) —
+  adds `has_many :contact_persons` (ordered primary-first) with nested attributes. Each
+  `ContactPerson` in turn `has_many :contact_channels` (phone, email, WhatsApp, website, …).
+  `EventVenue` and `EventSupplier` are both `Contactable`.
+- **`HasAddress`** (`[app/models/concerns/has_address.rb](app/models/concerns/has_address.rb)`) —
+  adds a single polymorphic `has_one :address`. Named `HasAddress` (not `Addressable`) to avoid
+  colliding with the `addressable` gem. `EventVenue` is `HasAddress`.
+
+Both associations use `accepts_nested_attributes_for` with `reject_if: :all_blank`, so empty
+contact/address rows in a sheet form are simply dropped.
 
 ---
 
@@ -206,6 +231,21 @@ is resolved by `[AccountSessionable](app/controllers/concerns/account_sessionabl
 After login, `[ApplicationController#after_sign_in_path_for](app/controllers/application_controller.rb)`
 auto-selects the account/wedding when there's only one (the common case for a couple),
 otherwise routes to a picker (`accounts_path` / `events_path`).
+
+### Collaborators & ownership
+
+An account can have more than one member. Membership is an `AccountUser` with a `role`
+(`coordinator`/`bride`/`groom`) and an `owner` boolean — a partial unique index enforces
+**exactly one owner per account**.
+
+- **Inviting:** `[Accounts::InviteCollaborator](app/services/accounts/invite_collaborator.rb)`
+  creates an `AccountCollaboratorInvite` (tokenized, 14-day expiry) and emails it via
+  `[AccountCollaboratorMailer](app/mailers/account_collaborator_mailer.rb)`.
+- **Accepting:** the invitee opens the tokenized `collaborations/:token` link;
+  `[Accounts::AcceptCollaboratorInvite](app/services/accounts/accept_collaborator_invite.rb)`
+  adds them to the account and marks the invite accepted.
+- **Transferring:** `[Accounts::TransferOwnership](app/services/accounts/transfer_ownership.rb)`
+  moves the `owner` flag to another existing member.
 
 ---
 
@@ -239,7 +279,11 @@ Complex controller actions are extracted into `app/services/<resource>/<verb>.rb
 `Result = Data.define(...)` pattern with a `success?` helper. Services receive **pre-filtered
 params** from the controller and never touch `params` directly. Examples:
 `[Accounts::Create](app/services/accounts/create.rb)`,
+`[Accounts::InviteCollaborator](app/services/accounts/invite_collaborator.rb)`,
+`[Accounts::AcceptCollaboratorInvite](app/services/accounts/accept_collaborator_invite.rb)`,
+`[Accounts::TransferOwnership](app/services/accounts/transfer_ownership.rb)`,
 `[EventVenues::Create](app/services/event_venues/create.rb)`,
+`[EventSuppliers::Create](app/services/event_suppliers/create.rb)`,
 `[Registrations::Create](app/services/registrations/create.rb)`.
 
 ### Datetime & timezone handling (important)
@@ -253,7 +297,7 @@ params** from the controller and never touch `params` directly. Examples:
 `[app/helpers/datetime_formatting.rb](app/helpers/datetime_formatting.rb)`
 (`format_event_datetime`, `format_event_date`), always passing an explicit
 `zone: record.time_zone`.
-- Pure calendar values (`payment_terms.due_date`, `payments.paid_at`) are `date` columns and
+- Pure calendar values (`payment_terms.due_date`, `remittances.paid_at`) are `date` columns and
 need no conversion.
 
 See `CLAUDE.md` → "Datetime and timezone handling" for the full rationale and the form-prefill
