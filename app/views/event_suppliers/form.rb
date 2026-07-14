@@ -38,67 +38,77 @@ class Views::EventSuppliers::Form < Views::Base
         FormFieldError { @event_supplier.errors[:name].first }
       end
 
-      FormField do
-        FormFieldLabel { "Category" }
-        Combobox(term: @event_supplier.supplier_category&.name) do
-          ComboboxTrigger(placeholder: "Select a category")
-          ComboboxPopover do
-            ComboboxSearchInput(placeholder: "Search categories...")
-            ComboboxList do
-              @supplier_categories.each do |cat|
-                ComboboxItem do
-                  ComboboxRadio(
-                    name:    "event_supplier[supplier_category_id]",
-                    value:   cat.id.to_s,
-                    checked: @event_supplier.supplier_category_id == cat.id
-                  )
-                  span(class: "truncate") { cat.name }
-                end
-              end
-              ComboboxEmptyState { "No category found." }
-            end
-          end
-        end
-        FormFieldError { @event_supplier.errors[:supplier_category_id].first }
-      end
-
-      FormField do
-        FormFieldLabel(for: "event_supplier_actual_cost", required: @event_supplier.persisted?) { "Actual Cost" }
-        div(class: "flex items-center gap-2") do
-          span(class: "text-sm text-muted-foreground") { currency_symbol_for(@event_supplier.currency) }
-          Input(
-            id:          "event_supplier_actual_cost",
-            type:        :number,
-            name:        "event_supplier[actual_cost]",
-            value:       number_with_precision(@event_supplier.actual_cost, precision: 2),
-            placeholder: "0.00",
-            step:        "0.01",
-            min:         "0",
-            required:    @event_supplier.persisted?
-          )
-        end
-        FormFieldError { @event_supplier.errors[:actual_cost].first }
-      end
-
-      if @event_supplier.status_booked?
+      div(class: "grid grid-cols-2 gap-4") do
         FormField do
-          FormFieldLabel(for: "event_supplier_booked_at", required: true) { "Booked At" }
-          Popover(options: { trigger: "click" }) do
-            PopoverTrigger(class: "w-full") do
-              Input(
-                type:            :string,
-                placeholder:     "Select a date",
-                id:              "event_supplier_booked_at",
-                name:            "event_supplier[booked_at]",
-                value:           @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date&.to_s,
-                data_controller: "ruby-ui--calendar-input"
-              )
-            end
-            PopoverContent do
-              Calendar(input_id: "#event_supplier_booked_at", selected_date: @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date)
+          FormFieldLabel(for: "event_supplier_actual_cost", required: @event_supplier.persisted?) { "Actual Cost" }
+          div(class: "flex items-center gap-2") do
+            span(class: "text-sm text-muted-foreground") { currency_symbol_for(@event_supplier.currency) }
+            Input(
+              id:          "event_supplier_actual_cost",
+              type:        :number,
+              name:        "event_supplier[actual_cost]",
+              value:       number_with_precision(@event_supplier.actual_cost, precision: 2),
+              placeholder: "0.00",
+              step:        "0.01",
+              min:         "0",
+              required:    @event_supplier.persisted?
+            )
+          end
+          FormFieldError { @event_supplier.errors[:actual_cost].first }
+        end
+
+        FormField do
+          FormFieldLabel { "Category" }
+          Combobox(term: @event_supplier.supplier_category&.name) do
+            ComboboxTrigger(placeholder: "Select a category")
+            ComboboxPopover do
+              ComboboxSearchInput(placeholder: "Search categories...")
+              ComboboxList do
+                @supplier_categories.each do |cat|
+                  ComboboxItem do
+                    ComboboxRadio(
+                      name:    "event_supplier[supplier_category_id]",
+                      value:   cat.id.to_s,
+                      checked: @event_supplier.supplier_category_id == cat.id
+                    )
+                    span(class: "truncate") { cat.name }
+                  end
+                end
+                ComboboxEmptyState { "No category found." }
+              end
             end
           end
-          FormFieldError { @event_supplier.errors[:booked_at].first }
+          FormFieldError { @event_supplier.errors[:supplier_category_id].first }
+        end
+      end
+
+      div(class: "grid grid-cols-2 gap-4") do
+        FormField do
+          FormFieldLabel(for: "event_supplier_website") { "Website" }
+          Input(id: "event_supplier_website", type: :text, name: "event_supplier[website]", value: @event_supplier.website.to_s, placeholder: "www.example.com", autocomplete: "organization")
+          FormFieldError { @event_supplier.errors[:website].first }
+        end
+
+        if @event_supplier.status_booked?
+          FormField do
+            FormFieldLabel(for: "event_supplier_booked_at", required: true) { "Booked At" }
+            Popover(options: { trigger: "click" }) do
+              PopoverTrigger(class: "w-full") do
+                Input(
+                  type:            :string,
+                  placeholder:     "Select a date",
+                  id:              "event_supplier_booked_at",
+                  name:            "event_supplier[booked_at]",
+                  value:           @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date&.to_s,
+                  data_controller: "ruby-ui--calendar-input"
+                )
+              end
+              PopoverContent do
+                Calendar(input_id: "#event_supplier_booked_at", selected_date: @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date)
+              end
+            end
+            FormFieldError { @event_supplier.errors[:booked_at].first }
+          end
         end
       end
 

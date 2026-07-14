@@ -126,8 +126,6 @@ class Views::EventVenues::ShowContent < Views::Base
     EventVenue.roles.keys.reject { |r| taken.include?(r) }
   end
 
-  # Bare domains (e.g. "www.wedclub.ph") are stored as-is; prepend a scheme so
-  # the link is absolute rather than resolving relative to the current path.
   def website_href
     url = @event_venue.website.to_s.strip
     url =~ %r{\A[a-z][a-z0-9+.-]*://}i ? url : "https://#{url}"
