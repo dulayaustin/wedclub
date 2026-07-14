@@ -60,6 +60,13 @@ class Views::EventSuppliers::ShowContent < Views::Base
       div(class: "space-y-6") do
         div(class: "grid grid-cols-2 gap-4") do
           detail_item("Category") { @event_supplier.supplier_category&.name || "—" }
+          detail_item("Website", value_class: "text-sm mt-0.5") do
+            if @event_supplier.website.present?
+              a(href: website_href, target: "_blank", rel: "noopener", class: "underline hover:text-foreground") { @event_supplier.website }
+            else
+              "—"
+            end
+          end
           detail_item("Actual Cost") do
             format_currency(@event_supplier.actual_cost, currency: @event_supplier.currency).presence || "—"
           end
@@ -108,6 +115,11 @@ class Views::EventSuppliers::ShowContent < Views::Base
     when "cancelled"   then :destructive
     else :outline
     end
+  end
+
+  def website_href
+    url = @event_supplier.website.to_s.strip
+    url =~ %r{\A[a-z][a-z0-9+.-]*://}i ? url : "https://#{url}"
   end
 
   def detail_item(label, value_class: "text-sm mt-0.5", &block)

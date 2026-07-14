@@ -6,6 +6,7 @@
 #  event_id             :bigint           not null
 #  supplier_category_id :bigint
 #  name                 :string           not null
+#  website              :string
 #  actual_cost          :decimal(10, 2)
 #  status               :integer          default(0), not null
 #  booked_at            :datetime
