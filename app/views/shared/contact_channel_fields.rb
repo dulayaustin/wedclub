@@ -51,9 +51,13 @@ class Views::Shared::ContactChannelFields < Views::Base
           type:    :button,
           variant: :ghost,
           size:    :sm,
-          class:   "shrink-0",
+          icon:    true,
+          class:   "cursor-pointer text-destructive hover:text-destructive shrink-0",
+          aria:    { label: "Remove channel" },
           data:    { action: "click->nested-form#remove" }
-        ) { "Remove" }
+        ) do
+          heroicon "trash", variant: :outline, options: { class: "size-4" }
+        end
       end
     end
   end
