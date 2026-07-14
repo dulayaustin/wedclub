@@ -29,13 +29,17 @@ class Views::Shared::ContactPersonsSection < Views::Base
 
           AccordionContent do
             div(class: "space-y-2 px-4 pb-4") do
-              div(class: "flex justify-end") do
+              div(class: "flex justify-end mt-2") do
                 Button(
                   type:    :button,
                   variant: :outline,
                   size:    :sm,
+                  class:   "gap-1.5 cursor-pointer",
                   data:    { action: "click->nested-form#add" }
-                ) { "Add Contact Person" }
+                ) do
+                  heroicon "plus", variant: :outline, options: { class: "size-4" }
+                  plain "Add Contact Person"
+                end
               end
 
               div(class: "space-y-3", data: { nested_form_target: "rows" }) do

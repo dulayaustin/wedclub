@@ -44,9 +44,13 @@ class Views::Shared::ContactPersonFields < Views::Base
           type:    :button,
           variant: :ghost,
           size:    :sm,
-          class:   "shrink-0",
+          icon:    true,
+          class:   "cursor-pointer text-destructive hover:text-destructive shrink-0",
+          aria:    { label: "Remove contact person" },
           data:    { action: "click->nested-form#remove" }
-        ) { "Remove" }
+        ) do
+          heroicon "trash", variant: :outline, options: { class: "size-4" }
+        end
       end
 
       FormField do
@@ -90,8 +94,12 @@ class Views::Shared::ContactPersonFields < Views::Base
           type:    :button,
           variant: :outline,
           size:    :sm,
+          class:   "gap-1.5 cursor-pointer",
           data:    { action: "click->nested-form#add" }
-        ) { "Add Channel" }
+        ) do
+          heroicon "plus", variant: :outline, options: { class: "size-4" }
+          plain "Add Channel"
+        end
       end
 
       div(class: "space-y-2", data: { nested_form_target: "rows" }) do
