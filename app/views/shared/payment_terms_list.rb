@@ -9,17 +9,18 @@ class Views::Shared::PaymentTermsList < Views::Base
   def view_template
     div(id: dom_id, class: "space-y-3 rounded-lg border p-4") do
       div(class: "flex items-center justify-between gap-3") do
-        div(class: "flex items-center gap-3") do
-          span(class: "text-sm font-medium") { "Payment Terms" }
-          remaining = initial_remaining
-          div(class: "flex items-center gap-1") do
-            span(class: "text-xs #{remaining_color_class(remaining)}") do
-              plain "Remaining: "
-              plain format_currency(remaining, currency: @payable.currency)
-            end
-            remaining_info_tooltip
+        span(class: "text-sm font-medium") { "Payment Terms" }
+        remaining = initial_remaining
+        div(class: "flex items-center gap-1") do
+          span(class: "text-xs #{remaining_color_class(remaining)}") do
+            plain "Remaining: "
+            plain format_currency(remaining, currency: @payable.currency)
           end
+          remaining_info_tooltip
         end
+      end
+
+      div(class: "flex justify-end mt-2") do
         render_add_dialog
       end
 
@@ -58,7 +59,15 @@ class Views::Shared::PaymentTermsList < Views::Base
   def render_add_dialog
     Dialog do
       DialogTrigger do
-        Button(variant: :outline, size: :sm, class: "cursor-pointer") { "Add Payment Term" }
+        Button(
+          type:    :button,
+          variant: :outline,
+          size:    :sm,
+          class:   "gap-1.5 cursor-pointer"
+        ) do
+          heroicon "plus", variant: :outline, options: { class: "size-4" }
+          plain "Add Payment Term"
+        end
       end
       DialogContent do
         DialogHeader do
