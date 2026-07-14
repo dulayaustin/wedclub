@@ -1,6 +1,6 @@
 # == Schema Information
 #
-# Table name: payments
+# Table name: remittances
 #
 #  id              :bigint           not null, primary key
 #  payable_type    :string           not null
@@ -15,7 +15,7 @@
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
 #
-class Payment < ApplicationRecord
+class Remittance < ApplicationRecord
   ALLOWED_RECEIPT_CONTENT_TYPES = %w[
     image/jpeg image/png image/gif image/webp image/heic application/pdf
   ].freeze

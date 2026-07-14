@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe PaymentTerm, type: :model do
   describe "associations" do
     it { should belong_to(:payable) }
-    it { should have_many(:payments).dependent(:destroy) }
+    it { should have_many(:remittances).dependent(:destroy) }
   end
 
   describe "#currency" do
@@ -197,15 +197,15 @@ RSpec.describe PaymentTerm, type: :model do
       end
 
       it "sums the amounts of associated payments" do
-        create(:payment, payable: supplier, payment_term: term, amount: 1000)
-        create(:payment, payable: supplier, payment_term: term, amount: 500.50)
+        create(:remittance, payable: supplier, payment_term: term, amount: 1000)
+        create(:remittance, payable: supplier, payment_term: term, amount: 500.50)
         expect(term.paid_amount).to eq(1500.50)
       end
     end
 
     describe "#remaining_amount" do
       it "is the absolute_amount minus the paid_amount" do
-        create(:payment, payable: supplier, payment_term: term, amount: 1500)
+        create(:remittance, payable: supplier, payment_term: term, amount: 1500)
         expect(term.remaining_amount).to eq(3500)
       end
 
@@ -222,24 +222,24 @@ RSpec.describe PaymentTerm, type: :model do
       end
 
       it "is :partial when paid less than the absolute amount" do
-        create(:payment, payable: supplier, payment_term: term, amount: 1000)
+        create(:remittance, payable: supplier, payment_term: term, amount: 1000)
         expect(term.payment_status).to eq(:partial)
       end
 
       it "is :paid when paid equals the absolute amount" do
-        create(:payment, payable: supplier, payment_term: term, amount: 5000)
+        create(:remittance, payable: supplier, payment_term: term, amount: 5000)
         expect(term.payment_status).to eq(:paid)
       end
 
       it "is :paid when overpaid" do
-        create(:payment, payable: supplier, payment_term: term, amount: 6000)
+        create(:remittance, payable: supplier, payment_term: term, amount: 6000)
         expect(term.payment_status).to eq(:paid)
       end
 
       it "is :partial when the total is unknown but payments exist" do
         no_cost  = create(:event_supplier, actual_cost: nil)
         pct_term = create(:payment_term, payable: no_cost, amount_type: :percentage, percentage: 50, amount_value: 1)
-        create(:payment, payable: no_cost, payment_term: pct_term, amount: 100)
+        create(:remittance, payable: no_cost, payment_term: pct_term, amount: 100)
         expect(pct_term.payment_status).to eq(:partial)
       end
     end
@@ -249,8 +249,8 @@ RSpec.describe PaymentTerm, type: :model do
     it "destroys associated payments" do
       supplier = create(:event_supplier, actual_cost: 1000)
       term     = create(:payment_term, payable: supplier)
-      create(:payment, payable: supplier, payment_term: term, amount: 100)
-      expect { term.destroy }.to change(Payment, :count).by(-1)
+      create(:remittance, payable: supplier, payment_term: term, amount: 100)
+      expect { term.destroy }.to change(Remittance, :count).by(-1)
     end
   end
 end

@@ -4,8 +4,8 @@ class Views::Shared::PaymentsSection < Views::Base
   def initialize(payable:, manageable: true)
     @payable = payable
     @manageable = manageable
-    @terms   = @payable.payment_terms.includes(:payments).to_a
-    @payments_by_term = @payable.payments.includes(:payment_term).order(:paid_at, :id).group_by(&:payment_term_id)
+    @terms   = @payable.payment_terms.includes(:remittances).to_a
+    @payments_by_term = @payable.remittances.includes(:payment_term).order(:paid_at, :id).group_by(&:payment_term_id)
   end
 
   def view_template
@@ -44,10 +44,10 @@ class Views::Shared::PaymentsSection < Views::Base
                 DialogTitle { "Record Payment" }
               end
               DialogMiddle do
-                render Views::Payments::Form.new(
-                  payment: Payment.new,
+                render Views::Remittances::Form.new(
+                  remittance: Remittance.new,
                   payable: @payable,
-                  form_id: "payment-add-form-#{payable_kind}-#{@payable.id}"
+                  form_id: "remittance-add-form-#{payable_kind}-#{@payable.id}"
                 )
               end
             end
@@ -121,11 +121,11 @@ class Views::Shared::PaymentsSection < Views::Base
                 DialogTitle { "Record Payment" }
               end
               DialogMiddle do
-                render Views::Payments::Form.new(
-                  payment:      Payment.new,
+                render Views::Remittances::Form.new(
+                  remittance:   Remittance.new,
                   payable:      @payable,
                   payment_term: term,
-                  form_id:      "payment-add-form-term-#{term.id}"
+                  form_id:      "remittance-add-form-term-#{term.id}"
                 )
               end
             end
@@ -145,7 +145,7 @@ class Views::Shared::PaymentsSection < Views::Base
   end
 
   def render_payment_row(payment)
-    div(id: "payment-row-#{payment.id}", class: "flex items-start justify-between gap-3 text-sm") do
+    div(id: "remittance-row-#{payment.id}", class: "flex items-start justify-between gap-3 text-sm") do
       div(class: "space-y-0.5") do
         div(class: "flex items-center gap-2") do
           span(class: "font-medium") { format_currency(payment.amount, currency: payment.currency) }
@@ -180,11 +180,11 @@ class Views::Shared::PaymentsSection < Views::Base
                 DialogTitle { "Edit Payment" }
               end
               DialogMiddle do
-                render Views::Payments::Form.new(
-                  payment:      payment,
+                render Views::Remittances::Form.new(
+                  remittance:   payment,
                   payable:      @payable,
                   payment_term: payment.payment_term,
-                  form_id:      "payment-edit-form-#{payment.id}"
+                  form_id:      "remittance-edit-form-#{payment.id}"
                 )
               end
             end
@@ -211,7 +211,7 @@ class Views::Shared::PaymentsSection < Views::Base
               AlertDialogFooter do
                 AlertDialogCancel(size: :sm) { "Cancel" }
                 Form(
-                  action: payment_path(payment),
+                  action: remittance_path(payment),
                   method: :post,
                   data:   { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }
                 ) do
@@ -229,7 +229,7 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def payment_subtitle(payment)
     parts = []
-    parts << Payment::PAYMENT_METHOD_LABELS[payment.payment_method] if payment.payment_method.present?
+    parts << Remittance::PAYMENT_METHOD_LABELS[payment.payment_method] if payment.payment_method.present?
     parts << payment.reference      if payment.reference.present?
     parts << payment.paid_by        if payment.paid_by.present?
     parts.join(" · ")

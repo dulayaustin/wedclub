@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-class Views::Payments::Form < Views::Base
-  def initialize(payment:, payable:, payment_term: nil, form_id:)
-    @payment      = payment
+class Views::Remittances::Form < Views::Base
+  def initialize(remittance:, payable:, payment_term: nil, form_id:)
+    @remittance   = remittance
     @payable      = payable
     @payment_term = payment_term
     @form_id      = form_id
@@ -21,7 +21,7 @@ class Views::Payments::Form < Views::Base
       }
     ) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-      input(type: :hidden, name: "_method", value: "patch") if @payment.persisted?
+      input(type: :hidden, name: "_method", value: "patch") if @remittance.persisted?
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
@@ -31,19 +31,19 @@ class Views::Payments::Form < Views::Base
             Input(
               id:          "#{field_prefix}_amount",
               type:        :number,
-              name:        "payment[amount]",
-              value:       number_with_precision(@payment.amount || default_amount, precision: 2),
+              name:        "remittance[amount]",
+              value:       number_with_precision(@remittance.amount || default_amount, precision: 2),
               placeholder: "0.00",
               step:        "0.01",
               min:         "0.01",
-              required:    !@payment.persisted?,
-              disabled:    @payment.persisted?
+              required:    !@remittance.persisted?,
+              disabled:    @remittance.persisted?
             )
           end
-          if @payment.persisted?
+          if @remittance.persisted?
             p(class: "text-xs text-muted-foreground") { "Amount can't be changed after recording." }
           end
-          FormFieldError { @payment.errors[:amount].first }
+          FormFieldError { @remittance.errors[:amount].first }
         end
 
         FormField do
@@ -51,11 +51,11 @@ class Views::Payments::Form < Views::Base
           Input(
             id:       "#{field_prefix}_paid_at",
             type:     :date,
-            name:     "payment[paid_at]",
-            value:    (@payment.paid_at || Date.current).to_s,
+            name:     "remittance[paid_at]",
+            value:    (@remittance.paid_at || Date.current).to_s,
             required: true
           )
-          FormFieldError { @payment.errors[:paid_at].first }
+          FormFieldError { @remittance.errors[:paid_at].first }
         end
       end
 
@@ -64,25 +64,25 @@ class Views::Payments::Form < Views::Base
           FormFieldLabel(for: "#{field_prefix}_payment_method", required: true) { "Payment Method" }
           Select do
             SelectInput(
-              name:     "payment[payment_method]",
-              value:    @payment.payment_method.to_s,
+              name:     "remittance[payment_method]",
+              value:    @remittance.payment_method.to_s,
               id:       "#{field_prefix}_payment_method",
               required: true
             )
             SelectTrigger do
               SelectValue(placeholder: "Select payment method", id: "#{field_prefix}_payment_method") do
-                Payment::PAYMENT_METHOD_LABELS[@payment.payment_method]
+                Remittance::PAYMENT_METHOD_LABELS[@remittance.payment_method]
               end
             end
             SelectContent(outlet_id: "#{field_prefix}_payment_method") do
               SelectGroup do
-                Payment::PAYMENT_METHOD_LABELS.each do |key, label|
+                Remittance::PAYMENT_METHOD_LABELS.each do |key, label|
                   SelectItem(value: key) { label }
                 end
               end
             end
           end
-          FormFieldError { @payment.errors[:payment_method].first }
+          FormFieldError { @remittance.errors[:payment_method].first }
         end
 
         FormField do
@@ -90,11 +90,11 @@ class Views::Payments::Form < Views::Base
           Input(
             id:          "#{field_prefix}_paid_by",
             type:        :text,
-            name:        "payment[paid_by]",
-            value:       @payment.paid_by.to_s,
+            name:        "remittance[paid_by]",
+            value:       @remittance.paid_by.to_s,
             placeholder: "e.g. Couple, Bride's parents"
           )
-          FormFieldError { @payment.errors[:paid_by].first }
+          FormFieldError { @remittance.errors[:paid_by].first }
         end
       end
 
@@ -103,42 +103,42 @@ class Views::Payments::Form < Views::Base
         Input(
           id:          "#{field_prefix}_reference",
           type:        :text,
-          name:        "payment[reference]",
-          value:       @payment.reference.to_s,
+          name:        "remittance[reference]",
+          value:       @remittance.reference.to_s,
           placeholder: "Transaction ID, receipt #, etc."
         )
-        FormFieldError { @payment.errors[:reference].first }
+        FormFieldError { @remittance.errors[:reference].first }
       end
 
       FormField do
         FormFieldLabel(for: "#{field_prefix}_notes") { "Notes" }
         Textarea(
           id:    "#{field_prefix}_notes",
-          name:  "payment[notes]",
+          name:  "remittance[notes]",
           rows:  3
-        ) { @payment.notes.to_s }
-        FormFieldError { @payment.errors[:notes].first }
+        ) { @remittance.notes.to_s }
+        FormFieldError { @remittance.errors[:notes].first }
       end
 
       FormField do
         FormFieldLabel(for: "#{field_prefix}_receipt", class: "cursor-pointer") { "Receipt" }
-        if @payment.persisted? && @payment.receipt.attached?
+        if @remittance.persisted? && @remittance.receipt.attached?
           div(class: "mb-2 text-sm text-muted-foreground") do
             a(
-              href:   rails_blob_path(@payment.receipt, disposition: :attachment),
+              href:   rails_blob_path(@remittance.receipt, disposition: :attachment),
               target: "_blank",
               class:  "underline hover:text-foreground"
-            ) { @payment.receipt.filename.to_s }
+            ) { @remittance.receipt.filename.to_s }
             span(class: "ml-2 text-xs") { "(replace below)" }
           end
         end
         Input(
           id:     "#{field_prefix}_receipt",
           type:   :file,
-          name:   "payment[receipt]",
+          name:   "remittance[receipt]",
           accept: "image/*,application/pdf"
         )
-        FormFieldError { @payment.errors[:receipt].first }
+        FormFieldError { @remittance.errors[:receipt].first }
       end
 
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
@@ -152,19 +152,19 @@ class Views::Payments::Form < Views::Base
   end
 
   def form_url
-    if @payment.persisted?
-      payment_path(@payment)
+    if @remittance.persisted?
+      remittance_path(@remittance)
     elsif @payment_term
-      payment_term_payments_path(@payment_term)
+      payment_term_remittances_path(@payment_term)
     elsif @payable.is_a?(EventSupplier)
-      event_supplier_payments_path(@payable)
+      event_supplier_remittances_path(@payable)
     elsif @payable.is_a?(EventVenue)
-      event_venue_payments_path(@payable)
+      event_venue_remittances_path(@payable)
     end
   end
 
   def submit_label
-    @payment.persisted? ? "Update Payment" : "Record Payment"
+    @remittance.persisted? ? "Update Payment" : "Record Payment"
   end
 
   def default_amount

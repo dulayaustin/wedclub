@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_14_152338) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_14_154809) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -202,7 +202,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_14_152338) do
     t.index ["payable_type", "payable_id"], name: "index_payment_terms_on_payable"
   end
 
-  create_table "payments", force: :cascade do |t|
+  create_table "remittances", force: :cascade do |t|
     t.decimal "amount", precision: 10, scale: 2, null: false
     t.datetime "created_at", null: false
     t.text "notes"
@@ -214,9 +214,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_14_152338) do
     t.bigint "payment_term_id"
     t.string "reference"
     t.datetime "updated_at", null: false
-    t.index ["payable_type", "payable_id", "paid_at"], name: "index_payments_on_payable_and_paid_at"
-    t.index ["payable_type", "payable_id"], name: "index_payments_on_payable"
-    t.index ["payment_term_id"], name: "index_payments_on_payment_term_id"
+    t.index ["payable_type", "payable_id", "paid_at"], name: "index_remittances_on_payable_and_paid_at"
+    t.index ["payable_type", "payable_id"], name: "index_remittances_on_payable"
+    t.index ["payment_term_id"], name: "index_remittances_on_payment_term_id"
   end
 
   create_table "supplier_categories", force: :cascade do |t|
@@ -256,6 +256,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_14_152338) do
   add_foreign_key "events", "accounts"
   add_foreign_key "guest_categories", "events"
   add_foreign_key "guests", "events"
-  add_foreign_key "payments", "payment_terms"
+  add_foreign_key "remittances", "payment_terms"
   add_foreign_key "supplier_categories", "events"
 end

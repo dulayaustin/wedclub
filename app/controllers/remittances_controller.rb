@@ -1,4 +1,4 @@
-class PaymentsController < ApplicationController
+class RemittancesController < ApplicationController
   before_action :require_account
   before_action :require_event
 
@@ -6,64 +6,64 @@ class PaymentsController < ApplicationController
     parent = find_parent
     return redirect_to(event_path(current_event), alert: "Payable not found.") if parent.nil?
 
-    @payment = parent.payments.new(payment_params)
+    @remittance = parent.remittances.new(remittance_params)
 
-    if @payment.save
+    if @remittance.save
       respond_to do |format|
-        format.turbo_stream { render turbo_stream: streams_after_change(@payment.payable) }
-        format.html         { redirect_to show_path_for(@payment.payable) }
+        format.turbo_stream { render turbo_stream: streams_after_change(@remittance.payable) }
+        format.html         { redirect_to show_path_for(@remittance.payable) }
       end
     else
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace(
             form_dom_id_for(parent),
-            render_to_string(Views::Payments::Form.new(
-              payment:      @payment,
-              payable:      @payment.payable || payable_for(parent),
-              payment_term: payment_term_for(parent, @payment),
+            render_to_string(Views::Remittances::Form.new(
+              remittance:   @remittance,
+              payable:      @remittance.payable || payable_for(parent),
+              payment_term: payment_term_for(parent, @remittance),
               form_id:      form_dom_id_for(parent)
             ), layout: false)
           ), status: :unprocessable_entity
         end
-        format.html { redirect_to show_path_for(@payment.payable || payable_for(parent)), alert: "Could not record payment." }
+        format.html { redirect_to show_path_for(@remittance.payable || payable_for(parent)), alert: "Could not record payment." }
       end
     end
   end
 
   def update
-    @payment = find_payment
-    return redirect_to(event_path(current_event), alert: "Payment not found.") if @payment.nil?
+    @remittance = find_remittance
+    return redirect_to(event_path(current_event), alert: "Payment not found.") if @remittance.nil?
 
-    if @payment.update(payment_params.except(:amount))
+    if @remittance.update(remittance_params.except(:amount))
       respond_to do |format|
-        format.turbo_stream { render turbo_stream: streams_after_change(@payment.payable) }
-        format.html         { redirect_to show_path_for(@payment.payable) }
+        format.turbo_stream { render turbo_stream: streams_after_change(@remittance.payable) }
+        format.html         { redirect_to show_path_for(@remittance.payable) }
       end
     else
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace(
-            "payment-edit-form-#{@payment.id}",
-            render_to_string(Views::Payments::Form.new(
-              payment:      @payment,
-              payable:      @payment.payable,
-              payment_term: @payment.payment_term,
-              form_id:      "payment-edit-form-#{@payment.id}"
+            "remittance-edit-form-#{@remittance.id}",
+            render_to_string(Views::Remittances::Form.new(
+              remittance:   @remittance,
+              payable:      @remittance.payable,
+              payment_term: @remittance.payment_term,
+              form_id:      "remittance-edit-form-#{@remittance.id}"
             ), layout: false)
           ), status: :unprocessable_entity
         end
-        format.html { redirect_to show_path_for(@payment.payable), alert: "Could not update payment." }
+        format.html { redirect_to show_path_for(@remittance.payable), alert: "Could not update payment." }
       end
     end
   end
 
   def destroy
-    @payment = find_payment
-    return redirect_to(event_path(current_event), alert: "Payment not found.") if @payment.nil?
+    @remittance = find_remittance
+    return redirect_to(event_path(current_event), alert: "Payment not found.") if @remittance.nil?
 
-    payable = @payment.payable
-    @payment.destroy
+    payable = @remittance.payable
+    @remittance.destroy
 
     respond_to do |format|
       format.turbo_stream { render turbo_stream: streams_after_change(payable) }
@@ -85,26 +85,26 @@ class PaymentsController < ApplicationController
     end
   end
 
-  def find_payment
-    payment = Payment.find_by(id: params[:id])
-    return nil unless payment&.payable&.event_id == current_event.id
-    payment
+  def find_remittance
+    remittance = Remittance.find_by(id: params[:id])
+    return nil unless remittance&.payable&.event_id == current_event.id
+    remittance
   end
 
   def payable_for(parent)
     parent.is_a?(PaymentTerm) ? parent.payable : parent
   end
 
-  def payment_term_for(parent, payment)
+  def payment_term_for(parent, remittance)
     return parent if parent.is_a?(PaymentTerm)
-    payment.payment_term
+    remittance.payment_term
   end
 
   def form_dom_id_for(parent)
     case parent
-    when PaymentTerm   then "payment-add-form-term-#{parent.id}"
-    when EventSupplier then "payment-add-form-supplier-#{parent.id}"
-    when EventVenue    then "payment-add-form-venue-#{parent.id}"
+    when PaymentTerm   then "remittance-add-form-term-#{parent.id}"
+    when EventSupplier then "remittance-add-form-supplier-#{parent.id}"
+    when EventVenue    then "remittance-add-form-venue-#{parent.id}"
     end
   end
 
@@ -130,9 +130,9 @@ class PaymentsController < ApplicationController
     end
   end
 
-  def payment_params
+  def remittance_params
     permitted = params.expect(
-      payment: [ :amount, :paid_at, :payment_method, :paid_by, :reference, :notes, :receipt ]
+      remittance: [ :amount, :paid_at, :payment_method, :paid_by, :reference, :notes, :receipt ]
     )
     permitted.delete(:payment_method) if permitted[:payment_method].blank?
     permitted.delete(:paid_by)        if permitted[:paid_by].blank?

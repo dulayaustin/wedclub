@@ -20,7 +20,7 @@
 #
 class PaymentTerm < ApplicationRecord
   belongs_to :payable, polymorphic: true
-  has_many :payments, dependent: :destroy
+  has_many :remittances, dependent: :destroy
 
   delegate :time_zone, to: :payable, allow_nil: true
   delegate :currency,  to: :payable, allow_nil: true
@@ -63,7 +63,7 @@ class PaymentTerm < ApplicationRecord
   end
 
   def paid_amount
-    payments.sum(:amount)
+    remittances.sum(:amount)
   end
 
   def remaining_amount
@@ -73,7 +73,7 @@ class PaymentTerm < ApplicationRecord
   end
 
   def payment_status
-    return :unpaid if payments.none?
+    return :unpaid if remittances.none?
     total = absolute_amount
     return :paid if total.present? && total.positive? && paid_amount >= total
     :partial
