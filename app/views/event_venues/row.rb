@@ -41,7 +41,7 @@ class Views::EventVenues::Row < Views::Base
               SheetTrigger do
                 Tooltip do
                   TooltipTrigger do
-                    Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                    Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Edit" }) do
                       heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
                     end
                   end
@@ -69,7 +69,7 @@ class Views::EventVenues::Row < Views::Base
               SheetTrigger do
                 Tooltip do
                   TooltipTrigger do
-                    Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Contract & Payment Terms" }) do
+                    Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Contract & Payment Terms" }) do
                       heroicon "document-text", variant: :outline, options: { class: "size-4" }
                     end
                   end
@@ -98,7 +98,7 @@ class Views::EventVenues::Row < Views::Base
                 input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
                 input(type: :hidden, name: "_method", value: "patch")
                 input(type: :hidden, name: "event_venue[status]", value: "booked")
-                Button(type: :submit, size: :sm, class: "cursor-pointer bg-green-600 text-white shadow hover:bg-green-700") { "Book" }
+                Button(type: :submit, size: :sm, class: "bg-green-600 text-white shadow hover:bg-green-700") { "Book" }
               end
             else
               Tooltip do
@@ -111,7 +111,7 @@ class Views::EventVenues::Row < Views::Base
           elsif @event_venue.status_booked?
             AlertDialog do
               AlertDialogTrigger do
-                Button(variant: :destructive, size: :sm, class: "cursor-pointer") { "Cancel" }
+                Button(variant: :destructive, size: :sm) { "Cancel" }
               end
               AlertDialogContent do
                 AlertDialogHeader do
@@ -136,7 +136,7 @@ class Views::EventVenues::Row < Views::Base
             AlertDialogTrigger do
               Tooltip do
                 TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer text-destructive hover:text-destructive", aria: { label: "Delete" }) do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "text-destructive hover:text-destructive", aria: { label: "Delete" }) do
                     heroicon "trash", variant: :outline, options: { class: "size-4" }
                   end
                 end

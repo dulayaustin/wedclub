@@ -34,7 +34,7 @@ class Views::Shared::ContactPersonsSection < Views::Base
                   type:    :button,
                   variant: :outline,
                   size:    :sm,
-                  class:   "gap-1.5 cursor-pointer",
+                  class:   "gap-1.5",
                   data:    { action: "click->nested-form#add" }
                 ) do
                   heroicon "plus", variant: :outline, options: { class: "size-4" }

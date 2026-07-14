@@ -91,7 +91,7 @@ class Views::Accounts::MembersList < Views::Base
   def render_revoke_action(invite)
     AlertDialog do
       AlertDialogTrigger do
-        Button(variant: :destructive, size: :sm, class: "cursor-pointer") { "Revoke" }
+        Button(variant: :destructive, size: :sm) { "Revoke" }
       end
       AlertDialogContent do
         AlertDialogHeader do

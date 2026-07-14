@@ -34,7 +34,7 @@ class Views::Shared::PaymentsSection < Views::Base
         if @manageable
           Dialog do
             DialogTrigger do
-              Button(variant: :outline, size: :sm, class: "gap-1.5 cursor-pointer") do
+              Button(variant: :outline, size: :sm, class: "gap-1.5") do
                 heroicon "plus", variant: :outline, options: { class: "size-4" }
                 plain "Record Payment"
               end
@@ -111,7 +111,7 @@ class Views::Shared::PaymentsSection < Views::Base
         div(class: "flex justify-center") do
           Dialog do
             DialogTrigger do
-              Button(variant: :outline, size: :sm, class: "gap-1.5 cursor-pointer") do
+              Button(variant: :outline, size: :sm, class: "gap-1.5") do
                 heroicon "plus", variant: :outline, options: { class: "size-4" }
                 plain "Record Payment"
               end
@@ -168,7 +168,7 @@ class Views::Shared::PaymentsSection < Views::Base
             DialogTrigger do
               Tooltip do
                 TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Edit" }) do
                     heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
                   end
                 end
@@ -194,7 +194,7 @@ class Views::Shared::PaymentsSection < Views::Base
             AlertDialogTrigger do
               Tooltip do
                 TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer text-destructive hover:text-destructive", aria: { label: "Delete" }) do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "text-destructive hover:text-destructive", aria: { label: "Delete" }) do
                     heroicon "trash", variant: :outline, options: { class: "size-4" }
                   end
                 end

@@ -28,7 +28,7 @@ class Views::Accounts::MemberRow < Views::Base
   def render_transfer_action(user)
     AlertDialog do
       AlertDialogTrigger do
-        Button(variant: :outline, size: :sm, class: "cursor-pointer") { "Make owner" }
+        Button(variant: :outline, size: :sm) { "Make owner" }
       end
       AlertDialogContent do
         AlertDialogHeader do

@@ -18,7 +18,7 @@ class Views::Events::Row < Views::Base
               SheetTrigger do
                 Tooltip do
                   TooltipTrigger do
-                    Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                    Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Edit" }) do
                       heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
                     end
                   end

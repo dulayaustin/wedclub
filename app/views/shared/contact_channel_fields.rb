@@ -52,7 +52,7 @@ class Views::Shared::ContactChannelFields < Views::Base
           variant: :ghost,
           size:    :sm,
           icon:    true,
-          class:   "cursor-pointer text-destructive hover:text-destructive shrink-0",
+          class:   "text-destructive hover:text-destructive shrink-0",
           aria:    { label: "Remove channel" },
           data:    { action: "click->nested-form#remove" }
         ) do
