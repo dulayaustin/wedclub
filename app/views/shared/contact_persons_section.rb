@@ -54,7 +54,7 @@ class Views::Shared::ContactPersonsSection < Views::Base
 
               template(data: { nested_form_target: "template" }) do
                 render Views::Shared::ContactPersonFields.new(
-                  contact_person: ContactPerson.new,
+                  contact_person: ContactPerson.new.tap { |person| person.contact_channels.build },
                   index:          "__PERSON_INDEX__",
                   parent_param:   @parent_param
                 )
