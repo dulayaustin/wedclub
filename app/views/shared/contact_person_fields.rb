@@ -45,7 +45,7 @@ class Views::Shared::ContactPersonFields < Views::Base
           variant: :ghost,
           size:    :sm,
           icon:    true,
-          class:   "cursor-pointer text-destructive hover:text-destructive shrink-0",
+          class:   "text-destructive hover:text-destructive shrink-0",
           aria:    { label: "Remove contact person" },
           data:    { action: "click->nested-form#remove" }
         ) do
@@ -94,7 +94,7 @@ class Views::Shared::ContactPersonFields < Views::Base
           type:    :button,
           variant: :outline,
           size:    :sm,
-          class:   "gap-1.5 cursor-pointer",
+          class:   "gap-1.5",
           data:    { action: "click->nested-form#add" }
         ) do
           heroicon "plus", variant: :outline, options: { class: "size-4" }

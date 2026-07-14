@@ -10,7 +10,8 @@ module RubyUI
 
     def default_attrs
       {
-        data: { action: "click->ruby-ui--sheet#open" }
+        class: "cursor-pointer",
+        data:  { action: "click->ruby-ui--sheet#open" }
       }
     end
   end

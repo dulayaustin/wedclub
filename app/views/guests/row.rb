@@ -22,7 +22,7 @@ class Views::Guests::Row < Views::Base
             SheetTrigger do
               Tooltip do
                 TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit" }) do
+                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Edit" }) do
                     heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
                   end
                 end
@@ -48,7 +48,7 @@ class Views::Guests::Row < Views::Base
             AlertDialogTrigger do
               Tooltip do
                 TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer text-destructive hover:text-destructive", aria: { label: "Delete" }) do
+                  Button(variant: :ghost, size: :sm, icon: true, class: "text-destructive hover:text-destructive", aria: { label: "Delete" }) do
                     heroicon "trash", variant: :outline, options: { class: "size-4" }
                   end
                 end

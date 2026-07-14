@@ -63,7 +63,7 @@ class Views::Shared::PaymentTermsList < Views::Base
           type:    :button,
           variant: :outline,
           size:    :sm,
-          class:   "gap-1.5 cursor-pointer"
+          class:   "gap-1.5"
         ) do
           heroicon "plus", variant: :outline, options: { class: "size-4" }
           plain "Add Payment Term"
@@ -87,7 +87,7 @@ class Views::Shared::PaymentTermsList < Views::Base
   def render_edit_dialog(term)
     Dialog do
       DialogTrigger do
-        Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer", aria: { label: "Edit payment term" }) do
+        Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Edit payment term" }) do
           heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
         end
       end
@@ -109,7 +109,7 @@ class Views::Shared::PaymentTermsList < Views::Base
   def render_delete_dialog(term)
     AlertDialog do
       AlertDialogTrigger do
-        Button(variant: :ghost, size: :sm, icon: true, class: "cursor-pointer text-destructive hover:text-destructive", aria: { label: "Delete payment term" }) do
+        Button(variant: :ghost, size: :sm, icon: true, class: "text-destructive hover:text-destructive", aria: { label: "Delete payment term" }) do
           heroicon "trash", variant: :outline, options: { class: "size-4" }
         end
       end
