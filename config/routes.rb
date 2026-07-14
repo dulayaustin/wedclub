@@ -34,16 +34,16 @@ Rails.application.routes.draw do
   resources :event_venues, only: [ :index, :show, :create, :update, :destroy ] do
     resource :contract, only: [ :update ], module: :event_venues
     resources :payment_terms, only: [ :create ]
-    resources :payments, only: [ :create ]
+    resources :remittances, only: [ :create ]
   end
   resources :supplier_categories, only: [ :index, :create, :update, :destroy ]
   resources :event_suppliers, only: [ :index, :show, :create, :update, :destroy ] do
     resource :contract, only: [ :update ], module: :event_suppliers
     resources :payment_terms, only: [ :create ]
-    resources :payments, only: [ :create ]
+    resources :remittances, only: [ :create ]
   end
   resources :payment_terms, only: [ :update, :destroy ] do
-    resources :payments, only: [ :create ]
+    resources :remittances, only: [ :create ]
   end
-  resources :payments, only: [ :update, :destroy ]
+  resources :remittances, only: [ :update, :destroy ]
 end

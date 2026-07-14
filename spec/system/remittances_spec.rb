@@ -27,16 +27,16 @@ RSpec.describe "Payments", type: :system, js: true do
         click_button "Record Payment"
       end
 
-      within("form#payment-add-form-supplier-#{supplier.id}") do
-        find("#payment_add_form_supplier_#{supplier.id}_amount").set("2000")
+      within("form#remittance-add-form-supplier-#{supplier.id}") do
+        find("#remittance_add_form_supplier_#{supplier.id}_amount").set("2000")
         choose_payment_method("cash")
         click_button "Record Payment"
       end
 
       expect(page).to have_text("Paid ₱2,000.00 of ₱5,000.00")
       expect(page).to have_css("[role='status'], span, div", text: "Partial")
-      expect(supplier.reload.payments.size).to eq(1)
-      payment = supplier.payments.first
+      expect(supplier.reload.remittances.size).to eq(1)
+      payment = supplier.remittances.first
       expect(payment.amount).to eq(2_000)
       expect(payment.payment_method).to eq("cash")
       expect(payment.payment_term_id).to be_nil
@@ -58,8 +58,8 @@ RSpec.describe "Payments", type: :system, js: true do
         click_button "Record Payment"
       end
 
-      within("form#payment-add-form-term-#{term.id}") do
-        find("#payment_add_form_term_#{term.id}_amount").set("3000")
+      within("form#remittance-add-form-term-#{term.id}") do
+        find("#remittance_add_form_term_#{term.id}_amount").set("3000")
         choose_payment_method("cash")
         click_button "Record Payment"
       end
@@ -72,8 +72,8 @@ RSpec.describe "Payments", type: :system, js: true do
       within("#payment-term-#{term.id}") do
         click_button "Record Payment"
       end
-      within("form#payment-add-form-term-#{term.id}") do
-        find("#payment_add_form_term_#{term.id}_amount").set("2000")
+      within("form#remittance-add-form-term-#{term.id}") do
+        find("#remittance_add_form_term_#{term.id}_amount").set("2000")
         choose_payment_method("cash")
         click_button "Record Payment"
       end
@@ -93,20 +93,20 @@ RSpec.describe "Payments", type: :system, js: true do
   describe "editing a payment" do
     let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Edit Florals", actual_cost: 5_000) }
     let!(:payment) do
-      create(:payment, payable: supplier, amount: 1_000, paid_at: Date.current,
+      create(:remittance, payable: supplier, amount: 1_000, paid_at: Date.current,
                        payment_method: :cash, reference: "OLD-REF")
     end
 
     it "disables the amount field and updates other fields" do
       visit event_supplier_path(supplier)
 
-      within("#payment-row-#{payment.id}") do
+      within("#remittance-row-#{payment.id}") do
         find("button[aria-label='Edit']").click
       end
 
-      within("form#payment-edit-form-#{payment.id}") do
-        expect(page).to have_field("payment_edit_form_#{payment.id}_amount", disabled: true)
-        fill_in "payment_edit_form_#{payment.id}_reference", with: "NEW-REF"
+      within("form#remittance-edit-form-#{payment.id}") do
+        expect(page).to have_field("remittance_edit_form_#{payment.id}_amount", disabled: true)
+        fill_in "remittance_edit_form_#{payment.id}_reference", with: "NEW-REF"
         click_button "Update Payment"
       end
 
@@ -119,19 +119,19 @@ RSpec.describe "Payments", type: :system, js: true do
 
   describe "deleting a payment" do
     let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Refund Florals", actual_cost: 5_000) }
-    let!(:payment) { create(:payment, payable: supplier, amount: 1_000, paid_at: Date.current) }
+    let!(:payment) { create(:remittance, payable: supplier, amount: 1_000, paid_at: Date.current) }
 
     it "removes the payment and reverts the status" do
       visit event_supplier_path(supplier)
 
-      within("#payment-row-#{payment.id}") do
+      within("#remittance-row-#{payment.id}") do
         click_button "Delete"
       end
       find("[role='alertdialog'] button", text: "Delete").trigger("click")
 
-      expect(page).not_to have_css("#payment-row-#{payment.id}")
+      expect(page).not_to have_css("#remittance-row-#{payment.id}")
       expect(page).to have_text("Paid ₱0.00 of ₱5,000.00")
-      expect(supplier.reload.payments.count).to eq(0)
+      expect(supplier.reload.remittances.count).to eq(0)
     end
   end
 
@@ -145,14 +145,14 @@ RSpec.describe "Payments", type: :system, js: true do
         click_button "Record Payment"
       end
 
-      within("form#payment-add-form-venue-#{event_venue.id}") do
-        find("#payment_add_form_venue_#{event_venue.id}_amount").set("3500")
+      within("form#remittance-add-form-venue-#{event_venue.id}") do
+        find("#remittance_add_form_venue_#{event_venue.id}_amount").set("3500")
         choose_payment_method("cash")
         click_button "Record Payment"
       end
 
       expect(page).to have_text("Paid ₱3,500.00 of ₱8,000.00")
-      expect(event_venue.reload.payments.size).to eq(1)
+      expect(event_venue.reload.remittances.size).to eq(1)
     end
   end
 end

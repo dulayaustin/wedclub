@@ -5,7 +5,7 @@ RSpec.describe EventVenue, type: :model do
     it { should belong_to(:event) }
     it { should have_one(:address).dependent(:destroy) }
     it { should have_many(:payment_terms).dependent(:destroy) }
-    it { should have_many(:payments).dependent(:destroy) }
+    it { should have_many(:remittances).dependent(:destroy) }
     it { should have_many(:contact_persons).dependent(:destroy) }
   end
 
@@ -55,19 +55,19 @@ RSpec.describe EventVenue, type: :model do
     let(:event_venue) { create(:event_venue, actual_cost: 20_000) }
 
     it "destroys associated payments when destroyed" do
-      create(:payment, payable: event_venue, amount: 100)
-      expect { event_venue.destroy }.to change(Payment, :count).by(-1)
+      create(:remittance, payable: event_venue, amount: 100)
+      expect { event_venue.destroy }.to change(Remittance, :count).by(-1)
     end
 
     it "sums payments across direct and term-allocated entries" do
       term = create(:payment_term, payable: event_venue)
-      create(:payment, payable: event_venue, payment_term: term, amount: 7500)
-      create(:payment, payable: event_venue, amount: 2500)
+      create(:remittance, payable: event_venue, payment_term: term, amount: 7500)
+      create(:remittance, payable: event_venue, amount: 2500)
       expect(event_venue.paid_amount).to eq(10_000)
     end
 
     it "computes :paid status when total is reached" do
-      create(:payment, payable: event_venue, amount: 20_000)
+      create(:remittance, payable: event_venue, amount: 20_000)
       expect(event_venue.payment_status).to eq(:paid)
     end
 

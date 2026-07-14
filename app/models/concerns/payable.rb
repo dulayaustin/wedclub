@@ -7,7 +7,7 @@ module Payable
              as: :payable,
              dependent: :destroy
 
-    has_many :payments, as: :payable, dependent: :destroy
+    has_many :remittances, as: :payable, dependent: :destroy
   end
 
   def time_zone
@@ -30,7 +30,7 @@ module Payable
   end
 
   def paid_amount
-    payments.sum(:amount)
+    remittances.sum(:amount)
   end
 
   def remaining_amount
@@ -40,7 +40,7 @@ module Payable
   end
 
   def payment_status
-    return :unpaid if payments.none?
+    return :unpaid if remittances.none?
     total = payment_terms_total
     return :paid if total.present? && total.positive? && paid_amount >= total
     :partial

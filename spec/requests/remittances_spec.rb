@@ -17,22 +17,22 @@ RSpec.describe "Payments", type: :request do
   describe "POST /event_suppliers/:event_supplier_id/payments" do
     it "creates a payment when payment_method is present" do
       expect do
-        post event_supplier_payments_path(supplier), params: {
-          payment: { amount: "2000", paid_at: Date.current.to_s, payment_method: "cash" }
+        post event_supplier_remittances_path(supplier), params: {
+          remittance: { amount: "2000", paid_at: Date.current.to_s, payment_method: "cash" }
         }
-      end.to change(supplier.payments, :count).by(1)
+      end.to change(supplier.remittances, :count).by(1)
 
-      payment = supplier.payments.order(:created_at).last
+      payment = supplier.remittances.order(:created_at).last
       expect(payment.amount).to eq(2_000)
       expect(payment.payment_method).to eq("cash")
     end
 
     it "rejects a payment without a payment_method" do
       expect do
-        post event_supplier_payments_path(supplier),
-             params: { payment: { amount: "2000", paid_at: Date.current.to_s } },
+        post event_supplier_remittances_path(supplier),
+             params: { remittance: { amount: "2000", paid_at: Date.current.to_s } },
              headers: { "Accept" => "text/vnd.turbo-stream.html" }
-      end.not_to change(Payment, :count)
+      end.not_to change(Remittance, :count)
 
       expect(response).to have_http_status(422)
     end
@@ -40,13 +40,13 @@ RSpec.describe "Payments", type: :request do
 
   describe "PATCH /payments/:id" do
     let!(:payment) do
-      create(:payment, payable: supplier, amount: 2_000, paid_at: Date.current,
+      create(:remittance, payable: supplier, amount: 2_000, paid_at: Date.current,
                        payment_method: :cash, reference: "OLD-REF")
     end
 
     it "updates other fields but never changes the amount" do
-      patch payment_path(payment), params: {
-        payment: { amount: "9999", reference: "NEW-REF" }
+      patch remittance_path(payment), params: {
+        remittance: { amount: "9999", reference: "NEW-REF" }
       }
 
       payment.reload
@@ -67,15 +67,15 @@ RSpec.describe "Payments", type: :request do
     end
 
     before do
-      create(:payment, payable: booked_supplier, payment_term: paid_term,
+      create(:remittance, payable: booked_supplier, payment_term: paid_term,
                        amount: 3_000, paid_at: Date.current, payment_method: :cash)
     end
 
     it "renders the add-payment form for an unpaid term but hides it for a paid term" do
       get event_supplier_path(booked_supplier)
 
-      expect(response.body).to include("payment-add-form-term-#{unpaid_term.id}")
-      expect(response.body).not_to include("payment-add-form-term-#{paid_term.id}")
+      expect(response.body).to include("remittance-add-form-term-#{unpaid_term.id}")
+      expect(response.body).not_to include("remittance-add-form-term-#{paid_term.id}")
     end
   end
 end

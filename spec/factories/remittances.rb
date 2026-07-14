@@ -1,5 +1,5 @@
 FactoryBot.define do
-  factory :payment do
+  factory :remittance do
     association :payable, factory: :event_supplier
 
     amount         { 100.00 }
