@@ -7,55 +7,59 @@ class Views::EventVenues::ShowContent < Views::Base
 
   def view_template
     div(id: "event-venue-show-content-#{@event_venue.id}") do
-      div(class: "flex items-center justify-between mb-6") do
-        div(class: "flex items-center gap-3") do
+      div(class: "mb-6 flex items-start justify-between gap-3") do
+        div(class: "flex flex-wrap items-center gap-3") do
           Heading(level: 1) { @event_venue.name }
           Badge(variant: :outline) { @event_venue.role.humanize }
           Badge(variant: :outline) { @event_venue.venue_type.humanize } if @event_venue.venue_type
           Badge(variant: status_badge_variant) { @event_venue.status.humanize }
         end
-        div(class: "flex items-center gap-2") do
-          unless @event_venue.status_cancelled?
-            Sheet do
-              SheetTrigger do
-                Button(variant: :outline) { "Edit" }
-              end
-              SheetContent(side: :right, class: "sm:max-w-lg") do
-                SheetHeader do
-                  SheetTitle { "Edit Venue Assignment" }
+
+        unless @event_venue.status_cancelled?
+          div(class: "flex items-center gap-2") do
+            div(class: "hidden sm:flex items-center gap-2") do
+              edit_sheet(form_id: "event-venue-edit-form-#{@event_venue.id}-desktop") do
+                SheetTrigger do
+                  Button(class: "gap-1.5") do
+                    heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+                    plain "Edit"
+                  end
                 end
-                SheetMiddle do
-                  render Views::EventVenues::Form.new(
-                    event_venue:     @event_venue,
-                    available_roles: available_roles_for_edit,
-                    sheet_mode:      true,
-                    form_id:         "event-venue-edit-form-#{@event_venue.id}"
-                  )
+              end
+
+              if @event_venue.status_booked?
+                contract_sheet(form_id: "event-venue-contract-form-#{@event_venue.id}-desktop") do
+                  SheetTrigger do
+                    Button(variant: :outline, class: "gap-1.5") do
+                      heroicon "document-text", variant: :outline, options: { class: "size-4" }
+                      plain "Contract"
+                    end
+                  end
+                end
+              end
+            end
+
+            div(class: "sm:hidden") do
+              DropdownMenu do
+                DropdownMenuTrigger do
+                  Button(variant: :ghost, icon: true, aria: { label: "Actions" }) do
+                    heroicon "ellipsis-vertical", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                DropdownMenuContent do
+                  edit_sheet(form_id: "event-venue-edit-form-#{@event_venue.id}-mobile") do
+                    menu_sheet_trigger("pencil-square") { "Edit" }
+                  end
+
+                  if @event_venue.status_booked?
+                    contract_sheet(form_id: "event-venue-contract-form-#{@event_venue.id}-mobile") do
+                      menu_sheet_trigger("document-text") { "Contract & Payment Terms" }
+                    end
+                  end
                 end
               end
             end
           end
-          if @event_venue.status_booked?
-            Sheet do
-              SheetTrigger do
-                Button(variant: :outline) { "Contract & Payment Terms" }
-              end
-              SheetContent(side: :right, class: "sm:max-w-lg") do
-                SheetHeader do
-                  SheetTitle { "Contract & Payment Terms" }
-                end
-                SheetMiddle do
-                  render Views::Shared::ContractForm.new(
-                    payable:      @event_venue,
-                    parent_param: "event_venue",
-                    form_url:     event_venue_contract_path(@event_venue),
-                    form_id:      "event-venue-contract-form-#{@event_venue.id}"
-                  )
-                end
-              end
-            end
-          end
-          Link(href: event_venues_path, variant: :ghost) { "Back" }
         end
       end
 
@@ -137,6 +141,55 @@ class Views::EventVenues::ShowContent < Views::Base
   end
 
   private
+
+  def edit_sheet(form_id:, &trigger)
+    Sheet do
+      trigger.call
+      SheetContent(side: :right, class: "sm:max-w-lg") do
+        SheetHeader do
+          SheetTitle { "Edit Venue Assignment" }
+        end
+        SheetMiddle do
+          render Views::EventVenues::Form.new(
+            event_venue:     @event_venue,
+            available_roles: available_roles_for_edit,
+            sheet_mode:      true,
+            form_id:         form_id
+          )
+        end
+      end
+    end
+  end
+
+  def contract_sheet(form_id:, &trigger)
+    Sheet do
+      trigger.call
+      SheetContent(side: :right, class: "sm:max-w-lg") do
+        SheetHeader do
+          SheetTitle { "Contract & Payment Terms" }
+        end
+        SheetMiddle do
+          render Views::Shared::ContractForm.new(
+            payable:      @event_venue,
+            parent_param: "event_venue",
+            form_url:     event_venue_contract_path(@event_venue),
+            form_id:      form_id
+          )
+        end
+      end
+    end
+  end
+
+  # Sheet trigger styled as a dropdown-menu row (opens the sheet and closes the menu).
+  def menu_sheet_trigger(icon, &label)
+    SheetTrigger(
+      class: "flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground",
+      data:  { action: "click->ruby-ui--sheet#open click->ruby-ui--dropdown-menu#close" }
+    ) do
+      heroicon icon, variant: :outline, options: { class: "size-4" }
+      plain label.call
+    end
+  end
 
   def status_badge_variant
     case @event_venue.status
