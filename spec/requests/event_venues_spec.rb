@@ -28,7 +28,7 @@ RSpec.describe "EventVenues", type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to match(/<img[^>]+contract\.png/)
       expect(response.body).to match(/<embed[^>]+type="application\/pdf"/)
-      expect(response.body).to include("Open / Download packages.pdf")
+      expect(response.body).to include("Download packages.pdf")
     end
   end
 

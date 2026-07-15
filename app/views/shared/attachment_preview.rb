@@ -52,8 +52,12 @@ class Views::Shared::AttachmentPreview < Views::Base
       a(
         href:   rails_blob_path(blob, disposition: :attachment),
         target: "_blank",
-        class:  "text-sm underline hover:text-foreground"
-      ) { "Open / Download #{blob.filename}" }
+        aria:   { label: "Download #{blob.filename}" },
+        class:  "inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
+      ) do
+        heroicon "arrow-down-tray", variant: :outline, options: { class: "size-5" }
+        plain "Download #{blob.filename}"
+      end
     end
   end
 

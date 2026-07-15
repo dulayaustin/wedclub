@@ -50,7 +50,7 @@ RSpec.describe "EventSuppliers", type: :request do
       get event_supplier_path(event_supplier)
 
       expect(response.body).to match(/<embed[^>]+type="application\/pdf"/)
-      expect(response.body).to include("Open / Download contract.pdf")
+      expect(response.body).to include("Download contract.pdf")
     end
 
     it "renders a download card for non-previewable contracts" do
