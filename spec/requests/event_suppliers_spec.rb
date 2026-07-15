@@ -40,7 +40,7 @@ RSpec.describe "EventSuppliers", type: :request do
       get event_supplier_path(event_supplier)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to match(%r{text-muted-foreground mb-1">Contract</p>})
+      expect(response.body).to match(%r{mb-1">Contract</p>})
       expect(response.body).to match(/<img[^>]+contract\.png/)
     end
 
@@ -73,7 +73,7 @@ RSpec.describe "EventSuppliers", type: :request do
       get event_supplier_path(event_supplier)
 
       # The "Packages" preview heading renders once, not per file.
-      expect(response.body.scan(%r{text-muted-foreground mb-1">Packages</p>}).size).to eq(1)
+      expect(response.body.scan(%r{mb-1">Packages</p>}).size).to eq(1)
       expect(response.body).to match(/<img[^>]+pkg-a\.png/)
       expect(response.body).to match(/<embed[^>]+type="application\/pdf"/)
     end
@@ -82,8 +82,8 @@ RSpec.describe "EventSuppliers", type: :request do
       get event_supplier_path(event_supplier)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).not_to match(%r{text-muted-foreground mb-1">Contract</p>})
-      expect(response.body).not_to match(%r{text-muted-foreground mb-1">Packages</p>})
+      expect(response.body).not_to match(%r{mb-1">Contract</p>})
+      expect(response.body).not_to match(%r{mb-1">Packages</p>})
       expect(response.body).not_to match(/<embed/)
     end
   end

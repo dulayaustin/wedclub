@@ -11,7 +11,7 @@ class Views::Shared::AttachmentPreview < Views::Base
   def view_template
     div do
       if @label.present?
-        p(class: "text-sm font-medium text-muted-foreground mb-1") { @label }
+        p(class: "text-base font-semibold mb-1") { @label }
       end
       render_blob(@attachment)
     end

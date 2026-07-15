@@ -65,7 +65,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
           CardContent do
             div(class: "grid grid-cols-2 gap-x-4 gap-y-5") do
               detail_item("Category", icon: "tag") { @event_supplier.supplier_category&.name || "—" }
-              detail_item("Website", icon: "globe-alt", value_class: "text-sm") do
+              detail_item("Website", icon: "globe-alt") do
                 if @event_supplier.website.present?
                   a(href: website_href, target: "_blank", rel: "noopener", class: "underline hover:text-foreground") { @event_supplier.website }
                 else
@@ -81,7 +81,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
               if @event_supplier.status_cancelled?
                 detail_item("Cancelled At", icon: "x-circle") { format_event_date(@event_supplier.cancelled_at, zone: @event_supplier.time_zone) }
               end
-              detail_item("Notes", icon: "document-text", wrapper_class: "col-span-2", value_class: "text-sm whitespace-pre-line") { @event_supplier.notes.presence || "—" }
+              detail_item("Notes", icon: "document-text", wrapper_class: "col-span-2", value_class: "text-base whitespace-pre-line") { @event_supplier.notes.presence || "—" }
             end
           end
         end
@@ -98,7 +98,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
 
               if @event_supplier.packages.attached?
                 div do
-                  p(class: "text-sm font-medium text-muted-foreground mb-1") { "Packages" }
+                  p(class: "text-base font-semibold mb-1") { "Packages" }
                   div(class: "space-y-4") do
                     @event_supplier.packages.each do |pkg|
                       render Views::Shared::AttachmentPreview.new(attachment: pkg)
@@ -138,13 +138,13 @@ class Views::EventSuppliers::ShowContent < Views::Base
     url =~ %r{\A[a-z][a-z0-9+.-]*://}i ? url : "https://#{url}"
   end
 
-  def detail_item(label, icon:, value_class: "text-sm", wrapper_class: "", &block)
+  def detail_item(label, icon:, value_class: "text-base", wrapper_class: "", &block)
     div(class: "flex items-start gap-3 #{wrapper_class}") do
-      div(class: "flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground") do
-        heroicon icon, variant: :outline, options: { class: "size-4" }
+      div(class: "flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground") do
+        heroicon icon, variant: :outline, options: { class: "size-5" }
       end
       div(class: "min-w-0") do
-        p(class: "text-xs font-medium text-muted-foreground") { label }
+        p(class: "text-sm font-medium text-muted-foreground") { label }
         p(class: "#{value_class} mt-0.5 break-words") { yield }
       end
     end
