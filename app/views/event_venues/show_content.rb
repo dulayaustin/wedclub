@@ -115,15 +115,15 @@ class Views::EventVenues::ShowContent < Views::Base
               CardTitle { "Attachments" }
             end
             CardContent do
-              div(class: "grid gap-6 md:grid-cols-2") do
+              div(class: "grid divide-y md:grid-cols-2 md:divide-x md:divide-y-0") do
                 if @event_venue.contract.attached?
-                  div do
+                  div(class: "pb-6 md:pb-0 md:pr-6") do
                     render Views::Shared::AttachmentPreview.new(attachment: @event_venue.contract, label: "Contract")
                   end
                 end
 
                 if @event_venue.packages.attached?
-                  div do
+                  div(class: "pt-6 md:pt-0 md:pl-6") do
                     p(class: "text-base font-semibold mb-1") { "Packages" }
                     div(class: "space-y-4") do
                       @event_venue.packages.each do |pkg|
