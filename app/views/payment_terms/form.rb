@@ -45,7 +45,7 @@ class Views::PaymentTerms::Form < Views::Base
             type:        :text,
             name:        field_name(:description),
             value:       @payment_term.description.to_s,
-            placeholder: "e.g. Reservation, Final payment"
+            placeholder: "e.g. DP, Reservation, 2nd payment, Final payment"
           )
           FormFieldError { @payment_term.errors[:description].first }
         end
