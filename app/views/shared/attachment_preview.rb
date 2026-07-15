@@ -61,12 +61,14 @@ class Views::Shared::AttachmentPreview < Views::Base
     a(
       href:   rails_blob_path(blob, disposition: :attachment),
       target: "_blank",
-      class:  "flex items-center gap-3 rounded-md border p-3 hover:bg-muted/50"
+      class:  "block"
     ) do
-      span(class: "text-muted-foreground") { "📄" }
-      div do
-        p(class: "text-sm font-medium") { blob.filename.to_s }
-        p(class: "text-xs text-muted-foreground") { number_to_human_size(blob.byte_size) }
+      Card(class: "flex items-center gap-3 p-3 shadow-none hover:bg-muted/50") do
+        span(class: "text-muted-foreground") { "📄" }
+        div do
+          p(class: "text-sm font-medium") { blob.filename.to_s }
+          p(class: "text-xs text-muted-foreground") { number_to_human_size(blob.byte_size) }
+        end
       end
     end
   end

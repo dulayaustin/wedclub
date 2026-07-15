@@ -7,7 +7,7 @@ class Views::Shared::PaymentTermsList < Views::Base
   end
 
   def view_template
-    div(id: dom_id, class: "space-y-3 rounded-lg border p-4") do
+    Card(id: dom_id, class: "space-y-3 p-4") do
       div(class: "flex items-center justify-between gap-3") do
         span(class: "text-sm font-medium") { "Payment Terms" }
         remaining = initial_remaining
@@ -37,7 +37,7 @@ class Views::Shared::PaymentTermsList < Views::Base
   private
 
   def render_term_row(term)
-    div(class: "flex items-start justify-between gap-3 rounded-md border bg-muted/30 p-3") do
+    Card(class: "flex items-start justify-between gap-3 shadow-none bg-muted/30 p-3") do
       div(class: "space-y-0.5") do
         p(class: "text-sm font-medium") { term.description.presence || "—" }
         p(class: "text-xs text-muted-foreground") do

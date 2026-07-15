@@ -20,7 +20,7 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def render_summary
     total = @payable.payment_terms_total
-    div(class: "rounded-lg border bg-card p-4 space-y-3") do
+    Card(class: "p-4 space-y-3") do
       div(class: "flex items-start justify-between gap-3") do
         div do
           p(class: "text-sm font-medium text-muted-foreground") { "Total Payments" }
@@ -78,7 +78,7 @@ class Views::Shared::PaymentsSection < Views::Base
   def render_term_card(term)
     payments = @payments_by_term[term.id] || []
     overdue  = term_overdue?(term)
-    div(id: "payment-term-#{term.id}", class: "rounded-lg border bg-card p-4 space-y-3") do
+    Card(id: "payment-term-#{term.id}", class: "p-4 space-y-3") do
       div(class: "flex items-start justify-between gap-3") do
         div(class: "space-y-1") do
           p(class: "text-sm font-medium") { term.description.presence || "—" }
@@ -136,7 +136,7 @@ class Views::Shared::PaymentsSection < Views::Base
   end
 
   def render_unallocated_fallback
-    div(class: "rounded-lg border bg-card p-4 space-y-2") do
+    Card(class: "p-4 space-y-2") do
       p(class: "text-sm font-medium text-muted-foreground") { "Payment History" }
       div(class: "space-y-2") do
         unallocated_payments.each { |p| render_payment_row(p) }
