@@ -20,10 +20,10 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def render_summary
     total = @payable.payment_terms_total
-    div(class: "rounded-lg border bg-card p-4 space-y-3") do
+    Card(class: "p-4 space-y-3") do
       div(class: "flex items-start justify-between gap-3") do
         div do
-          p(class: "text-sm font-medium text-muted-foreground") { "Total Payments" }
+          p(class: "text-base font-semibold") { "Total Payments" }
           div(class: "mt-1 flex items-center gap-2") do
             p(class: "text-lg font-semibold") do
               plain "Paid #{format_currency(@payable.paid_amount, currency: @payable.currency)} of #{format_currency(total, currency: @payable.currency)}"
@@ -61,7 +61,7 @@ class Views::Shared::PaymentsSection < Views::Base
 
       if unallocated_payments.any?
         div(class: "border-t pt-3 space-y-2") do
-          p(class: "text-xs font-medium text-muted-foreground") { @terms.any? ? "Other Payments" : "Payment History" }
+          p(class: "text-sm font-medium text-muted-foreground") { @terms.any? ? "Other Payments" : "Payment History" }
           unallocated_payments.each { |p| render_payment_row(p) }
         end
       end
@@ -70,7 +70,7 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def render_terms_section
     div(class: "space-y-3") do
-      p(class: "text-sm font-medium text-muted-foreground") { "Payment Terms" }
+      p(class: "text-base font-semibold") { "Payment Terms" }
       @terms.each { |term| render_term_card(term) }
     end
   end
@@ -78,11 +78,11 @@ class Views::Shared::PaymentsSection < Views::Base
   def render_term_card(term)
     payments = @payments_by_term[term.id] || []
     overdue  = term_overdue?(term)
-    div(id: "payment-term-#{term.id}", class: "rounded-lg border bg-card p-4 space-y-3") do
+    Card(id: "payment-term-#{term.id}", class: "p-4 space-y-3") do
       div(class: "flex items-start justify-between gap-3") do
         div(class: "space-y-1") do
-          p(class: "text-sm font-medium") { term.description.presence || "—" }
-          p(class: "text-xs #{overdue ? 'text-destructive font-medium' : 'text-muted-foreground'}") do
+          p(class: "text-base font-medium") { term.description.presence || "—" }
+          p(class: "text-sm #{overdue ? 'text-destructive font-medium' : 'text-muted-foreground'}") do
             plain "Due #{format_event_date(term.due_date, zone: term.time_zone).presence || '—'}"
             plain " · Overdue" if overdue
           end
@@ -136,8 +136,8 @@ class Views::Shared::PaymentsSection < Views::Base
   end
 
   def render_unallocated_fallback
-    div(class: "rounded-lg border bg-card p-4 space-y-2") do
-      p(class: "text-sm font-medium text-muted-foreground") { "Payment History" }
+    Card(class: "p-4 space-y-2") do
+      p(class: "text-base font-semibold") { "Payment History" }
       div(class: "space-y-2") do
         unallocated_payments.each { |p| render_payment_row(p) }
       end

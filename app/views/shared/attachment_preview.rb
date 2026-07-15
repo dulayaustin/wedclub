@@ -11,7 +11,7 @@ class Views::Shared::AttachmentPreview < Views::Base
   def view_template
     div do
       if @label.present?
-        p(class: "text-sm font-medium text-muted-foreground mb-1") { @label }
+        p(class: "text-base font-semibold mb-1") { @label }
       end
       render_blob(@attachment)
     end
@@ -52,8 +52,12 @@ class Views::Shared::AttachmentPreview < Views::Base
       a(
         href:   rails_blob_path(blob, disposition: :attachment),
         target: "_blank",
-        class:  "text-sm underline hover:text-foreground"
-      ) { "Open / Download #{blob.filename}" }
+        aria:   { label: "Download #{blob.filename}" },
+        class:  "inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
+      ) do
+        heroicon "arrow-down-tray", variant: :outline, options: { class: "size-5" }
+        plain "Download #{blob.filename}"
+      end
     end
   end
 
@@ -61,12 +65,14 @@ class Views::Shared::AttachmentPreview < Views::Base
     a(
       href:   rails_blob_path(blob, disposition: :attachment),
       target: "_blank",
-      class:  "flex items-center gap-3 rounded-md border p-3 hover:bg-muted/50"
+      class:  "block"
     ) do
-      span(class: "text-muted-foreground") { "📄" }
-      div do
-        p(class: "text-sm font-medium") { blob.filename.to_s }
-        p(class: "text-xs text-muted-foreground") { number_to_human_size(blob.byte_size) }
+      Card(class: "flex items-center gap-3 p-3 shadow-none hover:bg-muted/50") do
+        span(class: "text-muted-foreground") { "📄" }
+        div do
+          p(class: "text-sm font-medium") { blob.filename.to_s }
+          p(class: "text-xs text-muted-foreground") { number_to_human_size(blob.byte_size) }
+        end
       end
     end
   end

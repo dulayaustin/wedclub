@@ -12,9 +12,11 @@ class Views::Shared::ContactsList < Views::Base
     persons = @contactable.contact_persons
     return if persons.empty?
 
-    div do
-      p(class: "text-sm font-medium text-muted-foreground mb-2") { "Contacts" }
-      div(class: "space-y-3") do
+    Card do
+      CardHeader do
+        CardTitle { "Contacts" }
+      end
+      CardContent(class: "space-y-3") do
         persons.each { |person| render_person(person) }
       end
     end
@@ -23,9 +25,9 @@ class Views::Shared::ContactsList < Views::Base
   private
 
   def render_person(person)
-    div(class: "rounded-md border p-3") do
+    Card(class: "shadow-none bg-muted/30 p-3") do
       div(class: "flex items-center gap-2 mb-1") do
-        span(class: "text-sm font-medium") { person.name }
+        span(class: "text-base font-medium") { person.name }
         Badge(variant: :outline) { person.role } if person.role.present?
         Badge(variant: :success) { "Primary" } if person.is_primary?
       end
@@ -41,7 +43,7 @@ class Views::Shared::ContactsList < Views::Base
 
   def render_channel(channel)
     div(class: "flex items-baseline gap-2 text-sm") do
-      span(class: "text-xs text-muted-foreground w-20 shrink-0") { channel.channel_type.humanize }
+      span(class: "text-sm text-muted-foreground w-24 shrink-0") { channel.channel_type.humanize }
       render_channel_value(channel)
     end
   end
