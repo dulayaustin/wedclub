@@ -7,8 +7,11 @@ class Views::GuestCategories::Index < Views::Base
 
   def view_template
     render Views::Layouts::Sidebar::Event.new do
-      div(class: "flex items-center justify-between mb-6") do
-        Heading(level: 1) { "Guest Categories" }
+      div(class: "flex items-start justify-between mb-6") do
+        div do
+          Heading(level: 1) { "Guest Categories" }
+          Text(size: "2", weight: "muted") { "Organize your guest list into groups" }
+        end
 
         Sheet do
           SheetTrigger do
@@ -16,7 +19,7 @@ class Views::GuestCategories::Index < Views::Base
           end
           SheetContent(side: :right, class: "sm:max-w-lg") do
             SheetHeader do
-              SheetTitle { "Add Category" }
+              SheetTitle { "Add Guest Category" }
             end
             SheetMiddle do
               render Views::GuestCategories::Form.new(
@@ -33,7 +36,8 @@ class Views::GuestCategories::Index < Views::Base
         TableHeader do
           TableRow do
             TableHead { "Name" }
-            TableHead { "Actions" }
+            TableHead(class: "w-32") { "Guests" }
+            TableHead(class: "w-24") { "Actions" }
           end
         end
         TableBody(id: "guest-categories-table-body") do

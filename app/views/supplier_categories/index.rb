@@ -7,8 +7,11 @@ class Views::SupplierCategories::Index < Views::Base
 
   def view_template
     render Views::Layouts::Sidebar::Event.new do
-      div(class: "flex items-center justify-between mb-6") do
-        Heading(level: 1) { "Supplier Categories" }
+      div(class: "flex items-start justify-between mb-6") do
+        div do
+          Heading(level: 1) { "Supplier Categories" }
+          Text(size: "2", weight: "muted") { "Organize your suppliers by service type" }
+        end
 
         Sheet do
           SheetTrigger do
@@ -33,7 +36,8 @@ class Views::SupplierCategories::Index < Views::Base
         TableHeader do
           TableRow do
             TableHead { "Name" }
-            TableHead { "Actions" }
+            TableHead(class: "w-32") { "Suppliers" }
+            TableHead(class: "w-24") { "Actions" }
           end
         end
         TableBody(id: "supplier-categories-table-body") do
