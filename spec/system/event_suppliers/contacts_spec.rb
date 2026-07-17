@@ -31,7 +31,6 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
         check "Primary contact"
 
         click_button "Add Channel"
-        click_button "Add Channel"
 
         channel_rows = all(CHANNEL_ROW)
         within(channel_rows[0]) do

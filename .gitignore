@@ -31,7 +31,10 @@
 /public/assets
 
 # Ignore key files for decrypting credentials and more.
+# The second pattern is required for per-environment credentials: /config/*.key
+# only matches direct children of config/, not config/credentials/production.key.
 /config/*.key
+/config/credentials/*.key
 
 # Local-only Kamal deploy secrets (registry PAT, DB password). Never commit.
 /.kamal/*.local
@@ -41,3 +44,4 @@
 !/app/assets/builds/.keep
 
 /.playwright-mcp
+

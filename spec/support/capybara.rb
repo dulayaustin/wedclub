@@ -8,7 +8,9 @@ Capybara.register_driver :cuprite_chromium do |app|
       "disable-dev-shm-usage": nil
     },
     headless: true,
-    browser_path: "/usr/bin/chromium",
+    # Devcontainer ships Chromium at /usr/bin/chromium; GitHub runners ship
+    # Chrome elsewhere, so CI overrides via CHROMIUM_BIN (see ci.yml).
+    browser_path: ENV.fetch("CHROMIUM_BIN", "/usr/bin/chromium"),
     window_size: [ 1280, 800 ]
   )
 end
