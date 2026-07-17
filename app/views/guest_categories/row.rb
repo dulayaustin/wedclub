@@ -8,6 +8,7 @@ class Views::GuestCategories::Row < Views::Base
   def view_template
     TableRow(id: "guest-category-row-#{@guest_category.id}") do
       TableCell { @guest_category.name }
+      TableCell { "#{guests_count} #{"guest".pluralize(guests_count)}" }
       TableCell do
         div(class: "flex items-center gap-2") do
           Sheet do
@@ -23,7 +24,7 @@ class Views::GuestCategories::Row < Views::Base
             end
             SheetContent(side: :right, class: "sm:max-w-lg") do
               SheetHeader do
-                SheetTitle { "Edit Category" }
+                SheetTitle { "Edit Guest Category" }
               end
               SheetMiddle do
                 render Views::GuestCategories::Form.new(
@@ -48,8 +49,8 @@ class Views::GuestCategories::Row < Views::Base
             end
             AlertDialogContent do
               AlertDialogHeader do
-                AlertDialogTitle { "Delete category?" }
-                AlertDialogDescription { "This will permanently delete \"#{@guest_category.name}\"." }
+                AlertDialogTitle { "Delete guest category?" }
+                AlertDialogDescription { delete_warning }
               end
               AlertDialogFooter do
                 AlertDialogCancel(size: :sm) { "Cancel" }
@@ -65,5 +66,17 @@ class Views::GuestCategories::Row < Views::Base
         end
       end
     end
+  end
+
+  private
+
+  def guests_count
+    @guests_count ||= @guest_category.guests.size
+  end
+
+  def delete_warning
+    warning = "This will permanently delete \"#{@guest_category.name}\"."
+    warning += " #{guests_count} #{"guest".pluralize(guests_count)} will become uncategorized." if guests_count.positive?
+    warning + " This action cannot be undone."
   end
 end

@@ -8,6 +8,7 @@ class Views::SupplierCategories::Row < Views::Base
   def view_template
     TableRow(id: "supplier-category-row-#{@supplier_category.id}") do
       TableCell { @supplier_category.name }
+      TableCell { "#{suppliers_count} #{"supplier".pluralize(suppliers_count)}" }
       TableCell do
         div(class: "flex items-center gap-2") do
           Sheet do
@@ -49,7 +50,7 @@ class Views::SupplierCategories::Row < Views::Base
             AlertDialogContent do
               AlertDialogHeader do
                 AlertDialogTitle { "Delete supplier category?" }
-                AlertDialogDescription { "This will permanently delete \"#{@supplier_category.name}\". This action cannot be undone." }
+                AlertDialogDescription { delete_warning }
               end
               AlertDialogFooter do
                 AlertDialogCancel(size: :sm) { "Cancel" }
@@ -65,5 +66,17 @@ class Views::SupplierCategories::Row < Views::Base
         end
       end
     end
+  end
+
+  private
+
+  def suppliers_count
+    @suppliers_count ||= @supplier_category.event_suppliers.size
+  end
+
+  def delete_warning
+    warning = "This will permanently delete \"#{@supplier_category.name}\"."
+    warning += " #{suppliers_count} #{"supplier".pluralize(suppliers_count)} will become uncategorized." if suppliers_count.positive?
+    warning + " This action cannot be undone."
   end
 end

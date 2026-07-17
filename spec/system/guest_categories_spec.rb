@@ -49,7 +49,7 @@ RSpec.describe "Guest Categories", type: :system do
       end
 
       it "shows the empty state message" do
-        expect(page).to have_text("No categories yet. Add your first category!")
+        expect(page).to have_text("No guest categories yet. Add your first category!")
       end
     end
   end
@@ -59,7 +59,7 @@ RSpec.describe "Guest Categories", type: :system do
 
     it "opens the Add Category sheet and creates a category" do
       click_button "Add Category"
-      expect(page).to have_css("h3", text: "Add Category")
+      expect(page).to have_css("h3", text: "Add Guest Category")
 
       fill_in "guest_category_name", with: "VIP"
       within("form#guest-category-add-form") { click_button "Add Category" }
@@ -73,7 +73,7 @@ RSpec.describe "Guest Categories", type: :system do
         fill_in "guest_category_name", with: ""
         within("form#guest-category-add-form") { find("input[type=submit], button[type=submit]").click }
 
-        expect(page).to have_css("h3", text: "Add Category")
+        expect(page).to have_css("h3", text: "Add Guest Category")
       end
     end
   end
@@ -83,7 +83,7 @@ RSpec.describe "Guest Categories", type: :system do
 
     it "opens the Edit Category sheet and updates the category" do
       within("#guest-category-row-#{category.id}") { click_button "Edit" }
-      expect(page).to have_css("h3", text: "Edit Category")
+      expect(page).to have_css("h3", text: "Edit Guest Category")
 
       fill_in "guest_category_name", with: "Close Family"
       within("form#guest-category-edit-form-#{category.id}") { click_button "Update Category" }

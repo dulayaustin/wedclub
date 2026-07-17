@@ -10,7 +10,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
         SidebarRail()
       end
       SidebarInset(class: "overflow-auto p-8") do
-        SidebarTrigger(class: "mb-4 -ml-1")
+        SidebarTrigger(class: "mb-4 -ml-1 shrink-0")
         render_flash
         yield
       end
