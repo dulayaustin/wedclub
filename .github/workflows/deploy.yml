@@ -61,7 +61,7 @@ jobs:
       - name: Trust the deploy server's host key
         run: |
           mkdir -p ~/.ssh
-          ssh-keyscan -H 5.223.79.8 >> ~/.ssh/known_hosts
+          cat .github/known_hosts >> ~/.ssh/known_hosts
 
       - name: Deploy with Kamal
         run: bin/kamal deploy

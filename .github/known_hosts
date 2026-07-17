@@ -1,0 +1,10 @@
+# Pinned SSH host key for the production server (Hetzner, Singapore).
+# Used by the Deploy workflow instead of runtime ssh-keyscan: pinning defeats
+# MITM (keyscan trusts whatever the network answers) and avoids Net::SSH's
+# known_hosts matching quirks. Public host keys are safe to commit.
+#
+# Fetched over trusted SSH from /etc/ssh/ssh_host_ed25519_key.pub.
+# Fingerprint: SHA256:P2o41sHV6bRlExRSUf+ZAYHaxXShDDIJ3h6B71Iuo7I
+# If the server is ever rebuilt, regenerate with:
+#   ssh root@5.223.79.8 'cat /etc/ssh/ssh_host_ed25519_key.pub'
+5.223.79.8 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGET4EgPtE6Nc1QInRuc4GOVvYsQ6JHwahP4AvFIg34I

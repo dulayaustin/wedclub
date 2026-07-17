@@ -60,6 +60,11 @@ RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 # Final stage for app image
 FROM base
 
+# Links the ghcr.io package to this repo so GITHUB_TOKEN pushes from Actions
+# are authorized automatically (otherwise the package needs a manual
+# "Manage Actions access" grant in its settings).
+LABEL org.opencontainers.image.source="https://github.com/dulayaustin/wedclub"
+
 # Run and own only the runtime files as a non-root user for security
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
