@@ -50,11 +50,10 @@ registry:
 # Inject ENV variables into containers (secrets come from .kamal/secrets).
 env:
   secret:
+    # The only runtime secret injected as an env var. Everything else
+    # (DB password, Resend key, secret_key_base) lives in the encrypted
+    # production credentials, which the app decrypts with this key at boot.
     - RAILS_MASTER_KEY
-    # Managed Postgres password (the rest of the connection is in clear vars below).
-    - DB_PASSWORD
-    # Resend API key for transactional email (see .kamal/secrets).
-    - RESEND_API_KEY
   clear:
     # --- Managed Postgres (Singapore region) ---
     # All four Solid databases (primary/cache/queue/cable) live on this one

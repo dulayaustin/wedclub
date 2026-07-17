@@ -96,7 +96,8 @@ production:
     host: <%= ENV["DB_HOST"] %>
     port: <%= ENV.fetch("DB_PORT", 5432) %>
     username: <%= ENV["DB_USERNAME"] %>
-    password: <%= ENV["DB_PASSWORD"] %>
+    # Decrypted from config/credentials/production.yml.enc via RAILS_MASTER_KEY.
+    password: <%= Rails.application.credentials.dig(:db, :password) %>
     # Managed Postgres requires TLS; "require" works everywhere.
     sslmode: <%= ENV.fetch("DB_SSLMODE", "require") %>
   cache:

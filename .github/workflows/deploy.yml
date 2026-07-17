@@ -1,29 +1,38 @@
 name: Deploy
 
-# Auto-deploy on push to main is COMMENTED OUT. Until you're ready, deploys only
-# run when triggered manually from the Actions tab (workflow_dispatch).
-#
-# To enable continuous deploy, uncomment the `push` block below. Recommended:
-# keep CI (.github/workflows/ci.yml) as a required check so only green commits
-# reach this workflow.
+# Two entry points:
+#   - workflow_call: invoked by ci.yml after every job is green on a push to
+#     main — this is the continuous-deploy path.
+#   - workflow_dispatch: manual deploys from the Actions tab (escape hatch for
+#     redeploys/rollbacks without a new commit).
 on:
+  workflow_call:
   workflow_dispatch:
-  # push:
-  #   branches: [ main ]
+
+# Never run two deploys at once; queue instead of cancelling so a merge that
+# lands mid-deploy still ships afterwards.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
+    # GITHUB_TOKEN needs to push the image to ghcr.io.
+    permissions:
+      contents: read
+      packages: write
+
     # Required repository secrets (Settings → Secrets and variables → Actions):
-    #   KAMAL_REGISTRY_PASSWORD  GitHub PAT with write:packages (or use GITHUB_TOKEN)
-    #   RAILS_MASTER_KEY         contents of config/master.key
-    #   DB_PASSWORD              managed Postgres password
-    #   SSH_PRIVATE_KEY          private key authorized on the Hetzner server
+    #   RAILS_MASTER_KEY  contents of config/credentials/production.key —
+    #                     decrypts production.yml.enc (DB password, Resend key,
+    #                     secret_key_base) inside the container
+    #   SSH_PRIVATE_KEY   deploy key authorized for root on the Hetzner server
+    # Registry auth uses the auto-issued, per-run GITHUB_TOKEN — no PAT needed.
     env:
-      KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
+      KAMAL_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
       RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
 
     steps:
       - name: Checkout code
@@ -42,12 +51,17 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Add SSH key for the deploy server
         uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Trust the deploy server's host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H 5.223.79.8 >> ~/.ssh/known_hosts
 
       - name: Deploy with Kamal
         run: bin/kamal deploy
