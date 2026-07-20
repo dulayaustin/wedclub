@@ -28,24 +28,6 @@ RSpec.describe "Users::Sessions", type: :request do
       end
     end
 
-    context "with 1 account and multiple events" do
-      let(:account) { create(:account) }
-      let!(:events) { create_list(:event, 2, account: account) }
-
-      before { account.account_users.create!(user: user) }
-
-      it "sessions the account" do
-        sign_in_as(user)
-        follow_redirect!
-        expect(request.session[:account_id]).to eq(account.id)
-      end
-
-      it "redirects to the events index" do
-        sign_in_as(user)
-        expect(response).to redirect_to(events_path)
-      end
-    end
-
     context "with multiple accounts" do
       before do
         2.times { create(:account).tap { |a| a.account_users.create!(user: user) } }

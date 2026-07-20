@@ -41,8 +41,8 @@ class ApplicationController < ActionController::Base
     if accounts.size == 1
       account = accounts.first
       set_account_session(account)
-      events = account.events
-      events.size == 1 ? event_path(events.first) : events_path
+      event = account.events.first
+      event ? event_path(event) : accounts_path
     else
       accounts_path
     end

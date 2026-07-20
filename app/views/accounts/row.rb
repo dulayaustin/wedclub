@@ -19,12 +19,10 @@ class Views::Accounts::Row < Views::Base
       TableCell { @account.created_at.strftime("%b %d, %Y") }
       TableCell do
         div(class: "flex items-center gap-2") do
-          unless active
-            Form(action: account_session_path, method: :post) do
-              input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-              input(type: :hidden, name: "account_id", value: @account.id)
-              Button(type: :submit, variant: :outline, size: :sm) { "Select" }
-            end
+          Form(action: account_session_path, method: :post) do
+            input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+            input(type: :hidden, name: "account_id", value: @account.id)
+            Button(type: :submit, variant: :outline, size: :sm) { "Select" }
           end
 
           Tooltip do

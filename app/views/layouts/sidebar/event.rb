@@ -115,9 +115,9 @@ class Views::Layouts::Sidebar::Event < Views::Base
       SidebarGroupContent do
         SidebarMenu do
           SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: events_path, active: active_link?(events_path)) do
+            SidebarMenuButton(as: :a, href: accounts_path, active: active_link?(accounts_path)) do
               heroicon "arrows-right-left", variant: :outline, options: { class: "size-4" }
-              span { "Switch Event" }
+              span { "Switch Account" }
             end
           end
         end

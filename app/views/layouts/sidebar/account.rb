@@ -37,14 +37,6 @@ class Views::Layouts::Sidebar::Account < Views::Base
               span { "Accounts" }
             end
           end
-          if current_account
-            SidebarMenuItem do
-              SidebarMenuButton(as: :a, href: events_path, active: active_link?(events_path)) do
-                heroicon "calendar", variant: :outline, options: { class: "size-4" }
-                span { "Events" }
-              end
-            end
-          end
         end
       end
     end
