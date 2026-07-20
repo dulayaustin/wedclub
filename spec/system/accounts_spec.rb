@@ -31,7 +31,22 @@ RSpec.describe "Accounts", type: :system do
 
         visit accounts_path
         expect(page).to have_css("td", text: "Selected")
-        expect(page).not_to have_button("Select")
+      end
+    end
+
+    context "when the account is already selected" do
+      let!(:event) { create(:event, account: account) }
+
+      before do
+        click_button "Select" # selects the account and its event
+        visit accounts_path
+      end
+
+      it "keeps a Select button that returns to the account's event" do
+        expect(page).to have_button("Select")
+
+        click_button "Select"
+        expect(page).to have_current_path(event_path(event))
       end
     end
   end

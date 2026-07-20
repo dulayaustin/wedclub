@@ -55,6 +55,6 @@ class Views::Events::Form < Views::Base
 
   private
 
-  def form_url     = @event.persisted? ? event_path(@event) : events_path
-  def submit_label = @event.persisted? ? "Save Changes" : "Create Event"
+  def form_url     = event_path(@event)
+  def submit_label = "Save Changes"
 end

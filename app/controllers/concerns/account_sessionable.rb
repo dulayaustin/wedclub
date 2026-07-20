@@ -48,8 +48,11 @@ module AccountSessionable
 
   def require_event
     return if current_event
-    if current_account&.events&.any?
-      redirect_to events_path, alert: "Please select an event to continue."
+
+    event = current_account&.events&.first
+    if event
+      set_event_session(event)
+      @current_event = event
     else
       redirect_to accounts_path, alert: "Please set up an event first."
     end

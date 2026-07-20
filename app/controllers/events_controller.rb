@@ -3,10 +3,6 @@ class EventsController < ApplicationController
   before_action :require_account_owner, only: :update
   before_action :set_event, only: %i[show update]
 
-  def index
-    render Views::Events::Index.new(events: current_account.events)
-  end
-
   def show
     render Views::Events::Show.new(event: @event)
   end
@@ -15,12 +11,8 @@ class EventsController < ApplicationController
     if @event.update(event_params)
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.replace("event-row-#{@event.id}",
-              render_to_string(Views::Events::Row.new(event: @event), layout: false)),
-            turbo_stream.replace("event-show-content-#{@event.id}",
-              render_to_string(Views::Events::ShowContent.new(event: @event), layout: false))
-          ]
+          render turbo_stream: turbo_stream.replace("event-show-content-#{@event.id}",
+            render_to_string(Views::Events::ShowContent.new(event: @event), layout: false))
         end
         format.html { redirect_to event_path(@event), notice: "Event updated." }
       end

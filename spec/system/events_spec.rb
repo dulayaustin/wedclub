@@ -13,26 +13,6 @@ RSpec.describe "Events", type: :system do
     select_account(account) # with 1 event, redirects to event show and sets event session
   end
 
-  describe "GET /events" do
-    before { visit events_path }
-
-    it "loads the events page" do
-      expect(page).to have_css("h1", text: "Events")
-    end
-
-    it "displays the event title" do
-      expect(page).to have_css("td", text: "Smith & Jones Wedding")
-    end
-
-    it "has a Select link for the event" do
-      expect(page).to have_link("Select", href: event_path(event))
-    end
-
-    it "has an Edit button for the event" do
-      expect(page).to have_button("Edit")
-    end
-  end
-
   describe "GET /events/:id" do
     before { visit event_path(event) }
 
@@ -61,34 +41,6 @@ RSpec.describe "Events", type: :system do
         expect(page).not_to have_text("Date:")
         expect(page).not_to have_text("Theme:")
       end
-    end
-  end
-
-  describe "editing from the index page", js: true do
-    before { visit events_path }
-
-    it "opens the edit sheet when Edit button is clicked" do
-      within("#event-row-#{event.id}") { click_button "Edit" }
-
-      expect(page).to have_css("h3", text: "Edit Event")
-      expect(page).to have_field("event_title", with: "Smith & Jones Wedding")
-    end
-
-    it "updates the event in place on success" do
-      within("#event-row-#{event.id}") { click_button "Edit" }
-      fill_in "event_title", with: "Updated Wedding Name"
-      within("form#event-edit-form-#{event.id}") { click_button "Save Changes" }
-
-      expect(page).to have_css("td", text: "Updated Wedding Name")
-      expect(page).not_to have_css("td", text: "Smith & Jones Wedding")
-    end
-
-    it "keeps the sheet open and shows errors on failure" do
-      within("#event-row-#{event.id}") { click_button "Edit" }
-      fill_in "event_title", with: ""
-      within("form#event-edit-form-#{event.id}") { find("input[type=submit], button[type=submit]").click }
-
-      expect(page).to have_css("h3", text: "Edit Event")
     end
   end
 

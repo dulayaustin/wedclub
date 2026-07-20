@@ -26,7 +26,7 @@ Rails.application.routes.draw do
   resources :collaborations, only: [ :show ], param: :token do
     member { post :accept }
   end
-  resources :events, only: [ :index, :show, :update ]
+  resources :events, only: [ :show, :update ]
   resources :guests, only: [ :index, :create, :update, :destroy ]
   resources :guest_categories, only: [ :index, :create, :update, :destroy ]
   get "event_venues/:role", to: "event_venues#by_role",
