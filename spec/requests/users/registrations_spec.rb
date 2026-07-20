@@ -16,7 +16,8 @@ RSpec.describe "Users::Registrations", type: :request do
           last_name: "Smith",
           email: "jane@example.com",
           password: "password123",
-          password_confirmation: "password123"
+          password_confirmation: "password123",
+          phone: "+63 917 123 4567"
         },
         event: {
           title: "Smith & Jones Wedding",
@@ -41,6 +42,11 @@ RSpec.describe "Users::Registrations", type: :request do
         post user_registration_path, params: valid_params
         event = Event.last
         expect(response).to redirect_to(event_path(event))
+      end
+
+      it "persists the user's phone number" do
+        post user_registration_path, params: valid_params
+        expect(User.last.phone).to eq("+63 917 123 4567")
       end
     end
 

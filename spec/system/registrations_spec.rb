@@ -17,14 +17,15 @@ RSpec.describe "Registrations", type: :system do
       expect(page).to have_field("user_first_name")
       expect(page).to have_field("user_last_name")
       expect(page).to have_field("user_email")
+      expect(page).to have_field("user_phone")
       expect(page).to have_field("user_password")
       expect(page).to have_field("user_password_confirmation")
     end
 
-    it "has role radio buttons" do
-      expect(page).to have_css("input[type='radio'][value='coordinator']")
+    it "has bride and groom role radio buttons but not coordinator" do
       expect(page).to have_css("input[type='radio'][value='bride']")
       expect(page).to have_css("input[type='radio'][value='groom']")
+      expect(page).not_to have_css("input[type='radio'][value='coordinator']")
     end
 
     it "has event fields" do
@@ -47,7 +48,7 @@ RSpec.describe "Registrations", type: :system do
         fill_in "user_email", with: "jane.doe@example.com"
         fill_in "user_password", with: "password123"
         fill_in "user_password_confirmation", with: "password123"
-        choose "Coordinator"
+        choose "Bride"
         fill_in "event_title", with: "Doe & Smith Wedding"
         click_button "Sign Up"
 
