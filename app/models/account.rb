@@ -3,9 +3,9 @@
 # Table name: accounts
 #
 #  id         :bigint           not null, primary key
+#  currency   :string           default("PHP"), not null
 #  name       :string           not null
-#  currency   :string           not null, default: "PHP"
-#  time_zone  :string           not null, default: "Asia/Manila"
+#  time_zone  :string           default("Asia/Manila"), not null
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
 #

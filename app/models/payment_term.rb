@@ -3,20 +3,25 @@
 # Table name: payment_terms
 #
 #  id               :bigint           not null, primary key
-#  payable_type     :string           not null
-#  payable_id       :bigint           not null
-#  position         :integer          default(0), not null
-#  description      :string
-#  amount_type      :integer          default(0), not null
+#  amount_type      :integer          default("fixed"), not null
 #  amount_value     :decimal(10, 2)   not null
-#  offset_value     :integer          default(0), not null
-#  offset_unit      :integer          default(0), not null
-#  offset_direction :integer          default(0), not null
-#  anchor           :integer          default(0), not null
+#  anchor           :integer          default("booked_date"), not null
+#  description      :string
 #  due_date         :date
+#  offset_direction :integer          default("after"), not null
+#  offset_unit      :integer          default("days"), not null
+#  offset_value     :integer          default(0), not null
+#  payable_type     :string           not null
 #  percentage       :integer
+#  position         :integer          default(0), not null
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
+#  payable_id       :bigint           not null
+#
+# Indexes
+#
+#  index_payment_terms_on_payable               (payable_type,payable_id)
+#  index_payment_terms_on_payable_and_position  (payable_type,payable_id,position)
 #
 class PaymentTerm < ApplicationRecord
   belongs_to :payable, polymorphic: true

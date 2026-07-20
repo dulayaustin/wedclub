@@ -3,12 +3,12 @@
 # Table name: contact_channels
 #
 #  id                :bigint           not null, primary key
-#  contact_person_id :bigint           not null
 #  channel_type      :integer          not null
-#  value             :string           not null
 #  position          :integer
+#  value             :string           not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
+#  contact_person_id :bigint           not null
 #
 # Indexes
 #
@@ -16,7 +16,7 @@
 #
 # Foreign Keys
 #
-#  contact_person_id  (contact_person_id => contact_people.id)
+#  fk_rails_...  (contact_person_id => contact_people.id)
 #
 class ContactChannel < ApplicationRecord
   belongs_to :contact_person, inverse_of: :contact_channels

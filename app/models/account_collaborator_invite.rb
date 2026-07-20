@@ -3,30 +3,30 @@
 # Table name: account_collaborator_invites
 #
 #  id             :bigint           not null, primary key
-#  email          :string           not null
-#  role           :integer          not null, default("coordinator")
-#  token          :string           not null
 #  accepted_at    :datetime
+#  email          :string           not null
 #  expires_at     :datetime         not null
-#  account_id     :bigint           not null
-#  inviter_id     :bigint           not null
-#  accepted_by_id :bigint
+#  role           :integer          default("coordinator"), not null
+#  token          :string           not null
 #  created_at     :datetime         not null
 #  updated_at     :datetime         not null
+#  accepted_by_id :bigint
+#  account_id     :bigint           not null
+#  inviter_id     :bigint           not null
 #
 # Indexes
 #
-#  index_account_collaborator_invites_on_accepted_by_id    (accepted_by_id)
-#  index_account_collaborator_invites_on_account_id        (account_id)
-#  index_account_collaborator_invites_on_inviter_id        (inviter_id)
-#  index_account_collaborator_invites_on_token             (token) UNIQUE
-#  index_collaborator_invites_on_pending_email_per_account (account_id,email) UNIQUE WHERE accepted_at IS NULL
+#  index_account_collaborator_invites_on_accepted_by_id     (accepted_by_id)
+#  index_account_collaborator_invites_on_account_id         (account_id)
+#  index_account_collaborator_invites_on_inviter_id         (inviter_id)
+#  index_account_collaborator_invites_on_token              (token) UNIQUE
+#  index_collaborator_invites_on_pending_email_per_account  (account_id,email) UNIQUE WHERE (accepted_at IS NULL)
 #
 # Foreign Keys
 #
-#  account_id     (account_id => accounts.id)
-#  accepted_by_id (accepted_by_id => users.id)
-#  inviter_id     (inviter_id => users.id)
+#  fk_rails_...  (accepted_by_id => users.id)
+#  fk_rails_...  (account_id => accounts.id)
+#  fk_rails_...  (inviter_id => users.id)
 #
 class AccountCollaboratorInvite < ApplicationRecord
   belongs_to :account

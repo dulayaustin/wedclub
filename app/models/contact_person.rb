@@ -4,13 +4,13 @@
 #
 #  id               :bigint           not null, primary key
 #  contactable_type :string           not null
-#  contactable_id   :bigint           not null
-#  name             :string           not null
-#  role             :string
 #  is_primary       :boolean          default(FALSE), not null
+#  name             :string           not null
 #  position         :integer
+#  role             :string
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
+#  contactable_id   :bigint           not null
 #
 # Indexes
 #

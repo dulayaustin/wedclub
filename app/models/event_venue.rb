@@ -3,20 +3,20 @@
 # Table name: event_venues
 #
 #  id           :bigint           not null, primary key
-#  event_id     :bigint           not null
-#  name         :string           not null
-#  venue_type   :integer          not null
-#  website      :string
-#  role         :integer          not null
-#  start_at     :datetime
-#  end_at       :datetime
-#  notes        :text
 #  actual_cost  :decimal(10, 2)
-#  status       :integer          default(0), not null
 #  booked_at    :datetime
 #  cancelled_at :datetime
+#  end_at       :datetime
+#  name         :string           not null
+#  notes        :text
+#  role         :integer          not null
+#  start_at     :datetime
+#  status       :integer          default("prospective"), not null
+#  venue_type   :integer          not null
+#  website      :string
 #  created_at   :datetime         not null
 #  updated_at   :datetime         not null
+#  event_id     :bigint           not null
 #
 # Indexes
 #
@@ -25,7 +25,7 @@
 #
 # Foreign Keys
 #
-#  event_id (event_id => events.id)
+#  fk_rails_...  (event_id => events.id)
 #
 class EventVenue < ApplicationRecord
   include Payable

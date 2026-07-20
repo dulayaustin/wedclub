@@ -3,14 +3,14 @@
 # Table name: guests
 #
 #  id                :bigint           not null, primary key
-#  event_id           :bigint           not null
-#  guest_category_id  :bigint
-#  first_name         :string           not null
-#  last_name          :string           not null
-#  age_group          :integer
-#  guest_of           :integer
-#  created_at         :datetime         not null
-#  updated_at         :datetime         not null
+#  age_group         :integer
+#  first_name        :string           not null
+#  guest_of          :integer
+#  last_name         :string           not null
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  event_id          :bigint           not null
+#  guest_category_id :bigint
 #
 # Indexes
 #
@@ -19,7 +19,7 @@
 #
 # Foreign Keys
 #
-#  event_id  (event_id => events.id)
+#  fk_rails_...  (event_id => events.id)
 #
 class Guest < ApplicationRecord
   belongs_to :event

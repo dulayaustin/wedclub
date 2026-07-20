@@ -4,14 +4,14 @@
 #
 #  id               :bigint           not null, primary key
 #  addressable_type :string           not null
-#  addressable_id   :bigint           not null
+#  city             :string
+#  country          :string
 #  line1            :text
 #  line2            :text
-#  city             :string
 #  state            :string
-#  country          :string
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
+#  addressable_id   :bigint           not null
 #
 # Indexes
 #
