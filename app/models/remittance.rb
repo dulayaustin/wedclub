@@ -3,17 +3,27 @@
 # Table name: remittances
 #
 #  id              :bigint           not null, primary key
-#  payable_type    :string           not null
-#  payable_id      :bigint           not null
-#  payment_term_id :bigint
 #  amount          :decimal(10, 2)   not null
-#  paid_at         :date             not null
-#  payment_method  :integer
-#  paid_by         :string
-#  reference       :string
 #  notes           :text
+#  paid_at         :date             not null
+#  paid_by         :string
+#  payable_type    :string           not null
+#  payment_method  :integer
+#  reference       :string
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
+#  payable_id      :bigint           not null
+#  payment_term_id :bigint
+#
+# Indexes
+#
+#  index_remittances_on_payable              (payable_type,payable_id)
+#  index_remittances_on_payable_and_paid_at  (payable_type,payable_id,paid_at)
+#  index_remittances_on_payment_term_id      (payment_term_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (payment_term_id => payment_terms.id)
 #
 class Remittance < ApplicationRecord
   ALLOWED_RECEIPT_CONTENT_TYPES = %w[

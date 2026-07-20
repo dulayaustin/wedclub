@@ -3,28 +3,28 @@
 # Table name: event_suppliers
 #
 #  id                   :bigint           not null, primary key
-#  event_id             :bigint           not null
-#  supplier_category_id :bigint
-#  name                 :string           not null
-#  website              :string
 #  actual_cost          :decimal(10, 2)
-#  status               :integer          default(0), not null
 #  booked_at            :datetime
 #  cancelled_at         :datetime
+#  name                 :string           not null
 #  notes                :text
+#  status               :integer          default("prospective"), not null
+#  website              :string
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
+#  event_id             :bigint           not null
+#  supplier_category_id :bigint
 #
 # Indexes
 #
 #  index_event_suppliers_on_event_id              (event_id)
+#  index_event_suppliers_on_event_id_and_name     (event_id,name) UNIQUE
 #  index_event_suppliers_on_supplier_category_id  (supplier_category_id)
-#  index_event_suppliers_on_event_id_and_name     (event_id, name) UNIQUE
 #
 # Foreign Keys
 #
-#  event_id             (event_id => events.id)
-#  supplier_category_id (supplier_category_id => supplier_categories.id)
+#  fk_rails_...  (event_id => events.id)
+#  fk_rails_...  (supplier_category_id => supplier_categories.id)
 #
 class EventSupplier < ApplicationRecord
   include Payable

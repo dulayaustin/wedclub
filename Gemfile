@@ -68,6 +68,7 @@ group :development do
   gem "shoulda-matchers"
 
   gem "ruby_ui", "~> 1.4", require: false
+  gem "annotaterb"
 end
 
 gem "phlex-rails", "~> 2.4"

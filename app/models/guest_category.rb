@@ -3,10 +3,10 @@
 # Table name: guest_categories
 #
 #  id         :bigint           not null, primary key
-#  event_id   :bigint           not null
 #  name       :string           not null
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
+#  event_id   :bigint           not null
 #
 # Indexes
 #
@@ -14,7 +14,7 @@
 #
 # Foreign Keys
 #
-#  event_id  (event_id => events.id)
+#  fk_rails_...  (event_id => events.id)
 #
 class GuestCategory < ApplicationRecord
   DEFAULT_CATEGORIES = [ "Family", "Friends", "Workmates" ].freeze

@@ -3,12 +3,12 @@
 # Table name: events
 #
 #  id         :bigint           not null, primary key
-#  account_id :bigint           not null
-#  title       :string           not null
 #  event_date :datetime
+#  theme      :string
+#  title      :string           not null
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
-#  theme      :string
+#  account_id :bigint           not null
 #
 # Indexes
 #
@@ -16,7 +16,7 @@
 #
 # Foreign Keys
 #
-#  account_id  (account_id => accounts.id)
+#  fk_rails_...  (account_id => accounts.id)
 #
 class Event < ApplicationRecord
   after_create :create_default_guest_categories
