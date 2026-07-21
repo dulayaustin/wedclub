@@ -1,0 +1,21 @@
+<h1>Payments coming up</h1>
+
+<p>Hi <%= @user.first_name %>,</p>
+
+<p>
+  Here's what needs attention on <strong><%= @account.name %></strong>:
+</p>
+
+<ul>
+  <% @notifications.each do |notification| %>
+    <li>
+      <strong><%= notification.title %></strong><br>
+      <%= notification.body %><br>
+      <% if notification.url.present? %>
+        <a href="<%= root_url.chomp("/") + notification.url %>" target="_blank" rel="noopener">View details</a>
+      <% end %>
+    </li>
+  <% end %>
+</ul>
+
+<p>You're receiving this because you help manage <%= @account.name %> on WedClub.</p>
