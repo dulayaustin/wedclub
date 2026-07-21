@@ -38,7 +38,9 @@ class Views::EventSuppliers::Index < Views::Base
             TableHead { "Category" }
             TableHead { "Status" }
             TableHead { "Cost" }
-            TableHead { "Actions" }
+            TableHead(class: "w-px") do
+              span(class: "sr-only") { "Actions" }
+            end
           end
         end
         TableBody(id: "event-suppliers-table-body") do

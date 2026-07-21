@@ -16,7 +16,9 @@ class Views::Accounts::Index < Views::Base
           TableRow do
             TableHead { "Name" }
             TableHead { "Created" }
-            TableHead { "Actions" }
+            TableHead(class: "w-px") do
+              span(class: "sr-only") { "Actions" }
+            end
           end
         end
         TableBody(id: "accounts-table-body") do
