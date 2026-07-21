@@ -17,8 +17,10 @@ class Views::Accounts::MemberRow < Views::Base
         end
       end
       TableCell { Badge(variant: :outline) { @account_user.role.humanize } }
-      TableCell do
-        render_transfer_action(user) if @viewer_is_owner && !@account_user.owner?
+      TableCell(class: "text-right") do
+        div(class: "flex items-center justify-end gap-2") do
+          render_transfer_action(user) if @viewer_is_owner && !@account_user.owner?
+        end
       end
     end
   end

@@ -21,8 +21,8 @@ class Views::EventSuppliers::Row < Views::Base
           p(class: "text-xs text-muted-foreground mt-0.5") { "#{terms.size} payment #{'term'.pluralize(terms.size)}" }
         end
       end
-      TableCell do
-        div(class: "flex items-center gap-2") do
+      TableCell(class: "text-right") do
+        div(class: "flex items-center justify-end gap-2") do
           Tooltip do
             TooltipTrigger do
               Link(href: event_supplier_path(@event_supplier), variant: :ghost, size: :sm, icon: true, aria: { label: "View" }) do

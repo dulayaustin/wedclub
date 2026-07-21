@@ -37,7 +37,9 @@ class Views::SupplierCategories::Index < Views::Base
           TableRow do
             TableHead { "Name" }
             TableHead(class: "w-32") { "Suppliers" }
-            TableHead(class: "w-24") { "Actions" }
+            TableHead(class: "w-px") do
+              span(class: "sr-only") { "Actions" }
+            end
           end
         end
         TableBody(id: "supplier-categories-table-body") do

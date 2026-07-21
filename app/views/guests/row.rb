@@ -16,8 +16,8 @@ class Views::Guests::Row < Views::Base
         Badge(variant: :outline) { @guest.guest_of.humanize } if @guest.guest_of
       end
       TableCell { @guest.guest_category&.name }
-      TableCell do
-        div(class: "flex items-center gap-2") do
+      TableCell(class: "text-right") do
+        div(class: "flex items-center justify-end gap-2") do
           Sheet do
             SheetTrigger do
               Tooltip do

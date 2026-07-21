@@ -9,8 +9,8 @@ class Views::GuestCategories::Row < Views::Base
     TableRow(id: "guest-category-row-#{@guest_category.id}") do
       TableCell { @guest_category.name }
       TableCell { "#{guests_count} #{"guest".pluralize(guests_count)}" }
-      TableCell do
-        div(class: "flex items-center gap-2") do
+      TableCell(class: "text-right") do
+        div(class: "flex items-center justify-end gap-2") do
           Sheet do
             SheetTrigger do
               Tooltip do

@@ -26,7 +26,9 @@ class Views::EventVenues::Index < Views::Base
             TableHead { "Start" }
             TableHead { "End" }
             TableHead { "Cost" }
-            TableHead { "Actions" }
+            TableHead(class: "w-px") do
+              span(class: "sr-only") { "Actions" }
+            end
           end
         end
         TableBody(id: "event-venues-table-body") do

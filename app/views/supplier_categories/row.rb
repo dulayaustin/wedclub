@@ -9,8 +9,8 @@ class Views::SupplierCategories::Row < Views::Base
     TableRow(id: "supplier-category-row-#{@supplier_category.id}") do
       TableCell { @supplier_category.name }
       TableCell { "#{suppliers_count} #{"supplier".pluralize(suppliers_count)}" }
-      TableCell do
-        div(class: "flex items-center gap-2") do
+      TableCell(class: "text-right") do
+        div(class: "flex items-center justify-end gap-2") do
           Sheet do
             SheetTrigger do
               Tooltip do

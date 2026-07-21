@@ -39,7 +39,9 @@ class Views::Guests::Index < Views::Base
             TableHead { "Age Group" }
             TableHead { "Guest Of" }
             TableHead { "Category" }
-            TableHead { "Actions" }
+            TableHead(class: "w-px") do
+              span(class: "sr-only") { "Actions" }
+            end
           end
         end
         TableBody(id: "guests-table-body") do

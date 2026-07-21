@@ -37,7 +37,9 @@ class Views::Accounts::MembersList < Views::Base
           TableRow do
             TableHead { "Name" }
             TableHead { "Role" }
-            TableHead { "Actions" }
+            TableHead(class: "w-px") do
+              span(class: "sr-only") { "Actions" }
+            end
           end
         end
         TableBody do
@@ -69,7 +71,9 @@ class Views::Accounts::MembersList < Views::Base
             TableHead { "Email" }
             TableHead { "Role" }
             TableHead { "Status" }
-            TableHead { "Actions" }
+            TableHead(class: "w-px") do
+              span(class: "sr-only") { "Actions" }
+            end
           end
         end
         TableBody do
@@ -78,8 +82,10 @@ class Views::Accounts::MembersList < Views::Base
               TableCell { invite.email }
               TableCell { Badge(variant: :outline) { invite.role.humanize } }
               TableCell { Badge(variant: :warning) { "Pending" } }
-              TableCell do
-                render_revoke_action(invite) if viewer_is_owner
+              TableCell(class: "text-right") do
+                div(class: "flex items-center justify-end gap-2") do
+                  render_revoke_action(invite) if viewer_is_owner
+                end
               end
             end
           end
