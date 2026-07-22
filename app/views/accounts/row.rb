@@ -13,7 +13,7 @@ class Views::Accounts::Row < Views::Base
         div(class: "flex flex-wrap items-center gap-2") do
           plain @account.name
           Badge(variant: :outline) { "Selected" } if active
-          Badge(variant: :secondary) { "Owner" } if @account.owned_by?(current_user)
+          Badge(variant: :success) { "Owner" } if @account.owned_by?(current_user)
         end
 
         div(class: "md:hidden mt-1 text-xs text-muted-foreground") { created_label }

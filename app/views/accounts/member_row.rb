@@ -9,34 +9,39 @@ class Views::Accounts::MemberRow < Views::Base
 
   def view_template
     user = @account_user.user
-    TableRow do
-      TableCell(class: "align-top md:align-middle") do
-        div(class: "flex flex-wrap items-center gap-2") do
-          plain user.full_name
-          Badge(variant: :success) { "Owner" } if @account_user.owner?
+
+    div(class: "flex flex-col gap-3 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center") do
+      div(class: "flex min-w-0 items-center gap-3 sm:flex-1") do
+        Avatar(size: :md) do
+          AvatarFallback { initials(user) }
         end
 
-        div(class: "md:hidden mt-1") { role_badge }
-      end
-      TableCell(class: "hidden md:table-cell") { role_badge }
-      TableCell(class: "text-right align-top md:align-middle") do
-        div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
-          render_transfer_action(user) if @viewer_is_owner && !@account_user.owner?
+        div(class: "min-w-0") do
+          div(class: "flex flex-wrap items-center gap-1") do
+            span(class: "font-medium") { user.full_name }
+            Badge(variant: :outline) { @account_user.role.humanize }
+            Badge(variant: :success) { "Owner" } if @account_user.owner?
+          end
+          p(class: "text-sm text-muted-foreground break-words") { user.email }
         end
+      end
+
+      if @viewer_is_owner && !@account_user.owner?
+        div(class: "sm:shrink-0") { render_transfer_action(user) }
       end
     end
   end
 
   private
 
-  def role_badge
-    Badge(variant: :outline) { @account_user.role.humanize }
+  def initials(user)
+    "#{user.first_name.to_s.first}#{user.last_name.to_s.first}".upcase
   end
 
   def render_transfer_action(user)
     AlertDialog do
       AlertDialogTrigger do
-        Button(variant: :outline, size: :sm) { "Make owner" }
+        Button(variant: :outline, size: :sm, class: "shrink-0") { "Make owner" }
       end
       AlertDialogContent do
         AlertDialogHeader do

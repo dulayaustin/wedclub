@@ -50,9 +50,14 @@ class AccountsController < ApplicationController
     if @account.update(account_params)
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("account-row-#{@account.id}",
-            render_to_string(Views::Accounts::Row.new(account: @account,
-              current_account: current_account), layout: false))
+          render turbo_stream: [
+            turbo_stream.replace("account-row-#{@account.id}",
+              render_to_string(Views::Accounts::Row.new(account: @account,
+                current_account: current_account), layout: false)),
+            turbo_stream.replace("account-show-content-#{@account.id}",
+              render_to_string(Views::Accounts::ShowContent.new(account: @account,
+                current_user: current_user), layout: false))
+          ]
         end
         format.html { redirect_to accounts_path }
       end
