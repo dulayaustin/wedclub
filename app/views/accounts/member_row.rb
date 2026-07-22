@@ -10,15 +10,17 @@ class Views::Accounts::MemberRow < Views::Base
   def view_template
     user = @account_user.user
     TableRow do
-      TableCell do
-        div(class: "flex items-center gap-2") do
+      TableCell(class: "align-top md:align-middle") do
+        div(class: "flex flex-wrap items-center gap-2") do
           plain user.full_name
           Badge(variant: :success) { "Owner" } if @account_user.owner?
         end
+
+        div(class: "md:hidden mt-1") { role_badge }
       end
-      TableCell { Badge(variant: :outline) { @account_user.role.humanize } }
-      TableCell(class: "text-right") do
-        div(class: "flex items-center justify-end gap-2") do
+      TableCell(class: "hidden md:table-cell") { role_badge }
+      TableCell(class: "text-right align-top md:align-middle") do
+        div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
           render_transfer_action(user) if @viewer_is_owner && !@account_user.owner?
         end
       end
@@ -26,6 +28,10 @@ class Views::Accounts::MemberRow < Views::Base
   end
 
   private
+
+  def role_badge
+    Badge(variant: :outline) { @account_user.role.humanize }
+  end
 
   def render_transfer_action(user)
     AlertDialog do

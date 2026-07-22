@@ -12,7 +12,7 @@ class Views::Accounts::Index < Views::Base
       end
 
       Table do
-        TableHeader do
+        TableHeader(class: "hidden md:table-header-group") do
           TableRow do
             TableHead { "Name" }
             TableHead { "Created" }

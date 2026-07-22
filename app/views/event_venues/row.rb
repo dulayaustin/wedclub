@@ -7,26 +7,22 @@ class Views::EventVenues::Row < Views::Base
 
   def view_template
     TableRow(id: "event-venue-row-#{@event_venue.id}") do
-      TableCell do
+      TableCell(class: "align-top md:align-middle") do
         Badge(variant: :outline) { @event_venue.role.humanize }
-      end
-      TableCell do
-        Link(href: event_venue_path(@event_venue), variant: :ghost) { @event_venue.name }
-      end
-      TableCell { status_badge }
-      TableCell { format_event_datetime(@event_venue.start_at, zone: @event_venue.time_zone) }
-      TableCell { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone) }
-      TableCell do
-        div do
-          plain format_currency(@event_venue.actual_cost, currency: @event_venue.currency) if @event_venue.actual_cost
-        end
-        terms = @event_venue.payment_terms.to_a
-        if terms.any?
-          p(class: "text-xs text-muted-foreground mt-0.5") { "#{terms.size} payment #{'term'.pluralize(terms.size)}" }
+
+        div(class: "md:hidden mt-1 space-y-1") do
+          div { venue_link }
+          div { status_badge }
+          cost_block
         end
       end
-      TableCell(class: "text-right") do
-        div(class: "flex items-center justify-end gap-2") do
+      TableCell(class: "hidden md:table-cell") { venue_link }
+      TableCell(class: "hidden md:table-cell") { status_badge }
+      TableCell(class: "hidden md:table-cell") { format_event_datetime(@event_venue.start_at, zone: @event_venue.time_zone) }
+      TableCell(class: "hidden md:table-cell") { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone) }
+      TableCell(class: "hidden md:table-cell") { cost_block }
+      TableCell(class: "text-right align-top md:align-middle") do
+        div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
           Tooltip do
             TooltipTrigger do
               Link(href: event_venue_path(@event_venue), variant: :ghost, size: :sm, icon: true, aria: { label: "View" }) do
@@ -165,6 +161,24 @@ class Views::EventVenues::Row < Views::Base
   end
 
   private
+
+  def venue_link
+    Link(
+      href:    event_venue_path(@event_venue),
+      variant: :ghost,
+      class:   "font-medium px-0 md:px-4 whitespace-normal md:whitespace-nowrap text-left"
+    ) { @event_venue.name }
+  end
+
+  def cost_block
+    div do
+      plain format_currency(@event_venue.actual_cost, currency: @event_venue.currency) if @event_venue.actual_cost
+    end
+    terms = @event_venue.payment_terms.to_a
+    if terms.any?
+      p(class: "text-xs text-muted-foreground mt-0.5") { "#{terms.size} payment #{'term'.pluralize(terms.size)}" }
+    end
+  end
 
   def status_badge
     badge = -> { Badge(variant: status_badge_variant) { @event_venue.status.humanize } }

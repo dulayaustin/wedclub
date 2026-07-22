@@ -32,7 +32,7 @@ class Views::Guests::Index < Views::Base
       end
 
       Table do
-        TableHeader do
+        TableHeader(class: "hidden md:table-header-group") do
           TableRow do
             TableHead { "First Name" }
             TableHead { "Last Name" }

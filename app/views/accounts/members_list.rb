@@ -33,7 +33,7 @@ class Views::Accounts::MembersList < Views::Base
       end
 
       Table do
-        TableHeader do
+        TableHeader(class: "hidden md:table-header-group") do
           TableRow do
             TableHead { "Name" }
             TableHead { "Role" }
@@ -66,7 +66,7 @@ class Views::Accounts::MembersList < Views::Base
     div(class: "mt-8") do
       Heading(level: 3, class: "mb-4 text-base") { "Pending invites" }
       Table do
-        TableHeader do
+        TableHeader(class: "hidden md:table-header-group") do
           TableRow do
             TableHead { "Email" }
             TableHead { "Role" }
@@ -79,11 +79,18 @@ class Views::Accounts::MembersList < Views::Base
         TableBody do
           invites.each do |invite|
             TableRow do
-              TableCell { invite.email }
-              TableCell { Badge(variant: :outline) { invite.role.humanize } }
-              TableCell { Badge(variant: :warning) { "Pending" } }
-              TableCell(class: "text-right") do
-                div(class: "flex items-center justify-end gap-2") do
+              TableCell(class: "align-top md:align-middle") do
+                div(class: "break-all") { invite.email }
+
+                div(class: "md:hidden mt-1 flex flex-wrap items-center gap-1") do
+                  Badge(variant: :outline) { invite.role.humanize }
+                  Badge(variant: :warning) { "Pending" }
+                end
+              end
+              TableCell(class: "hidden md:table-cell") { Badge(variant: :outline) { invite.role.humanize } }
+              TableCell(class: "hidden md:table-cell") { Badge(variant: :warning) { "Pending" } }
+              TableCell(class: "text-right align-top md:align-middle") do
+                div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
                   render_revoke_action(invite) if viewer_is_owner
                 end
               end
