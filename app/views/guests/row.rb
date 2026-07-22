@@ -7,17 +7,26 @@ class Views::Guests::Row < Views::Base
 
   def view_template
     TableRow(id: "guest-row-#{@guest.id}") do
-      TableCell { @guest.first_name }
-      TableCell { @guest.last_name }
-      TableCell do
-        Badge(variant: :outline) { @guest.age_group.humanize } if @guest.age_group
+      TableCell(class: "align-top md:align-middle") do
+        div(class: "font-medium md:font-normal") do
+          plain @guest.first_name
+          span(class: "md:hidden") { " #{@guest.last_name}" }
+        end
+
+        div(class: "md:hidden mt-1 space-y-1") do
+          div(class: "flex flex-wrap items-center gap-1") do
+            age_group_badge
+            guest_of_badge
+          end
+          div(class: "text-muted-foreground") { category_name } if category_name
+        end
       end
-      TableCell do
-        Badge(variant: :outline) { @guest.guest_of.humanize } if @guest.guest_of
-      end
-      TableCell { @guest.guest_category&.name }
-      TableCell(class: "text-right") do
-        div(class: "flex items-center justify-end gap-2") do
+      TableCell(class: "hidden md:table-cell") { @guest.last_name }
+      TableCell(class: "hidden md:table-cell") { age_group_badge }
+      TableCell(class: "hidden md:table-cell") { guest_of_badge }
+      TableCell(class: "hidden md:table-cell") { category_name }
+      TableCell(class: "text-right align-top md:align-middle") do
+        div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
           Sheet do
             SheetTrigger do
               Tooltip do
@@ -74,5 +83,19 @@ class Views::Guests::Row < Views::Base
         end
       end
     end
+  end
+
+  private
+
+  def age_group_badge
+    Badge(variant: :outline) { @guest.age_group.humanize } if @guest.age_group
+  end
+
+  def guest_of_badge
+    Badge(variant: :outline) { @guest.guest_of.humanize } if @guest.guest_of
+  end
+
+  def category_name
+    @guest.guest_category&.name
   end
 end

@@ -9,28 +9,39 @@ class Views::Accounts::MemberRow < Views::Base
 
   def view_template
     user = @account_user.user
-    TableRow do
-      TableCell do
-        div(class: "flex items-center gap-2") do
-          plain user.full_name
-          Badge(variant: :success) { "Owner" } if @account_user.owner?
+
+    div(class: "flex flex-col gap-3 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center") do
+      div(class: "flex min-w-0 items-center gap-3 sm:flex-1") do
+        Avatar(size: :md) do
+          AvatarFallback { initials(user) }
+        end
+
+        div(class: "min-w-0") do
+          div(class: "flex flex-wrap items-center gap-1") do
+            span(class: "font-medium") { user.full_name }
+            Badge(variant: :outline) { @account_user.role.humanize }
+            Badge(variant: :success) { "Owner" } if @account_user.owner?
+          end
+          p(class: "text-sm text-muted-foreground break-words") { user.email }
         end
       end
-      TableCell { Badge(variant: :outline) { @account_user.role.humanize } }
-      TableCell(class: "text-right") do
-        div(class: "flex items-center justify-end gap-2") do
-          render_transfer_action(user) if @viewer_is_owner && !@account_user.owner?
-        end
+
+      if @viewer_is_owner && !@account_user.owner?
+        div(class: "sm:shrink-0") { render_transfer_action(user) }
       end
     end
   end
 
   private
 
+  def initials(user)
+    "#{user.first_name.to_s.first}#{user.last_name.to_s.first}".upcase
+  end
+
   def render_transfer_action(user)
     AlertDialog do
       AlertDialogTrigger do
-        Button(variant: :outline, size: :sm) { "Make owner" }
+        Button(variant: :outline, size: :sm, class: "shrink-0") { "Make owner" }
       end
       AlertDialogContent do
         AlertDialogHeader do

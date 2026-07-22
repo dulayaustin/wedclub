@@ -18,7 +18,7 @@ class Views::EventVenues::Index < Views::Base
       end
 
       Table do
-        TableHeader do
+        TableHeader(class: "hidden md:table-header-group") do
           TableRow do
             TableHead { "Role" }
             TableHead { "Venue" }
