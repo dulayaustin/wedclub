@@ -7,22 +7,24 @@ class Views::EventSuppliers::Row < Views::Base
 
   def view_template
     TableRow(id: "event-supplier-row-#{@event_supplier.id}") do
-      TableCell do
-        Link(href: event_supplier_path(@event_supplier), variant: :ghost) { @event_supplier.name }
-      end
-      TableCell { @event_supplier.supplier_category&.name }
-      TableCell { status_badge }
-      TableCell do
-        div do
-          plain format_currency(@event_supplier.actual_cost, currency: @event_supplier.currency) if @event_supplier.actual_cost
+      TableCell(class: "align-top md:align-middle") do
+        Link(
+          href:    event_supplier_path(@event_supplier),
+          variant: :ghost,
+          class:   "font-medium px-0 md:px-4 whitespace-normal md:whitespace-nowrap text-left"
+        ) { @event_supplier.name }
+
+        div(class: "md:hidden mt-1 space-y-1") do
+          div(class: "text-muted-foreground") { category_name } if category_name
+          div { status_badge }
+          cost_block
         end
-        terms = @event_supplier.payment_terms.to_a
-        if terms.any?
-          p(class: "text-xs text-muted-foreground mt-0.5") { "#{terms.size} payment #{'term'.pluralize(terms.size)}" }
-        end
       end
-      TableCell(class: "text-right") do
-        div(class: "flex items-center justify-end gap-2") do
+      TableCell(class: "hidden md:table-cell") { category_name }
+      TableCell(class: "hidden md:table-cell") { status_badge }
+      TableCell(class: "hidden md:table-cell") { cost_block }
+      TableCell(class: "text-right align-top md:align-middle") do
+        div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
           Tooltip do
             TooltipTrigger do
               Link(href: event_supplier_path(@event_supplier), variant: :ghost, size: :sm, icon: true, aria: { label: "View" }) do
@@ -169,6 +171,20 @@ class Views::EventSuppliers::Row < Views::Base
   end
 
   private
+
+  def category_name
+    @event_supplier.supplier_category&.name
+  end
+
+  def cost_block
+    div do
+      plain format_currency(@event_supplier.actual_cost, currency: @event_supplier.currency) if @event_supplier.actual_cost
+    end
+    terms = @event_supplier.payment_terms.to_a
+    if terms.any?
+      p(class: "text-xs text-muted-foreground mt-0.5") { "#{terms.size} payment #{'term'.pluralize(terms.size)}" }
+    end
+  end
 
   def status_badge
     badge = -> { Badge(variant: status_badge_variant) { @event_supplier.status.humanize } }
