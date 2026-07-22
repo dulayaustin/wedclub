@@ -8,11 +8,13 @@ class Views::EventVenues::Row < Views::Base
   def view_template
     TableRow(id: "event-venue-row-#{@event_venue.id}") do
       TableCell(class: "align-top md:align-middle") do
-        Badge(variant: :outline) { @event_venue.role.humanize }
+        div(class: "flex items-center gap-1") do
+          Badge(variant: :outline) { @event_venue.role.humanize }
+          div(class: "md:hidden") { status_badge }
+        end
 
         div(class: "md:hidden mt-1 space-y-1") do
           div { venue_link }
-          div { status_badge }
           cost_block
         end
       end

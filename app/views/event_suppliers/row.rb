@@ -8,6 +8,8 @@ class Views::EventSuppliers::Row < Views::Base
   def view_template
     TableRow(id: "event-supplier-row-#{@event_supplier.id}") do
       TableCell(class: "align-top md:align-middle") do
+        div(class: "md:hidden flex items-center gap-1") { status_badge }
+
         Link(
           href:    event_supplier_path(@event_supplier),
           variant: :ghost,
@@ -16,7 +18,6 @@ class Views::EventSuppliers::Row < Views::Base
 
         div(class: "md:hidden mt-1 space-y-1") do
           div(class: "text-muted-foreground") { category_name } if category_name
-          div { status_badge }
           cost_block
         end
       end
