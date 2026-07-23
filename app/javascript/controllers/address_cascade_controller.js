@@ -1,25 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Connects to data-controller="address-cascade"
-//
-// Drives the Country -> Province -> City address cascade. The Philippines is the
-// only structured country (its Province/City come from PSGC dropdowns); every
-// other country falls back to free-text Province/City entry.
-//
-// Each field has three elements:
-//   - a hidden "value" input (name=...[country]) — the single source of truth
-//     that actually submits;
-//   - a decorative <select> (no name) that drives the cascade;
-//   - a "text" input for manual/free-text entry.
-//
-// A dependent field is shown in one of three modes:
-//   - dropdown: <select> visible + enabled (PH, with its parent chosen). Picking
-//     "Other (not listed)" (OTHER) additionally reveals the text input.
-//   - text: <select> hidden, text input visible (non-PH country, or a manually
-//     entered parent).
-//   - disabled: <select> visible but disabled, no text (parent not yet chosen).
-//
-// The server renders the correct initial mode, so connect() has nothing to do.
 const OTHER = "__other__"
 
 export default class extends Controller {
@@ -30,8 +11,6 @@ export default class extends Controller {
   ]
 
   static values = { url: String }
-
-  // --- Select change handlers ---
 
   async countryChanged() {
     this.applyOther("country")
@@ -50,13 +29,9 @@ export default class extends Controller {
     this.syncValue("city")
   }
 
-  // --- Manual text input handlers ---
-
   countryTyped() { this.countryValueTarget.value = this.countryTextTarget.value }
   stateTyped() { this.stateValueTarget.value = this.stateTextTarget.value }
   cityTyped() { this.cityValueTarget.value = this.cityTextTarget.value }
-
-  // --- Cascade refresh ---
 
   async refreshState() {
     const countryVal = this.countrySelectTarget.value
@@ -104,8 +79,6 @@ export default class extends Controller {
     this.syncValue("city")
   }
 
-  // --- Mode + value helpers ---
-
   setMode(field, mode) {
     const select = this[`${field}SelectTarget`]
     const text = this[`${field}TextTarget`]
@@ -121,7 +94,6 @@ export default class extends Controller {
     }
   }
 
-  // In dropdown mode, reveal/hide the text input when OTHER is (de)selected.
   applyOther(field) {
     const select = this[`${field}SelectTarget`]
     if (select.hidden) return
@@ -136,7 +108,6 @@ export default class extends Controller {
     }
   }
 
-  // Mirror the active control (text or select) into the submitting input.
   syncValue(field) {
     const select = this[`${field}SelectTarget`]
     const textActive = select.hidden || select.value === OTHER

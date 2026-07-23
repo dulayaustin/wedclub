@@ -1,29 +1,13 @@
 # frozen_string_literal: true
 
-# Data source for the cascading address dropdowns (see
-# Views::Shared::AddressSection and the address-cascade Stimulus controller).
-#
-# The Philippines is the only *structured* country: its Province and City dropdowns
-# are driven by official PSGC data (the `Psgc` gem — regions, provinces,
-# cities/municipalities, current to the PSA quarterly datafile). For every other
-# country the Province and City fields fall back to free-text entry, so we only
-# need the country name there.
-#
-# We store and display human-readable *names* in the addresses table; PSGC *codes*
-# are used only to drive the cascade (a province's code fetches its cities). NCR /
-# Metro Manila has no provinces, so it is surfaced as a province-level entry whose
-# "cities" are the region's cities/municipalities.
-#
-# Results are memoized in Rails.cache since the underlying data is static.
+# Data source for the cascading address dropdowns. The Philippines is the only
+# structured country (PSGC provinces/cities); other countries use free-text.
 module AddressOptions
-  OTHER   = "__other__" # sentinel value for the "Other (not listed)" fallback
+  OTHER   = "__other__"
   PH_CODE = "PH"
   PH_NAME = "Philippines"
 
   class << self
-    # [[name, code], ...] of all countries, Philippines first then alphabetical.
-    # `code` is "PH" for the Philippines and nil otherwise — the view attaches it
-    # as data-code only for the structured country so the cascade knows to fetch.
     def countries
       cached("countries") do
         list = ISO3166::Country.all.map { |c| [ c.common_name.presence || c.iso_short_name, (c.alpha2 == PH_CODE ? PH_CODE : nil) ] }
@@ -32,14 +16,10 @@ module AddressOptions
       end
     end
 
-    # [[name, code], ...] — provinces (+ regions without provinces) for a
-    # structured country. Empty for any non-structured country.
     def states(country_code)
       structured_code?(country_code) ? provinces : []
     end
 
-    # [name, ...] cities/municipalities under the given province code, for a
-    # structured country. Empty otherwise.
     def cities(country_code, state_code)
       return [] unless structured_code?(country_code) && state_code.present?
 
@@ -56,8 +36,6 @@ module AddressOptions
       end
     end
 
-    # --- View helpers (name-based) ---
-
     def structured_country?(country_name)
       country_name.to_s.casecmp?(PH_NAME)
     end
@@ -68,7 +46,6 @@ module AddressOptions
       countries.any? { |name, _| name.casecmp?(country_name) }
     end
 
-    # The PSGC code for a province (or regionless region) by name, or nil.
     def province_code_for(state_name)
       return nil if state_name.blank?
 
@@ -90,8 +67,6 @@ module AddressOptions
 
     private
 
-    # PSGC provinces plus any region that has no provinces (currently only NCR),
-    # surfaced as province-level entries. Codes are the PSGC 10-digit codes.
     def provinces
       cached("ph/provinces") do
         province_region_prefixes = Psgc.provinces.map { |p| p[:region_code].to_s[0, 2] }.uniq
