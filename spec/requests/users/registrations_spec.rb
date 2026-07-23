@@ -48,6 +48,11 @@ RSpec.describe "Users::Registrations", type: :request do
         post user_registration_path, params: valid_params
         expect(User.last.phone).to eq("+63 917 123 4567")
       end
+
+      it "stores a blank phone as null" do
+        post user_registration_path, params: valid_params.deep_merge(user: { phone: "" })
+        expect(User.last.phone).to be_nil
+      end
     end
 
     context "with invalid user params" do

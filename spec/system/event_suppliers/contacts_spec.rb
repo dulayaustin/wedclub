@@ -34,12 +34,14 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
 
         channel_rows = all(CHANNEL_ROW)
         within(channel_rows[0]) do
-          find("select[name*='[channel_type]']").find("option[value='mobile']").select_option
-          find("input[name*='[value]']").set("+63 917 555 1234")
+          find("select[name*='[channel_type]']").find("option[value='phone']").select_option
+          # Phone channel: default dial code (+63) + national number.
+          find("input[data-contact-channel-target='number']").set("917 555 1234")
         end
         within(channel_rows[1]) do
           find("select[name*='[channel_type]']").find("option[value='instagram']").select_option
-          find("input[name*='[value]']").set("@mariablooms")
+          # Non-phone channel: plain text value.
+          find("input[data-contact-channel-target='text']").set("@mariablooms")
         end
       end
 
@@ -56,13 +58,15 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
     expect(person.role).to eq("Lead Coordinator")
     expect(person).to be_is_primary
     expect(person.contact_channels.size).to eq(2)
-    expect(person.contact_channels.map(&:channel_type)).to contain_exactly("mobile", "instagram")
+    expect(person.contact_channels.map(&:channel_type)).to contain_exactly("phone", "instagram")
+    expect(person.contact_channels.find(&:channel_type_phone?).value).to eq("+63 917 555 1234")
+    expect(person.contact_channels.find(&:channel_type_instagram?).value).to eq("@mariablooms")
   end
 
   it "removes a persisted channel on edit" do
     supplier = create(:event_supplier, event: event, name: "Catering Co", actual_cost: 20_000)
     person   = create(:contact_person, contactable: supplier, name: "Existing Contact")
-    create(:contact_channel, contact_person: person, channel_type: :mobile, value: "+63 900 000 0000")
+    create(:contact_channel, contact_person: person, channel_type: :phone, value: "+63 900 000 0000")
     create(:contact_channel, contact_person: person, channel_type: :email, value: "hello@example.com")
 
     visit event_suppliers_path
@@ -80,6 +84,6 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
 
     expect(page).to have_css("td", text: "Catering Co")
     expect(person.reload.contact_channels.size).to eq(1)
-    expect(person.contact_channels.first).to be_channel_type_mobile
+    expect(person.contact_channels.first).to be_channel_type_phone
   end
 end

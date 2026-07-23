@@ -23,18 +23,24 @@ class ContactChannel < ApplicationRecord
 
   enum :channel_type, {
     phone:     0,
-    mobile:    1,
-    email:     2,
-    whatsapp:  3,
-    viber:     4,
-    telegram:  5,
-    messenger: 6,
-    instagram: 7,
-    facebook:  8,
-    website:   9,
-    other:     10
+    email:     1,
+    whatsapp:  2,
+    viber:     3,
+    telegram:  4,
+    messenger: 5,
+    instagram: 6,
+    facebook:  7,
+    website:   8,
+    other:     9
   }, prefix: true
+
+  # Channel types whose value is a phone number (linkable via tel:).
+  PHONE_CHANNELS = %w[phone whatsapp viber].freeze
 
   validates :channel_type, presence: true
   validates :value, presence: true
+
+  def phone_channel?
+    PHONE_CHANNELS.include?(channel_type.to_s)
+  end
 end

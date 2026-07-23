@@ -32,6 +32,8 @@ class User < ApplicationRecord
   has_many :accepted_collaborator_invites, class_name: "AccountCollaboratorInvite",
            foreign_key: :accepted_by_id, dependent: :nullify
 
+  normalizes :phone, with: ->(phone) { phone.strip.presence }
+
   validates :first_name, presence: true
   validates :last_name, presence: true
 
