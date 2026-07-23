@@ -2,7 +2,7 @@
 
 class Views::Shared::ContactsList < Views::Base
   # Channel types whose value is a phone number we can link via tel:
-  PHONE_CHANNELS = %w[phone mobile whatsapp viber].freeze
+  PHONE_CHANNELS = ContactChannel::PHONE_CHANNELS
 
   def initialize(contactable:)
     @contactable = contactable

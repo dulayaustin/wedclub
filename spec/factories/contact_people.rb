@@ -11,7 +11,7 @@ FactoryBot.define do
 
     trait :with_channels do
       after(:build) do |person|
-        person.contact_channels << build(:contact_channel, :mobile, contact_person: person)
+        person.contact_channels << build(:contact_channel, :phone, contact_person: person)
         person.contact_channels << build(:contact_channel, :instagram, contact_person: person)
       end
     end

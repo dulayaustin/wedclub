@@ -2,11 +2,11 @@ FactoryBot.define do
   factory :contact_channel do
     association :contact_person
 
-    channel_type { :mobile }
+    channel_type { :phone }
     value { Faker::PhoneNumber.cell_phone }
 
-    trait :mobile do
-      channel_type { :mobile }
+    trait :phone do
+      channel_type { :phone }
       value { Faker::PhoneNumber.cell_phone }
     end
 

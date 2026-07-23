@@ -18,7 +18,7 @@ RSpec.describe ContactChannel, type: :model do
 
     it "defines the expected channel types" do
       expect(ContactChannel.channel_types.keys).to include(
-        "phone", "mobile", "email", "whatsapp", "viber", "instagram", "facebook", "website"
+        "phone", "email", "whatsapp", "viber", "instagram", "facebook", "website"
       )
     end
   end

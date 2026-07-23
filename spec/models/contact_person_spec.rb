@@ -13,11 +13,11 @@ RSpec.describe ContactPerson, type: :model do
   describe "nested attributes for channels" do
     it "accepts nested attributes and rejects all-blank channels" do
       person = create(:contact_person, contact_channels_attributes: [
-        { channel_type: "mobile", value: "+63 917 555 1234" },
+        { channel_type: "phone", value: "+63 917 555 1234" },
         { channel_type: "", value: "" }
       ])
       expect(person.contact_channels.size).to eq(1)
-      expect(person.contact_channels.first).to be_channel_type_mobile
+      expect(person.contact_channels.first).to be_channel_type_phone
     end
 
     it "destroys associated channels when destroyed" do

@@ -3,6 +3,9 @@
 class Views::Shared::ContactChannelFields < Views::Base
   CHANNEL_TYPES = ContactChannel.channel_types.keys.freeze
 
+  FIELD_CLASSES = "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+  DIAL_CLASSES  = "flex h-9 w-16 shrink-0 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-xs"
+
   def initialize(contact_channel:, index:, name_prefix:)
     @contact_channel = contact_channel
     @index           = index
@@ -25,11 +28,17 @@ class Views::Shared::ContactChannelFields < Views::Base
         data:  { nested_form_target: "destroy" }
       )
 
-      div(class: "flex items-end gap-2") do
+      div(
+        class: "flex items-end gap-2",
+        data:  {
+          controller:                       "contact-channel",
+          contact_channel_phone_types_value: ContactChannel::PHONE_CHANNELS.to_json
+        }
+      ) do
         div(class: "w-32 shrink-0") do
           FormField do
             FormFieldLabel { "Type" }
-            native_select(field_name(:channel_type), CHANNEL_TYPES, @contact_channel.channel_type)
+            type_select
             FormFieldError { @contact_channel.errors[:channel_type].first }
           end
         end
@@ -37,12 +46,7 @@ class Views::Shared::ContactChannelFields < Views::Base
         div(class: "flex-1") do
           FormField do
             FormFieldLabel { "Contact" }
-            Input(
-              type:        :text,
-              name:        field_name(:value),
-              value:       @contact_channel.value.to_s,
-              placeholder: "e.g. @handle, +63 917 555 1234"
-            )
+            value_fields
             FormFieldError { @contact_channel.errors[:value].first }
           end
         end
@@ -64,20 +68,86 @@ class Views::Shared::ContactChannelFields < Views::Base
 
   private
 
-  def field_name(attr)
-    "#{@name_prefix}[#{@index}][#{attr}]"
+  # Value is submitted through the hidden `value` field, which the contact-channel
+  # controller populates from either the phone editor (dial code + number) or the
+  # plain text input, depending on the selected channel type.
+  def value_fields
+    phone      = phone_channel?
+    dial, number = PhoneOptions.split(@contact_channel.value)
+
+    input(
+      type:  :hidden,
+      name:  field_name(:value),
+      value: @contact_channel.value.to_s,
+      data:  { contact_channel_target: "value" }
+    )
+
+    div(class: "flex gap-2", data: { contact_channel_target: "phoneFields" }, hidden: !phone) do
+      dial_select(dial)
+      input(
+        type:         :tel,
+        class:        FIELD_CLASSES,
+        value:        (phone ? number : ""),
+        autocomplete: "tel-national",
+        placeholder:  "917 123 4567",
+        data:         {
+          contact_channel_target: "number",
+          action:                 "input->contact-channel#sync"
+        }
+      )
+    end
+
+    input(
+      type:        :text,
+      class:       FIELD_CLASSES,
+      value:       (phone ? "" : @contact_channel.value.to_s),
+      placeholder: "e.g. @handle, email, URL",
+      hidden:      phone,
+      data:        {
+        contact_channel_target: "text",
+        action:                 "input->contact-channel#sync"
+      }
+    )
   end
 
-  def native_select(name, options, selected)
+  def phone_channel?
+    current_type = @contact_channel.channel_type.presence || CHANNEL_TYPES.first
+    ContactChannel::PHONE_CHANNELS.include?(current_type)
+  end
+
+  def dial_select(selected)
     select(
-      name:  name,
-      class: "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+      class:      DIAL_CLASSES,
+      aria_label: "Country code",
+      data:       {
+        contact_channel_target: "dialCode",
+        action:                 "change->contact-channel#sync focus->contact-channel#expand blur->contact-channel#collapse"
+      }
     ) do
-      options.each do |value|
+      PhoneOptions.dial_codes.each do |label, code|
+        option(value: code, selected: code == selected, data: { label: label }) { code }
+      end
+    end
+  end
+
+  def type_select
+    select(
+      name:  field_name(:channel_type),
+      class: FIELD_CLASSES,
+      data:  {
+        contact_channel_target: "typeSelect",
+        action:                 "change->contact-channel#typeChanged"
+      }
+    ) do
+      CHANNEL_TYPES.each do |value|
         option_attrs = { value: value }
-        option_attrs[:selected] = true if value.to_s == selected.to_s
+        option_attrs[:selected] = true if value.to_s == @contact_channel.channel_type.to_s
         option(**option_attrs) { value.humanize }
       end
     end
+  end
+
+  def field_name(attr)
+    "#{@name_prefix}[#{@index}][#{attr}]"
   end
 end
