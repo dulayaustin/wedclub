@@ -17,6 +17,10 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   root "home#index"
 
+  # Cascading address dropdown data (Country -> State -> City). See
+  # AddressOptionsController and Views::Shared::AddressSection.
+  get "address_options", to: "address_options#index"
+
   resource :account_session, only: [ :create, :destroy ]
   resources :accounts, only: [ :index, :show, :create, :update, :destroy ] do
     member { post :transfer_ownership }
