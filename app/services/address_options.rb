@@ -7,6 +7,8 @@ module AddressOptions
   PH_CODE = "PH"
   PH_NAME = "Philippines"
 
+  REGION_NAME_OVERRIDES = { "1300000000" => "Metro Manila" }.freeze
+
   class << self
     def countries
       cached("countries") do
@@ -73,7 +75,7 @@ module AddressOptions
         regionless = Psgc.regions.reject { |r| province_region_prefixes.include?(r[:code][0, 2]) }
 
         entries = Psgc.provinces.map { |p| [ p[:name], p[:code] ] } +
-                  regionless.map { |r| [ r[:name], r[:code] ] }
+                  regionless.map { |r| [ REGION_NAME_OVERRIDES.fetch(r[:code], r[:name]), r[:code] ] }
         entries.sort_by { |name, _| name.downcase }
       end
     end

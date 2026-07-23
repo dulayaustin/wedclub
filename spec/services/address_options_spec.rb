@@ -21,7 +21,7 @@ RSpec.describe AddressOptions do
 
       expect(states).to all(match([ a_kind_of(String), a_kind_of(String) ]))
       expect(names).to include("Cebu")
-      expect(names).to include("National Capital Region (NCR)")
+      expect(names).to include("Metro Manila")
     end
 
     it "returns [] for a non-structured country" do
@@ -39,7 +39,7 @@ RSpec.describe AddressOptions do
     end
 
     it "returns cities for NCR (a region without provinces)" do
-      ncr_code = described_class.province_code_for("National Capital Region (NCR)")
+      ncr_code = described_class.province_code_for("Metro Manila")
       cities = described_class.cities("PH", ncr_code)
 
       expect(cities).to be_present
