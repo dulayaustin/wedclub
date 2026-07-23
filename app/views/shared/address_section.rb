@@ -7,6 +7,14 @@ class Views::Shared::AddressSection < Views::Base
   # Views::Shared::ContactChannelFields#native_select.
   FIELD_CLASSES = "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
 
+  # Selects add a disabled treatment (greyed out, not-allowed cursor) that tracks
+  # the native `disabled` attribute the JS toggles as the cascade enables fields.
+  SELECT_CLASSES = "#{FIELD_CLASSES} disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-muted"
+
+  # New addresses default to the Philippines (the structured country), so the
+  # Province dropdown is immediately usable.
+  DEFAULT_COUNTRY = AddressOptions::PH_NAME
+
   def initialize(addressable:, parent_param:)
     @addressable  = addressable
     @parent_param = parent_param
@@ -61,7 +69,7 @@ class Views::Shared::AddressSection < Views::Base
   # render the correct initial mode (dropdown / free-text / disabled), pre-selected
   # options, and manual-entry text for saved values absent from the dataset.
   def cascade_fields(address)
-    country_name = address.country.to_s
+    country_name = address.country.presence || DEFAULT_COUNTRY
     state_name   = address.state.to_s
     city_name    = address.city.to_s
 
@@ -167,7 +175,7 @@ class Views::Shared::AddressSection < Views::Base
 
       input(
         type:        :text,
-        class:       "#{FIELD_CLASSES} mt-2",
+        class:       "#{FIELD_CLASSES}",
         placeholder: "Enter #{label.downcase}",
         value:       text_value.to_s,
         hidden:      !text_visible,
@@ -184,7 +192,7 @@ class Views::Shared::AddressSection < Views::Base
   def cascade_select(field:, field_id:, options:, selected:, placeholder:, visible:, disabled:)
     select(
       id:       field_id,
-      class:    FIELD_CLASSES,
+      class:    SELECT_CLASSES,
       hidden:   !visible,
       disabled: disabled,
       data:     {
