@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
-# Data source for the phone country-code selector. Dial codes come from the
-# `countries` gem (ISO3166), mirroring AddressOptions. The Philippines is listed
-# first and used as the default.
+# Dial-code data for the phone country-code selector, sourced from ISO3166 with
+# the Philippines listed first as the default.
 module PhoneOptions
   PH_CODE      = "PH"
   DEFAULT_DIAL = "+63"
@@ -23,8 +22,7 @@ module PhoneOptions
       end
     end
 
-    # Splits a stored phone string into [dial, national_number] by longest dial-code
-    # prefix match. Falls back to [DEFAULT_DIAL, phone] when nothing matches.
+    # Splits a stored phone into [dial, national_number] by longest matching prefix.
     def split(phone)
       value = phone.to_s.strip
       return [ DEFAULT_DIAL, "" ] if value.blank?

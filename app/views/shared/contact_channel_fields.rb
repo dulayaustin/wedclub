@@ -68,9 +68,6 @@ class Views::Shared::ContactChannelFields < Views::Base
 
   private
 
-  # Value is submitted through the hidden `value` field, which the contact-channel
-  # controller populates from either the phone editor (dial code + number) or the
-  # plain text input, depending on the selected channel type.
   def value_fields
     phone      = phone_channel?
     dial, number = PhoneOptions.split(@contact_channel.value)

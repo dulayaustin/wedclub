@@ -34,8 +34,7 @@ class ContactChannel < ApplicationRecord
     other:     9
   }, prefix: true
 
-  # Channel types whose value is a phone number (dial code + national number,
-  # and can be linked via tel:).
+  # Channel types whose value is a phone number (linkable via tel:).
   PHONE_CHANNELS = %w[phone whatsapp viber].freeze
 
   validates :channel_type, presence: true

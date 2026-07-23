@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
-# Phone input split into a country dial-code selector (default PH +63) and a
-# national number field. A Stimulus controller (phone-field) concatenates the two
-# into a hidden field submitted as "#{parent_param}[#{attribute}]", so storage
-# stays a single string column (e.g. "+63 917 123 4567").
+# Dial-code selector (default PH +63) + national number, combined by the
+# phone-field controller into a hidden "#{parent_param}[#{attribute}]" field.
 class Views::Shared::PhoneField < Views::Base
   FIELD_CLASSES  = "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
   SELECT_CLASSES = "flex h-9 w-16 shrink-0 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-xs"
