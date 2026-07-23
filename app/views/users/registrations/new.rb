@@ -52,11 +52,7 @@ class Views::Users::Registrations::New < Views::Base
                   FormFieldError { @user.errors[:email].first }
                 end
 
-                FormField do
-                  FormFieldLabel(for: "user_phone") { "Phone" }
-                  Input(id: "user_phone", type: :tel, name: "user[phone]", value: @user.phone.to_s, autocomplete: "tel", placeholder: "+63 917 123 4567")
-                  FormFieldError { @user.errors[:phone].first }
-                end
+                render Views::Shared::PhoneField.new(record: @user, parent_param: "user")
               end
 
               div(class: "grid grid-cols-1 sm:grid-cols-2 gap-4") do
