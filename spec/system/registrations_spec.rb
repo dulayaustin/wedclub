@@ -42,7 +42,7 @@ RSpec.describe "Registrations", type: :system do
     end
 
     context "with valid data" do
-      it "creates a user and redirects away from sign-up page" do
+      it "creates an unconfirmed user and directs them to confirm their email" do
         fill_in "user_first_name", with: "Jane"
         fill_in "user_last_name", with: "Doe"
         fill_in "user_email", with: "jane.doe@example.com"
@@ -52,7 +52,9 @@ RSpec.describe "Registrations", type: :system do
         fill_in "event_title", with: "Doe & Smith Wedding"
         click_button "Sign Up"
 
-        expect(page).not_to have_current_path(new_user_registration_path)
+        expect(page).to have_current_path(new_user_session_path)
+        expect(page).to have_text(/confirm your email/i)
+        expect(User.find_by(email: "jane.doe@example.com")).not_to be_confirmed
       end
     end
   end

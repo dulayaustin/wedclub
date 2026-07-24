@@ -45,6 +45,16 @@ RSpec.describe "Collaborations", type: :request do
         expect(invite.reload).to be_accepted
         expect(response).to redirect_to(event_path(event))
       end
+
+      it "auto-confirms the invited user without sending a confirmation email" do
+        expect do
+          post accept_collaboration_path(token: invite.token), params: {
+            user: { first_name: "Gary", last_name: "Groom", password: "password123", password_confirmation: "password123" }
+          }
+        end.not_to have_enqueued_mail(Devise::Mailer, :confirmation_instructions)
+
+        expect(User.find_by(email: "groom@example.com")).to be_confirmed
+      end
     end
 
     context "as a signed-in user" do

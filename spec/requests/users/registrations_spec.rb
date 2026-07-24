@@ -38,10 +38,26 @@ RSpec.describe "Users::Registrations", type: :request do
           .and change(Event, :count).by(1)
       end
 
-      it "redirects to the new event page" do
+      it "redirects to the sign-in page with a confirmation notice" do
         post user_registration_path, params: valid_params
-        event = Event.last
-        expect(response).to redirect_to(event_path(event))
+        expect(response).to redirect_to(new_user_session_path)
+        expect(flash[:notice]).to match(/confirm your email/i)
+      end
+
+      it "does not sign the user in before confirmation" do
+        post user_registration_path, params: valid_params
+        expect(controller.current_user).to be_nil
+      end
+
+      it "leaves the new user unconfirmed" do
+        post user_registration_path, params: valid_params
+        expect(User.last).not_to be_confirmed
+      end
+
+      it "sends confirmation instructions" do
+        expect {
+          post user_registration_path, params: valid_params
+        }.to have_enqueued_mail(Devise::Mailer, :confirmation_instructions)
       end
 
       it "persists the user's phone number" do
