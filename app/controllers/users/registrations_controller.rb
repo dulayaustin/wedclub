@@ -22,10 +22,8 @@ class Users::RegistrationsController < Devise::RegistrationsController
 
     if result.success?
       self.resource = result.user
-      sign_up(resource_name, result.user)
-      set_account_session(result.account)
-      set_event_session(result.event)
-      redirect_to app_url(event_path(result.event)), notice: "Welcome! Your event is ready."
+      redirect_to new_user_session_path,
+                  notice: "A confirmation email has been sent. Please confirm your email before signing in."
     else
       self.resource = result.user
       render Views::Users::Registrations::New.new(

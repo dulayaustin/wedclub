@@ -67,6 +67,7 @@ class CollaborationsController < ApplicationController
   # (and assigns @new_user with errors) when the user can't be saved.
   def build_user
     @new_user = User.new(invite_user_params.merge(email: @invite.email))
+    @new_user.skip_confirmation!
     if @new_user.save
       sign_in(@new_user)
       @new_user
