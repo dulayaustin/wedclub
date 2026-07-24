@@ -53,4 +53,10 @@ Rails.application.routes.draw do
   resources :notifications, only: [ :update, :destroy ] do
     collection { post :mark_all_read }
   end
+  resources :checklists, only: [ :index, :show, :create, :update, :destroy ] do
+    resources :checklist_groups, only: [ :create ]
+    resources :checklist_items, only: [ :create ]
+  end
+  resources :checklist_groups, only: [ :update, :destroy ]
+  resources :checklist_items, only: [ :update, :destroy ]
 end

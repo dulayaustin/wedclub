@@ -85,6 +85,12 @@ class Views::Layouts::Sidebar::Event < Views::Base
               span { "Guests" }
             end
           end
+          SidebarMenuItem do
+            SidebarMenuButton(as: :a, href: checklists_path, active: active_link?(checklists_path)) do
+              heroicon "clipboard-document-check", variant: :outline, options: { class: "size-4" }
+              span { "Checklists" }
+            end
+          end
         end
       end
     end
