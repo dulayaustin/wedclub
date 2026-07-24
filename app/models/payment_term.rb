@@ -26,6 +26,7 @@
 class PaymentTerm < ApplicationRecord
   belongs_to :payable, polymorphic: true
   has_many :remittances, dependent: :destroy
+  has_many :activities, as: :subject, dependent: :destroy
 
   delegate :time_zone, to: :payable, allow_nil: true
   delegate :currency,  to: :payable, allow_nil: true

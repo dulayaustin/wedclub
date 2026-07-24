@@ -81,6 +81,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_24_000000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "activities", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "actor_id"
+    t.string "body"
+    t.datetime "created_at", null: false
+    t.jsonb "data", default: {}, null: false
+    t.integer "kind", null: false
+    t.date "reference_date"
+    t.bigint "subject_id", null: false
+    t.string "subject_type", null: false
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.string "url"
+    t.index ["account_id", "created_at"], name: "index_activities_on_account_id_and_created_at"
+    t.index ["account_id", "subject_type", "subject_id", "kind"], name: "index_activities_on_account_and_payment_milestone", unique: true, where: "(kind = ANY (ARRAY[0, 1, 2]))"
+    t.index ["account_id"], name: "index_activities_on_account_id"
+    t.index ["actor_id"], name: "index_activities_on_actor_id"
+    t.index ["subject_type", "subject_id"], name: "index_activities_on_subject"
+  end
+
   create_table "addresses", force: :cascade do |t|
     t.bigint "addressable_id", null: false
     t.string "addressable_type", null: false
@@ -183,6 +203,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_24_000000) do
     t.index ["guest_category_id"], name: "index_guests_on_guest_category_id"
   end
 
+  create_table "notifications", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "activity_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "read_at"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["account_id"], name: "index_notifications_on_account_id"
+    t.index ["activity_id"], name: "index_notifications_on_activity_id"
+    t.index ["user_id", "account_id", "read_at"], name: "index_notifications_on_user_id_and_account_id_and_read_at"
+    t.index ["user_id", "activity_id"], name: "index_notifications_on_user_id_and_activity_id", unique: true
+    t.index ["user_id"], name: "index_notifications_on_user_id"
+  end
+
   create_table "payment_terms", force: :cascade do |t|
     t.integer "amount_type", default: 0, null: false
     t.decimal "amount_value", precision: 10, scale: 2, null: false
@@ -255,6 +289,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_24_000000) do
   add_foreign_key "account_users", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "activities", "accounts"
+  add_foreign_key "activities", "users", column: "actor_id"
   add_foreign_key "contact_channels", "contact_people"
   add_foreign_key "event_suppliers", "events"
   add_foreign_key "event_suppliers", "supplier_categories"
@@ -262,6 +298,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_24_000000) do
   add_foreign_key "events", "accounts"
   add_foreign_key "guest_categories", "events"
   add_foreign_key "guests", "events"
+  add_foreign_key "notifications", "accounts"
+  add_foreign_key "notifications", "activities"
+  add_foreign_key "notifications", "users"
   add_foreign_key "remittances", "payment_terms"
   add_foreign_key "supplier_categories", "events"
 end

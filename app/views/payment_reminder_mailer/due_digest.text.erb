@@ -1,0 +1,16 @@
+Payments coming up
+==================
+
+Hi <%= @user.first_name %>,
+
+Here's what needs attention on <%= @account.name %>:
+
+<% @notifications.each do |notification| -%>
+* <%= notification.title %>
+  <%= notification.body %>
+<% if notification.url.present? -%>
+  <%= root_url.chomp("/") + notification.url %>
+<% end -%>
+
+<% end -%>
+You're receiving this because you help manage <%= @account.name %> on WedClub.

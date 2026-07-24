@@ -10,7 +10,10 @@ class Views::Layouts::Sidebar::Account < Views::Base
         SidebarRail()
       end
       SidebarInset(class: "overflow-auto p-8") do
-        SidebarTrigger(class: "mb-4 -ml-1 shrink-0")
+        div(class: "mb-4 flex items-center justify-between gap-2") do
+          SidebarTrigger(class: "-ml-1 shrink-0")
+          render Views::Shared::NotificationBell.new
+        end
         render_flash
         yield
       end

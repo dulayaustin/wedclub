@@ -50,4 +50,7 @@ Rails.application.routes.draw do
     resources :remittances, only: [ :create ]
   end
   resources :remittances, only: [ :update, :destroy ]
+  resources :notifications, only: [ :update, :destroy ] do
+    collection { post :mark_all_read }
+  end
 end
