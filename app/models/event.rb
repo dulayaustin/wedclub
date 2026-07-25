@@ -21,6 +21,7 @@
 class Event < ApplicationRecord
   after_create :create_default_guest_categories
   after_create :create_default_supplier_categories
+  after_create :create_default_checklists
 
   belongs_to :account
   has_many :guests, dependent: :destroy
@@ -28,6 +29,9 @@ class Event < ApplicationRecord
   has_many :supplier_categories, dependent: :destroy
   has_many :event_venues, dependent: :destroy
   has_many :event_suppliers, dependent: :destroy
+  has_many :checklists, dependent: :destroy
+  has_many :checklist_groups, through: :checklists
+  has_many :checklist_items, through: :checklists
 
   validates :title, presence: true
 
@@ -44,6 +48,12 @@ class Event < ApplicationRecord
   def create_default_supplier_categories
     SupplierCategory::DEFAULT_CATEGORIES.each do |name|
       supplier_categories.find_or_create_by!(name: name)
+    end
+  end
+
+  def create_default_checklists
+    Checklist::DEFAULT_CHECKLISTS.each do |name|
+      checklists.find_or_create_by!(name: name)
     end
   end
 end

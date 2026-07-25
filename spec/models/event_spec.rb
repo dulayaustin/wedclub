@@ -6,6 +6,7 @@ RSpec.describe Event, type: :model do
     it { should have_many(:guests).dependent(:destroy) }
     it { should have_many(:guest_categories).dependent(:destroy) }
     it { should have_many(:supplier_categories).dependent(:destroy) }
+    it { should have_many(:checklists).dependent(:destroy) }
   end
 
   describe 'validations' do
@@ -49,6 +50,10 @@ RSpec.describe Event, type: :model do
 
     it 'creates default supplier categories' do
       expect(event.supplier_categories.pluck(:name)).to match_array(SupplierCategory::DEFAULT_CATEGORIES)
+    end
+
+    it 'creates default checklists' do
+      expect(event.checklists.pluck(:name)).to match_array(Checklist::DEFAULT_CHECKLISTS)
     end
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_24_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_24_150300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -112,6 +112,41 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_24_000000) do
     t.string "state"
     t.datetime "updated_at", null: false
     t.index ["addressable_type", "addressable_id"], name: "index_addresses_on_addressable", unique: true
+  end
+
+  create_table "checklist_groups", force: :cascade do |t|
+    t.bigint "checklist_id", null: false
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["checklist_id", "position"], name: "index_checklist_groups_on_checklist_id_and_position"
+    t.index ["checklist_id"], name: "index_checklist_groups_on_checklist_id"
+  end
+
+  create_table "checklist_items", force: :cascade do |t|
+    t.string "assigned_to"
+    t.bigint "checklist_group_id"
+    t.bigint "checklist_id", null: false
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.boolean "done", default: false, null: false
+    t.date "due_date"
+    t.integer "position", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["checklist_group_id"], name: "index_checklist_items_on_checklist_group_id"
+    t.index ["checklist_id", "position"], name: "index_checklist_items_on_checklist_id_and_position"
+    t.index ["checklist_id"], name: "index_checklist_items_on_checklist_id"
+  end
+
+  create_table "checklists", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "event_id", null: false
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id", "position"], name: "index_checklists_on_event_id_and_position"
+    t.index ["event_id"], name: "index_checklists_on_event_id"
   end
 
   create_table "contact_channels", force: :cascade do |t|
@@ -291,6 +326,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_24_000000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "activities", "accounts"
   add_foreign_key "activities", "users", column: "actor_id"
+  add_foreign_key "checklist_groups", "checklists"
+  add_foreign_key "checklist_items", "checklist_groups"
+  add_foreign_key "checklist_items", "checklists"
+  add_foreign_key "checklists", "events"
   add_foreign_key "contact_channels", "contact_people"
   add_foreign_key "event_suppliers", "events"
   add_foreign_key "event_suppliers", "supplier_categories"
