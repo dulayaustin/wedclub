@@ -98,17 +98,21 @@ class Views::Collaborations::Show < Views::Base
         FormFieldError { @user.errors[:last_name].first }
       end
 
-      FormField do
-        FormFieldLabel(for: "user_password", required: true) { "Password" }
-        Input(id: "user_password", type: :password, name: "user[password]", required: true)
-        FormFieldError { @user.errors[:password].first }
-      end
+      render Views::Shared::PasswordField.new(
+        id: "user_password",
+        name: "user[password]",
+        label: "Password",
+        error: @user.errors[:password].first,
+        autocomplete: "new-password"
+      )
 
-      FormField do
-        FormFieldLabel(for: "user_password_confirmation", required: true) { "Password Confirmation" }
-        Input(id: "user_password_confirmation", type: :password, name: "user[password_confirmation]", required: true)
-        FormFieldError { @user.errors[:password_confirmation].first }
-      end
+      render Views::Shared::PasswordField.new(
+        id: "user_password_confirmation",
+        name: "user[password_confirmation]",
+        label: "Password Confirmation",
+        error: @user.errors[:password_confirmation].first,
+        autocomplete: "new-password"
+      )
 
       Button(type: :submit, variant: :primary, class: "w-full") { "Join account" }
     end

@@ -56,17 +56,21 @@ class Views::Users::Registrations::New < Views::Base
               end
 
               div(class: "grid grid-cols-1 sm:grid-cols-2 gap-4") do
-                FormField do
-                  FormFieldLabel(for: "user_password", required: true) { "Password" }
-                  Input(id: "user_password", type: :password, name: "user[password]", autocomplete: "new-password", required: true)
-                  FormFieldError { @user.errors[:password].first }
-                end
+                render Views::Shared::PasswordField.new(
+                  id: "user_password",
+                  name: "user[password]",
+                  label: "Password",
+                  error: @user.errors[:password].first,
+                  autocomplete: "new-password"
+                )
 
-                FormField do
-                  FormFieldLabel(for: "user_password_confirmation", required: true) { "Confirm Password" }
-                  Input(id: "user_password_confirmation", type: :password, name: "user[password_confirmation]", autocomplete: "new-password", required: true)
-                  FormFieldError { @user.errors[:password_confirmation].first }
-                end
+                render Views::Shared::PasswordField.new(
+                  id: "user_password_confirmation",
+                  name: "user[password_confirmation]",
+                  label: "Confirm Password",
+                  error: @user.errors[:password_confirmation].first,
+                  autocomplete: "new-password"
+                )
               end
 
               FormField do

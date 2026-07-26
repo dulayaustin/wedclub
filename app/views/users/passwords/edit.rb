@@ -16,17 +16,21 @@ class Views::Users::Passwords::Edit < Views::Base
         input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
         input(type: :hidden, name: "user[reset_password_token]", value: @user.reset_password_token)
 
-        FormField do
-          FormFieldLabel(for: "user_password", required: true) { "New Password" }
-          Input(id: "user_password", type: :password, name: "user[password]", autocomplete: "new-password", required: true)
-          FormFieldError { @user.errors[:password].first }
-        end
+        render Views::Shared::PasswordField.new(
+          id: "user_password",
+          name: "user[password]",
+          label: "New Password",
+          error: @user.errors[:password].first,
+          autocomplete: "new-password"
+        )
 
-        FormField do
-          FormFieldLabel(for: "user_password_confirmation", required: true) { "Confirm New Password" }
-          Input(id: "user_password_confirmation", type: :password, name: "user[password_confirmation]", autocomplete: "new-password", required: true)
-          FormFieldError { @user.errors[:password_confirmation].first }
-        end
+        render Views::Shared::PasswordField.new(
+          id: "user_password_confirmation",
+          name: "user[password_confirmation]",
+          label: "Confirm New Password",
+          error: @user.errors[:password_confirmation].first,
+          autocomplete: "new-password"
+        )
 
         Button(type: :submit, variant: :primary, class: "w-full") { "Change My Password" }
       end

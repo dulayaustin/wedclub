@@ -41,6 +41,18 @@ RSpec.describe "Registrations", type: :system do
       expect(page).to have_link("Sign In", href: new_user_session_path)
     end
 
+    it "reveals and re-masks the password via the show password toggle", :js do
+      toggle = find("#user_password").sibling("button")
+
+      expect(page).to have_css("#user_password[type='password']")
+
+      toggle.click
+      expect(page).to have_css("#user_password[type='text']")
+
+      toggle.click
+      expect(page).to have_css("#user_password[type='password']")
+    end
+
     context "with valid data" do
       it "creates an unconfirmed user and directs them to confirm their email" do
         fill_in "user_first_name", with: "Jane"
