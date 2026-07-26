@@ -28,11 +28,13 @@ class Views::Users::Sessions::New < Views::Base
               FormFieldError { @user.errors[:email].first }
             end
 
-            FormField do
-              FormFieldLabel(for: "user_password", required: true) { "Password" }
-              Input(id: "user_password", type: :password, name: "user[password]", required: true)
-              FormFieldError { @user.errors[:password].first }
-            end
+            render Views::Shared::PasswordField.new(
+              id: "user_password",
+              name: "user[password]",
+              label: "Password",
+              error: @user.errors[:password].first,
+              autocomplete: "current-password"
+            )
 
             FormField do
               div(class: "flex items-center gap-2") do
