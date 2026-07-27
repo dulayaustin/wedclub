@@ -1,14 +1,29 @@
 class GuestsController < ApplicationController
+  ATTENDANCE_FILTERS = %w[all attended pending].freeze
+
   before_action :require_account
   before_action :require_event
   before_action :set_guest, only: [ :update, :destroy ]
 
   def index
-    render Views::Guests::Index.new(guests: current_event.guests, categories: current_event.guest_categories)
+    all_guests = current_event.guests
+    guests = case attendance_filter
+    when "attended" then all_guests.attended
+    when "pending"  then all_guests.not_attended
+    else all_guests
+    end
+
+    render Views::Guests::Index.new(
+      guests: guests.includes(:guest_category),
+      categories: current_event.guest_categories,
+      attendance_filter: attendance_filter,
+      attended_count: all_guests.attended.count,
+      total_count: all_guests.count
+    )
   end
 
   def create
-    guest = current_event.guests.new(guest_params)
+    guest = current_event.guests.new(create_guest_params)
     categories = current_event.guest_categories
 
     if guest.save
@@ -20,7 +35,8 @@ class GuestsController < ApplicationController
               render_to_string(Views::Guests::Row.new(guest: guest), layout: false)),
             turbo_stream.replace("guest-add-form",
               render_to_string(Views::Guests::Form.new(guest: Guest.new, categories: categories,
-                sheet_mode: true, form_id: "guest-add-form"), layout: false))
+                sheet_mode: true, form_id: "guest-add-form"), layout: false)),
+            *count_streams
           ]
         end
         format.html { redirect_to guests_path }
@@ -39,11 +55,14 @@ class GuestsController < ApplicationController
   end
 
   def update
-    if @guest.update(guest_params)
+    if @guest.update(update_guest_params)
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("guest-row-#{@guest.id}",
-            render_to_string(Views::Guests::Row.new(guest: @guest), layout: false))
+          render turbo_stream: [
+            turbo_stream.replace("guest-row-#{@guest.id}",
+              render_to_string(Views::Guests::Row.new(guest: @guest), layout: false)),
+            *count_streams
+          ]
         end
         format.html { redirect_to guests_path, notice: "Guest updated." }
       end
@@ -69,6 +88,7 @@ class GuestsController < ApplicationController
           streams << turbo_stream.append("guests-table-body",
             render_to_string(Views::Guests::EmptyRow.new, layout: false))
         end
+        streams.concat(count_streams)
         render turbo_stream: streams
       end
       format.html { redirect_to guests_path, notice: "Guest deleted." }
@@ -82,8 +102,32 @@ class GuestsController < ApplicationController
     redirect_to guests_path, alert: "Guest not found." unless @guest
   end
 
-  def guest_params
-    permitted = params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id ])
+  def attendance_filter
+    @attendance_filter ||= ATTENDANCE_FILTERS.include?(params[:attendance]) ? params[:attendance] : "all"
+  end
+
+  # Each count is replaced on its own so the active filter link keeps its styling —
+  # a toggle request carries no attendance param to rebuild the bar from.
+  def count_streams
+    total = current_event.guests.count
+    attended = current_event.guests.attended.count
+
+    { "all" => total, "attended" => attended, "pending" => total - attended }.map do |filter, count|
+      turbo_stream.replace("guest-count-#{filter}",
+        render_to_string(Views::Guests::AttendanceCount.new(filter: filter, count: count), layout: false))
+    end
+  end
+
+  def create_guest_params
+    scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id ]))
+  end
+
+  # Attendance is only assignable on update — it is toggled inline, never set at create time.
+  def update_guest_params
+    scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :attended ]))
+  end
+
+  def scrub_category(permitted)
     cat_id = permitted[:guest_category_id]
     permitted.delete(:guest_category_id) if cat_id.present? && !current_event.guest_categories.exists?(cat_id.to_i)
     permitted

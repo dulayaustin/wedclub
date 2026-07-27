@@ -7,6 +7,7 @@ class Views::Guests::Row < Views::Base
 
   def view_template
     TableRow(id: "guest-row-#{@guest.id}") do
+      TableCell(class: "w-px align-top md:align-middle") { render_attendance_toggle }
       TableCell(class: "align-top md:align-middle") do
         div(class: "font-medium md:font-normal") do
           plain @guest.first_name
@@ -19,6 +20,8 @@ class Views::Guests::Row < Views::Base
             guest_of_badge
           end
           div(class: "text-muted-foreground") { category_name } if category_name
+          # The desktop tooltip lives on the checkbox title, which mobile can't hover.
+          div(class: "text-muted-foreground") { checked_in_label } if @guest.attended?
         end
       end
       TableCell(class: "hidden md:table-cell") { @guest.last_name }
@@ -86,6 +89,32 @@ class Views::Guests::Row < Views::Base
   end
 
   private
+
+  def render_attendance_toggle
+    Form(action: guest_path(@guest), method: :post, data: { controller: "auto-submit" }) do
+      input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+      input(type: :hidden, name: "_method", value: "patch")
+      input(type: :hidden, name: "guest[attended]", value: "0")
+      input(
+        type: "checkbox",
+        name: "guest[attended]",
+        value: "1",
+        checked: @guest.attended?,
+        title: (checked_in_label if @guest.attended?),
+        aria: { label: "Mark attended" },
+        data: { action: "change->auto-submit#submit" },
+        class: [
+          "peer h-4 w-4 shrink-0 cursor-pointer rounded-sm border-input ring-offset-background accent-primary",
+          "checked:bg-primary checked:border-primary",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        ]
+      )
+    end
+  end
+
+  def checked_in_label
+    "Checked in #{format_event_datetime(@guest.attended_at, zone: @guest.time_zone)}"
+  end
 
   def age_group_badge
     Badge(variant: :outline) { @guest.age_group.humanize } if @guest.age_group

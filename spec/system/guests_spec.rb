@@ -39,6 +39,31 @@ RSpec.describe "Guests", type: :system do
     end
   end
 
+  describe "attendance" do
+    let!(:attended_guest) { create(:guest, :attended, event: event, first_name: "Ada", last_name: "Arrived") }
+    let!(:pending_guest) { create(:guest, event: event, first_name: "Pat", last_name: "Pending") }
+
+    it "filters down to guests who have not checked in" do
+      visit guests_path
+      click_link "Not yet"
+
+      expect(page).to have_css("td", text: "Pending")
+      expect(page).to have_no_css("td", text: "Arrived")
+    end
+
+    it "checks a guest in and updates the filter counts", js: true do
+      visit guests_path
+      expect(page).to have_css("#guest-count-attended", text: "1")
+      expect(page).to have_css("#guest-count-pending", text: "1")
+
+      within("#guest-row-#{pending_guest.id}") { check "Mark attended" }
+
+      expect(page).to have_css("#guest-count-attended", text: "2")
+      expect(page).to have_css("#guest-count-pending", text: "0")
+      expect(pending_guest.reload.attended_at).to be_present
+    end
+  end
+
   describe "adding a guest via the sheet", js: true do
     before { visit guests_path }
 
