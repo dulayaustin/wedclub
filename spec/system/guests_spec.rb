@@ -39,6 +39,50 @@ RSpec.describe "Guests", type: :system do
     end
   end
 
+  describe "rsvp" do
+    let!(:attending_guest) { create(:guest, :attending, event: event, first_name: "Ada", last_name: "Attending") }
+    let!(:silent_guest) { create(:guest, event: event, first_name: "Pat", last_name: "Silent") }
+
+    it "filters down to guests who have not replied" do
+      visit guests_path
+      click_link "No reply"
+
+      expect(page).to have_css("td", text: "Silent")
+      expect(page).to have_no_css("td", text: "Attending")
+    end
+
+    it "records a reply and updates the filter counts", js: true do
+      visit guests_path
+      expect(page).to have_css("#guest-count-attending", text: "1")
+      expect(page).to have_css("#guest-count-no_reply", text: "1")
+
+      within("#guest-row-#{silent_guest.id}") { click_button "Attending" }
+
+      expect(page).to have_css("#guest-count-attending", text: "2")
+      expect(page).to have_css("#guest-count-no_reply", text: "0")
+      expect(silent_guest.reload).to be_rsvp_attending
+    end
+
+    it "records a decline", js: true do
+      visit guests_path
+
+      within("#guest-row-#{silent_guest.id}") { click_button "Declined" }
+
+      expect(page).to have_css("#guest-count-declined", text: "1")
+      expect(silent_guest.reload).to be_rsvp_declined
+    end
+
+    it "takes a reply back", js: true do
+      visit guests_path
+
+      within("#guest-row-#{attending_guest.id}") { click_button "No reply" }
+
+      expect(page).to have_css("#guest-count-attending", text: "0")
+      expect(attending_guest.reload).to be_rsvp_no_reply
+      expect(attending_guest.rsvp_at).to be_nil
+    end
+  end
+
   describe "adding a guest via the sheet", js: true do
     before { visit guests_path }
 

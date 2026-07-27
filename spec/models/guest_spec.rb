@@ -9,10 +9,89 @@ RSpec.describe Guest, type: :model do
   describe 'enums' do
     it { should define_enum_for(:age_group).with_values({ adult: 0, child: 1 }).with_prefix }
     it { should define_enum_for(:guest_of).with_values({ bride: 0, groom: 1, both: 2 }).with_prefix }
+
+    it {
+      should define_enum_for(:rsvp_status)
+        .with_values({ no_reply: 0, attending: 1, declined: 2 })
+        .with_prefix(:rsvp)
+    }
   end
 
   describe 'validations' do
     it { should validate_presence_of(:first_name) }
     it { should validate_presence_of(:last_name) }
+  end
+
+  describe 'rsvp' do
+    it 'starts with no reply' do
+      expect(create(:guest).rsvp_status).to eq("no_reply")
+    end
+
+    describe '#replied?' do
+      it 'is false until the guest answers' do
+        expect(build(:guest).replied?).to be(false)
+      end
+
+      it 'is true once the guest is attending' do
+        expect(build(:guest, :attending).replied?).to be(true)
+      end
+
+      it 'is true once the guest declines' do
+        expect(build(:guest, :declined).replied?).to be(true)
+      end
+    end
+
+    describe 'rsvp_at' do
+      it 'is stamped when the guest replies' do
+        guest = create(:guest)
+        expect { guest.update!(rsvp_status: :attending) }
+          .to change { guest.rsvp_at }.from(nil).to(be_present)
+      end
+
+      it 're-stamps when the guest changes their answer' do
+        guest = create(:guest, :attending, rsvp_at: 2.days.ago)
+        guest.update!(rsvp_status: :declined)
+        expect(guest.rsvp_at).to be_within(5.seconds).of(Time.current)
+      end
+
+      it 'is cleared when the reply is taken back' do
+        guest = create(:guest, :attending)
+        guest.update!(rsvp_status: :no_reply)
+        expect(guest.rsvp_at).to be_nil
+      end
+
+      it 'is left alone when an unrelated attribute changes' do
+        guest = create(:guest, :attending)
+        original = guest.rsvp_at
+        guest.update!(first_name: "Renamed")
+        expect(guest.reload.rsvp_at).to be_within(1.second).of(original)
+      end
+    end
+
+    describe 'scopes' do
+      let(:event) { create(:event) }
+      let!(:attending_guest) { create(:guest, :attending, event: event) }
+      let!(:declined_guest) { create(:guest, :declined, event: event) }
+      let!(:silent_guest) { create(:guest, event: event) }
+
+      it 'returns only guests who are attending' do
+        expect(event.guests.rsvp_attending).to contain_exactly(attending_guest)
+      end
+
+      it 'returns only guests who declined' do
+        expect(event.guests.rsvp_declined).to contain_exactly(declined_guest)
+      end
+
+      it 'returns only guests who have not replied' do
+        expect(event.guests.rsvp_no_reply).to contain_exactly(silent_guest)
+      end
+    end
+  end
+
+  describe 'delegations' do
+    it 'delegates time_zone to the event' do
+      guest = build(:guest)
+      expect(guest.time_zone).to eq(guest.event.time_zone)
+    end
   end
 end

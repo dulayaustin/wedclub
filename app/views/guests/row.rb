@@ -1,12 +1,29 @@
 # frozen_string_literal: true
 
 class Views::Guests::Row < Views::Base
+  # label is the stable accessible name; the tooltip shows `action` when the option is
+  # not the current answer and `state` when it is.
+  Option = Data.define(:status, :icon, :label, :action, :state, :active_classes)
+
+  RSVP_OPTIONS = [
+    Option.new(status: "attending", icon: "check", label: "Attending",
+      action: "Mark as attending", state: "Attending",
+      active_classes: "bg-success/10 text-success"),
+    Option.new(status: "declined", icon: "x-mark", label: "Declined",
+      action: "Mark as declined", state: "Declined",
+      active_classes: "bg-destructive/10 text-destructive"),
+    Option.new(status: "no_reply", icon: "minus", label: "No reply",
+      action: "Clear reply", state: "No reply yet",
+      active_classes: "bg-muted text-muted-foreground")
+  ].freeze
+
   def initialize(guest:)
     @guest = guest
   end
 
   def view_template
     TableRow(id: "guest-row-#{@guest.id}") do
+      TableCell(class: "w-px align-top md:align-middle") { render_rsvp_control }
       TableCell(class: "align-top md:align-middle") do
         div(class: "font-medium md:font-normal") do
           plain @guest.first_name
@@ -19,6 +36,8 @@ class Views::Guests::Row < Views::Base
             guest_of_badge
           end
           div(class: "text-muted-foreground") { category_name } if category_name
+          # The desktop tooltip lives on the button title, which mobile can't hover.
+          div(class: "text-muted-foreground") { replied_label } if @guest.replied?
         end
       end
       TableCell(class: "hidden md:table-cell") { @guest.last_name }
@@ -86,6 +105,50 @@ class Views::Guests::Row < Views::Base
   end
 
   private
+
+  # Each option is its own submit button, so setting an RSVP is a plain form post —
+  # no JS, and the button that is already active simply re-submits the same value.
+  def render_rsvp_control
+    Form(action: guest_path(@guest), method: :post,
+         class: "inline-flex items-center gap-0.5 rounded-md border border-input p-0.5") do
+      input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+      input(type: :hidden, name: "_method", value: "patch")
+
+      RSVP_OPTIONS.each { |option| render_rsvp_button(option) }
+    end
+  end
+
+  def render_rsvp_button(option)
+    active = @guest.rsvp_status == option.status
+
+    Tooltip do
+      TooltipTrigger do
+        button(
+          type: :submit,
+          name: "guest[rsvp_status]",
+          value: option.status,
+          aria: { label: option.label, pressed: active.to_s },
+          class: [
+            "flex size-6 items-center justify-center rounded transition-colors cursor-pointer",
+            "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+            active ? option.active_classes : "text-muted-foreground/40 hover:bg-accent hover:text-foreground"
+          ]
+        ) { heroicon option.icon, variant: :outline, options: { class: "size-4" } }
+      end
+      TooltipContent(class: "px-2.5 py-1.5") do
+        div(class: "text-xs font-medium") { active ? option.state : option.action }
+        if active && @guest.rsvp_at
+          div(class: "text-xs text-muted-foreground") do
+            "Replied #{format_event_datetime(@guest.rsvp_at, zone: @guest.time_zone)}"
+          end
+        end
+      end
+    end
+  end
+
+  def replied_label
+    "#{@guest.rsvp_status.humanize} · #{format_event_datetime(@guest.rsvp_at, zone: @guest.time_zone)}"
+  end
 
   def age_group_badge
     Badge(variant: :outline) { @guest.age_group.humanize } if @guest.age_group
