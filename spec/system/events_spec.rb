@@ -20,8 +20,8 @@ RSpec.describe "Events", type: :system do
       expect(page).to have_css("h1", text: "Smith & Jones Wedding")
     end
 
-    it "has an Edit Details button" do
-      expect(page).to have_button("Edit Details")
+    it "has an Edit button" do
+      expect(page).to have_button("Edit")
     end
 
     it "displays the event date" do
@@ -33,13 +33,34 @@ RSpec.describe "Events", type: :system do
     end
 
     context "with no optional fields" do
-      let!(:event) { create(:event, account: account, title: "Minimal Event", event_date: nil) }
+      let!(:event) { create(:event, account: account, title: "Minimal Event", event_date: nil, theme: nil) }
 
-      it "omits the date and theme lines" do
+      it "renders placeholders instead of the date and theme" do
         visit event_path(event)
 
-        expect(page).not_to have_text("Date:")
-        expect(page).not_to have_text("Theme:")
+        expect(page).to have_css("h1", text: "Minimal Event")
+        expect(page).to have_text("Date")
+        expect(page).to have_text("—")
+        expect(page).not_to have_text("Black Tie")
+      end
+    end
+
+    describe "overview panels" do
+      let!(:ceremony) do
+        create(:event_venue, event: event, role: :ceremony, name: "St. Peter's", status: :booked, actual_cost: 50_000)
+      end
+      let!(:supplier) { create(:event_supplier, event: event, name: "Bloom Florals", status: :booked, actual_cost: 20_000) }
+
+      before { visit event_path(event) }
+
+      it "lists the assigned ceremony venue and prompts for the missing reception" do
+        expect(page).to have_link("St. Peter's", href: event_venue_path(ceremony))
+        expect(page).to have_link("Not assigned", href: event_venue_role_path("reception"))
+      end
+
+      it "shows the supplier roster" do
+        expect(page).to have_text("1 booked")
+        expect(page).to have_link("View all suppliers →", href: event_suppliers_path)
       end
     end
   end
@@ -47,15 +68,15 @@ RSpec.describe "Events", type: :system do
   describe "editing from the show page", js: true do
     before { visit event_path(event) }
 
-    it "opens the edit sheet when Edit Details button is clicked" do
-      click_button "Edit Details"
+    it "opens the edit sheet when the Edit button is clicked" do
+      click_button "Edit"
 
       expect(page).to have_css("h3", text: "Edit Event")
       expect(page).to have_field("event_title", with: "Smith & Jones Wedding")
     end
 
     it "updates the event on success" do
-      click_button "Edit Details"
+      click_button "Edit"
       fill_in "event_title", with: "Updated Wedding Name"
       within("form#event-edit-form-#{event.id}") { click_button "Save Changes" }
 
@@ -63,7 +84,7 @@ RSpec.describe "Events", type: :system do
     end
 
     it "keeps the sheet open and shows errors on failure" do
-      click_button "Edit Details"
+      click_button "Edit"
       fill_in "event_title", with: ""
       within("form#event-edit-form-#{event.id}") { find("input[type=submit], button[type=submit]").click }
 
