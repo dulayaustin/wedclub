@@ -11,8 +11,12 @@ FactoryBot.define do
       guest_category { association :guest_category, event: event }
     end
 
-    trait :attended do
-      attended_at { Time.current }
+    trait :attending do
+      rsvp_status { :attending }
+    end
+
+    trait :declined do
+      rsvp_status { :declined }
     end
   end
 end

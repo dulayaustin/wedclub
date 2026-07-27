@@ -1,13 +1,20 @@
 # frozen_string_literal: true
 
 class Views::Guests::Row < Views::Base
+  # status, icon, label, colors when this status is the active one.
+  RSVP_OPTIONS = [
+    [ "attending", "check", "Attending", "bg-success/10 text-success" ],
+    [ "declined", "x-mark", "Declined", "bg-destructive/10 text-destructive" ],
+    [ "no_reply", "minus", "No reply", "bg-muted text-muted-foreground" ]
+  ].freeze
+
   def initialize(guest:)
     @guest = guest
   end
 
   def view_template
     TableRow(id: "guest-row-#{@guest.id}") do
-      TableCell(class: "w-px align-top md:align-middle") { render_attendance_toggle }
+      TableCell(class: "w-px align-top md:align-middle") { render_rsvp_control }
       TableCell(class: "align-top md:align-middle") do
         div(class: "font-medium md:font-normal") do
           plain @guest.first_name
@@ -20,8 +27,8 @@ class Views::Guests::Row < Views::Base
             guest_of_badge
           end
           div(class: "text-muted-foreground") { category_name } if category_name
-          # The desktop tooltip lives on the checkbox title, which mobile can't hover.
-          div(class: "text-muted-foreground") { checked_in_label } if @guest.attended?
+          # The desktop tooltip lives on the button title, which mobile can't hover.
+          div(class: "text-muted-foreground") { replied_label } if @guest.replied?
         end
       end
       TableCell(class: "hidden md:table-cell") { @guest.last_name }
@@ -90,30 +97,40 @@ class Views::Guests::Row < Views::Base
 
   private
 
-  def render_attendance_toggle
-    Form(action: guest_path(@guest), method: :post, data: { controller: "auto-submit" }) do
+  # Each option is its own submit button, so setting an RSVP is a plain form post —
+  # no JS, and the button that is already active simply re-submits the same value.
+  def render_rsvp_control
+    Form(action: guest_path(@guest), method: :post,
+         class: "inline-flex items-center gap-0.5 rounded-md border border-input p-0.5") do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch")
-      input(type: :hidden, name: "guest[attended]", value: "0")
-      input(
-        type: "checkbox",
-        name: "guest[attended]",
-        value: "1",
-        checked: @guest.attended?,
-        title: (checked_in_label if @guest.attended?),
-        aria: { label: "Mark attended" },
-        data: { action: "change->auto-submit#submit" },
-        class: [
-          "peer h-4 w-4 shrink-0 cursor-pointer rounded-sm border-input ring-offset-background accent-primary",
-          "checked:bg-primary checked:border-primary",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        ]
-      )
+
+      RSVP_OPTIONS.each do |status, icon, label, active_classes|
+        active = @guest.rsvp_status == status
+        button(
+          type: :submit,
+          name: "guest[rsvp_status]",
+          value: status,
+          title: button_title(status, label, active),
+          aria: { label: label, pressed: active.to_s },
+          class: [
+            "flex size-6 items-center justify-center rounded transition-colors cursor-pointer",
+            "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+            active ? active_classes : "text-muted-foreground/40 hover:bg-accent hover:text-foreground"
+          ]
+        ) { heroicon icon, variant: :outline, options: { class: "size-4" } }
+      end
     end
   end
 
-  def checked_in_label
-    "Checked in #{format_event_datetime(@guest.attended_at, zone: @guest.time_zone)}"
+  def button_title(status, label, active)
+    return label unless active && @guest.rsvp_at
+
+    "#{label} · #{format_event_datetime(@guest.rsvp_at, zone: @guest.time_zone)}"
+  end
+
+  def replied_label
+    "#{@guest.rsvp_status.humanize} · #{format_event_datetime(@guest.rsvp_at, zone: @guest.time_zone)}"
   end
 
   def age_group_badge

@@ -3,16 +3,16 @@
 class Views::Guests::Index < Views::Base
   FILTERS = [
     [ "all", "All" ],
-    [ "attended", "Attended" ],
-    [ "pending", "Not yet" ]
+    [ "attending", "Attending" ],
+    [ "declined", "Declined" ],
+    [ "no_reply", "No reply" ]
   ].freeze
 
-  def initialize(guests:, categories:, attendance_filter: "all", attended_count: 0, total_count: 0)
+  def initialize(guests:, categories:, rsvp_filter: "all", rsvp_counts: {})
     @guests = guests
     @categories = categories
-    @attendance_filter = attendance_filter
-    @attended_count = attended_count
-    @total_count = total_count
+    @rsvp_filter = rsvp_filter
+    @rsvp_counts = rsvp_counts
   end
 
   def view_template
@@ -45,9 +45,7 @@ class Views::Guests::Index < Views::Base
       Table do
         TableHeader(class: "hidden md:table-header-group") do
           TableRow do
-            TableHead(class: "w-px") do
-              span(class: "sr-only") { "Attended" }
-            end
+            TableHead(class: "w-px") { "RSVP" }
             TableHead { "First Name" }
             TableHead { "Last Name" }
             TableHead { "Age Group" }
@@ -78,28 +76,20 @@ class Views::Guests::Index < Views::Base
       FILTERS.each do |value, label|
         Link(
           href: filter_href(value),
-          variant: value == @attendance_filter ? :secondary : :ghost,
+          variant: value == @rsvp_filter ? :secondary : :ghost,
           size: :sm
         ) do
           plain label
-          render Views::Guests::AttendanceCount.new(filter: value, count: count_for(value))
+          render Views::Guests::RsvpCount.new(filter: value, count: @rsvp_counts.fetch(value, 0))
         end
       end
     end
   end
 
-  def filter_href(value) = value == "all" ? guests_path : guests_path(attendance: value)
-
-  def count_for(value)
-    case value
-    when "attended" then @attended_count
-    when "pending"  then @total_count - @attended_count
-    else @total_count
-    end
-  end
+  def filter_href(value) = value == "all" ? guests_path : guests_path(rsvp: value)
 
   def empty_row_args
-    return {} if @attendance_filter == "all"
+    return {} if @rsvp_filter == "all"
 
     { message: "No guests match this filter." }
   end

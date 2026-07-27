@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_27_152116) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_27_154246) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -227,13 +227,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_27_152116) do
 
   create_table "guests", force: :cascade do |t|
     t.integer "age_group"
-    t.datetime "attended_at"
     t.datetime "created_at", null: false
     t.bigint "event_id", null: false
     t.string "first_name", null: false
     t.bigint "guest_category_id"
     t.integer "guest_of"
     t.string "last_name", null: false
+    t.datetime "rsvp_at"
+    t.integer "rsvp_status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.index ["event_id"], name: "index_guests_on_event_id"
     t.index ["guest_category_id"], name: "index_guests_on_guest_category_id"

@@ -1,5 +1,5 @@
 class GuestsController < ApplicationController
-  ATTENDANCE_FILTERS = %w[all attended pending].freeze
+  RSVP_FILTERS = %w[all attending declined no_reply].freeze
 
   before_action :require_account
   before_action :require_event
@@ -7,18 +7,18 @@ class GuestsController < ApplicationController
 
   def index
     all_guests = current_event.guests
-    guests = case attendance_filter
-    when "attended" then all_guests.attended
-    when "pending"  then all_guests.not_attended
+    guests = case rsvp_filter
+    when "attending" then all_guests.rsvp_attending
+    when "declined"  then all_guests.rsvp_declined
+    when "no_reply"  then all_guests.rsvp_no_reply
     else all_guests
     end
 
     render Views::Guests::Index.new(
       guests: guests.includes(:guest_category),
       categories: current_event.guest_categories,
-      attendance_filter: attendance_filter,
-      attended_count: all_guests.attended.count,
-      total_count: all_guests.count
+      rsvp_filter: rsvp_filter,
+      rsvp_counts: rsvp_counts
     )
   end
 
@@ -102,19 +102,27 @@ class GuestsController < ApplicationController
     redirect_to guests_path, alert: "Guest not found." unless @guest
   end
 
-  def attendance_filter
-    @attendance_filter ||= ATTENDANCE_FILTERS.include?(params[:attendance]) ? params[:attendance] : "all"
+  def rsvp_filter
+    @rsvp_filter ||= RSVP_FILTERS.include?(params[:rsvp]) ? params[:rsvp] : "all"
+  end
+
+  def rsvp_counts
+    counts = current_event.guests.group(:rsvp_status).count
+
+    {
+      "all" => counts.values.sum,
+      "attending" => counts.fetch("attending", 0),
+      "declined" => counts.fetch("declined", 0),
+      "no_reply" => counts.fetch("no_reply", 0)
+    }
   end
 
   # Each count is replaced on its own so the active filter link keeps its styling —
-  # a toggle request carries no attendance param to rebuild the bar from.
+  # an RSVP change carries no rsvp param to rebuild the bar from.
   def count_streams
-    total = current_event.guests.count
-    attended = current_event.guests.attended.count
-
-    { "all" => total, "attended" => attended, "pending" => total - attended }.map do |filter, count|
+    rsvp_counts.map do |filter, count|
       turbo_stream.replace("guest-count-#{filter}",
-        render_to_string(Views::Guests::AttendanceCount.new(filter: filter, count: count), layout: false))
+        render_to_string(Views::Guests::RsvpCount.new(filter: filter, count: count), layout: false))
     end
   end
 
@@ -122,14 +130,23 @@ class GuestsController < ApplicationController
     scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id ]))
   end
 
-  # Attendance is only assignable on update — it is toggled inline, never set at create time.
+  # RSVP is only assignable on update — it is set from the inline control, never at create time.
   def update_guest_params
-    scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :attended ]))
+    scrub_rsvp_status(
+      scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :rsvp_status ]))
+    )
   end
 
   def scrub_category(permitted)
     cat_id = permitted[:guest_category_id]
     permitted.delete(:guest_category_id) if cat_id.present? && !current_event.guest_categories.exists?(cat_id.to_i)
+    permitted
+  end
+
+  # An unknown enum value would raise on assignment, so drop it rather than 500.
+  def scrub_rsvp_status(permitted)
+    status = permitted[:rsvp_status]
+    permitted.delete(:rsvp_status) if status.present? && !Guest.rsvp_statuses.key?(status)
     permitted
   end
 end

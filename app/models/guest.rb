@@ -4,10 +4,11 @@
 #
 #  id                :bigint           not null, primary key
 #  age_group         :integer
-#  attended_at       :datetime
 #  first_name        :string           not null
 #  guest_of          :integer
 #  last_name         :string           not null
+#  rsvp_at           :datetime
+#  rsvp_status       :integer          default(0), not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
 #  event_id          :bigint           not null
@@ -30,22 +31,21 @@ class Guest < ApplicationRecord
 
   enum :age_group, { adult: 0, child: 1 }, prefix: true
   enum :guest_of, { bride: 0, groom: 1, both: 2 }, prefix: true
+  # Provides rsvp_attending? / rsvp_declined? / rsvp_no_reply? plus matching scopes.
+  enum :rsvp_status, { no_reply: 0, attending: 1, declined: 2 }, prefix: :rsvp
 
   validates :first_name, presence: true
   validates :last_name, presence: true
 
-  scope :attended, -> { where.not(attended_at: nil) }
-  scope :not_attended, -> { where(attended_at: nil) }
+  before_save :stamp_rsvp_at, if: :rsvp_status_changed?
 
-  def attended? = attended_at.present?
+  def replied? = !rsvp_no_reply?
 
-  # Virtual writer so the inline checkbox can submit guest[attended]=1/0.
-  # Re-checking an already-attended guest keeps the original arrival time.
-  def attended=(value)
-    if ActiveModel::Type::Boolean.new.cast(value)
-      self.attended_at ||= Time.current
-    else
-      self.attended_at = nil
-    end
+  private
+
+  # rsvp_at tracks when the guest last gave an answer, so changing the answer
+  # re-stamps it and going back to "no reply" clears it.
+  def stamp_rsvp_at
+    self.rsvp_at = replied? ? Time.current : nil
   end
 end
