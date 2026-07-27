@@ -4,7 +4,7 @@ class EventsController < ApplicationController
   before_action :set_event, only: %i[show update]
 
   def show
-    render Views::Events::Show.new(event: @event)
+    render Views::Events::Show.new(event: @event, overview: overview)
   end
 
   def update
@@ -12,7 +12,7 @@ class EventsController < ApplicationController
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("event-show-content-#{@event.id}",
-            render_to_string(Views::Events::ShowContent.new(event: @event), layout: false))
+            render_to_string(Views::Events::ShowContent.new(event: @event, overview: overview), layout: false))
         end
         format.html { redirect_to event_path(@event), notice: "Event updated." }
       end
@@ -24,12 +24,16 @@ class EventsController < ApplicationController
               sheet_mode: true, form_id: "event-edit-form-#{@event.id}"), layout: false)),
             status: :unprocessable_entity
         end
-        format.html { render Views::Events::Show.new(event: @event), status: :unprocessable_entity }
+        format.html { render Views::Events::Show.new(event: @event, overview: overview), status: :unprocessable_entity }
       end
     end
   end
 
   private
+
+  def overview
+    Events::Overview.new(event: @event).call
+  end
 
   def set_event
     @event = current_account.events.find(params[:id])
