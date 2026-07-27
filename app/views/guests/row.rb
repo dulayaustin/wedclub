@@ -1,11 +1,20 @@
 # frozen_string_literal: true
 
 class Views::Guests::Row < Views::Base
-  # status, icon, label, colors when this status is the active one.
+  # label is the stable accessible name; the tooltip shows `action` when the option is
+  # not the current answer and `state` when it is.
+  Option = Data.define(:status, :icon, :label, :action, :state, :active_classes)
+
   RSVP_OPTIONS = [
-    [ "attending", "check", "Attending", "bg-success/10 text-success" ],
-    [ "declined", "x-mark", "Declined", "bg-destructive/10 text-destructive" ],
-    [ "no_reply", "minus", "No reply", "bg-muted text-muted-foreground" ]
+    Option.new(status: "attending", icon: "check", label: "Attending",
+      action: "Mark as attending", state: "Attending",
+      active_classes: "bg-success/10 text-success"),
+    Option.new(status: "declined", icon: "x-mark", label: "Declined",
+      action: "Mark as declined", state: "Declined",
+      active_classes: "bg-destructive/10 text-destructive"),
+    Option.new(status: "no_reply", icon: "minus", label: "No reply",
+      action: "Clear reply", state: "No reply yet",
+      active_classes: "bg-muted text-muted-foreground")
   ].freeze
 
   def initialize(guest:)
@@ -105,28 +114,36 @@ class Views::Guests::Row < Views::Base
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch")
 
-      RSVP_OPTIONS.each do |status, icon, label, active_classes|
-        active = @guest.rsvp_status == status
-        button(
-          type: :submit,
-          name: "guest[rsvp_status]",
-          value: status,
-          title: button_title(status, label, active),
-          aria: { label: label, pressed: active.to_s },
-          class: [
-            "flex size-6 items-center justify-center rounded transition-colors cursor-pointer",
-            "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-            active ? active_classes : "text-muted-foreground/40 hover:bg-accent hover:text-foreground"
-          ]
-        ) { heroicon icon, variant: :outline, options: { class: "size-4" } }
-      end
+      RSVP_OPTIONS.each { |option| render_rsvp_button(option) }
     end
   end
 
-  def button_title(status, label, active)
-    return label unless active && @guest.rsvp_at
+  def render_rsvp_button(option)
+    active = @guest.rsvp_status == option.status
 
-    "#{label} · #{format_event_datetime(@guest.rsvp_at, zone: @guest.time_zone)}"
+    Tooltip do
+      TooltipTrigger do
+        button(
+          type: :submit,
+          name: "guest[rsvp_status]",
+          value: option.status,
+          aria: { label: option.label, pressed: active.to_s },
+          class: [
+            "flex size-6 items-center justify-center rounded transition-colors cursor-pointer",
+            "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+            active ? option.active_classes : "text-muted-foreground/40 hover:bg-accent hover:text-foreground"
+          ]
+        ) { heroicon option.icon, variant: :outline, options: { class: "size-4" } }
+      end
+      TooltipContent(class: "px-2.5 py-1.5") do
+        div(class: "text-xs font-medium") { active ? option.state : option.action }
+        if active && @guest.rsvp_at
+          div(class: "text-xs text-muted-foreground") do
+            "Replied #{format_event_datetime(@guest.rsvp_at, zone: @guest.time_zone)}"
+          end
+        end
+      end
+    end
   end
 
   def replied_label

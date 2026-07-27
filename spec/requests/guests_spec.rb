@@ -123,6 +123,33 @@ RSpec.describe "Guests", type: :request do
       expect(buttons.map { |b| b["value"] }).to eq(%w[attending declined no_reply])
     end
 
+    describe "rsvp tooltips" do
+      def tooltip_for(guest, status)
+        doc = Nokogiri::HTML(response.body)
+        button = doc.at_css("#guest-row-#{guest.id} button[value=#{status}]")
+        button.ancestors("div[data-controller='ruby-ui--tooltip']").first
+          .at_css("div[data-ruby-ui--tooltip-target=content]").text.squish
+      end
+
+      it "states the current answer and when it was given" do
+        get guests_path
+        expect(tooltip_for(attending_guest, "attending"))
+          .to match(/\AAttendingReplied \w{3} \d{1,2}, \d{4}.*(PHT|UTC)\z/)
+      end
+
+      it "offers the action on the options not currently chosen" do
+        get guests_path
+        expect(tooltip_for(attending_guest, "declined")).to eq("Mark as declined")
+        expect(tooltip_for(attending_guest, "no_reply")).to eq("Clear reply")
+      end
+
+      it "says no reply yet without a date when the guest has not answered" do
+        get guests_path
+        expect(tooltip_for(silent_guest, "no_reply")).to eq("No reply yet")
+        expect(tooltip_for(silent_guest, "attending")).to eq("Mark as attending")
+      end
+    end
+
     it "marks the active rsvp button as pressed" do
       get guests_path
       doc = Nokogiri::HTML(response.body)
