@@ -6,7 +6,7 @@ class GuestsController < ApplicationController
   before_action :set_guest, only: [ :update, :destroy ]
 
   def index
-    all_guests = current_event.guests
+    all_guests = current_event.guests.order(created_at: :desc)
     guests = case rsvp_filter
     when "attending" then all_guests.rsvp_attending
     when "declined"  then all_guests.rsvp_declined
@@ -31,7 +31,7 @@ class GuestsController < ApplicationController
         format.turbo_stream do
           render turbo_stream: [
             turbo_stream.remove("guests-empty-row"),
-            turbo_stream.append("guests-table-body",
+            turbo_stream.prepend("guests-table-body",
               render_to_string(Views::Guests::Row.new(guest: guest), layout: false)),
             turbo_stream.replace("guest-add-form",
               render_to_string(Views::Guests::Form.new(guest: Guest.new, categories: categories,
