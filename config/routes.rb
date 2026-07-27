@@ -55,7 +55,9 @@ Rails.application.routes.draw do
   end
   resources :checklists, only: [ :index, :show, :create, :update, :destroy ] do
     resources :checklist_groups, only: [ :create ]
-    resources :checklist_items, only: [ :create ]
+    resources :checklist_items, only: [ :create ] do
+      collection { patch :reorder }
+    end
   end
   resources :checklist_groups, only: [ :update, :destroy ]
   resources :checklist_items, only: [ :update, :destroy ]

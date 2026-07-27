@@ -20,8 +20,12 @@ class Views::Checklists::Body < Views::Base
 
   private
 
+  # `.to_a` caches the loaded target on the proxy, so the per-item edit form each
+  # row renders reuses these instead of re-querying.
   def groups = @groups ||= @checklist.checklist_groups.to_a
-  def items  = @items ||= @checklist.checklist_items.to_a
+  def items  = @items ||= @checklist.checklist_items.includes(:checklist_group).to_a
+
+  def items_by_group = @items_by_group ||= items.group_by(&:checklist_group_id)
 
   def total_count = items.size
   def done_count  = items.count(&:done)
@@ -50,27 +54,40 @@ class Views::Checklists::Body < Views::Base
         Heading(level: 4) { group.name }
         render_group_actions(group)
       end
-      render_items(group.checklist_items.to_a)
+      render_items(items_by_group.fetch(group.id, []), group_id: group.id)
     end
   end
 
+  # Rendered even when empty so an item can be dragged back out of a group.
   def render_ungrouped_section
-    ungrouped = items.select { |item| item.checklist_group_id.nil? }
-    return if ungrouped.empty?
+    ungrouped = items_by_group.fetch(nil, [])
+    return if ungrouped.empty? && groups.empty?
 
     div(class: "space-y-2") do
       Heading(level: 4) { "Other" } if groups.any?
-      render_items(ungrouped)
+      render_items(ungrouped, group_id: nil)
     end
   end
 
-  def render_items(list)
-    if list.any?
-      div(class: "divide-y rounded-md border") do
+  # The container is unconditional — an empty group still needs to be a drop
+  # target, so the placeholder goes inside it rather than replacing it.
+  def render_items(list, group_id:)
+    div(
+      class: "divide-y rounded-md border min-h-14",
+      data: {
+        controller: "sortable",
+        sortable_url_value: reorder_checklist_checklist_items_path(@checklist),
+        sortable_group_value: "checklist-#{@checklist.id}-items",
+        sortable_group_id_value: group_id
+      }
+    ) do
+      if list.any?
         list.each { |item| render Views::ChecklistItems::Row.new(checklist_item: item) }
+      else
+        div(data: { sortable_placeholder: "" }, class: "p-3") do
+          Text(size: "2", weight: "muted", class: "italic") { "No items here yet. Drag one in or add one." }
+        end
       end
-    else
-      Text(size: "2", weight: "muted", class: "italic") { "No items in this group yet." }
     end
   end
 

@@ -6,7 +6,8 @@ class Views::ChecklistItems::Row < Views::Base
   end
 
   def view_template
-    div(id: "checklist-item-#{@item.id}", class: "flex items-start gap-3 p-3") do
+    div(id: "checklist-item-#{@item.id}", data: { id: @item.id }, class: "flex items-start gap-3 p-3 bg-background") do
+      render_drag_handle
       render_toggle
       div(class: "min-w-0 flex-1") do
         p(class: content_classes) { @item.content }
@@ -26,6 +27,17 @@ class Views::ChecklistItems::Row < Views::Base
   end
 
   private
+
+  # Dragging is scoped to this handle so the checkbox and buttons stay clickable.
+  def render_drag_handle
+    span(
+      data: { sortable_handle: "" },
+      aria: { label: "Reorder item" },
+      class: "shrink-0 pt-0.5 cursor-grab active:cursor-grabbing text-muted-foreground touch-none"
+    ) do
+      heroicon "bars-3", variant: :outline, options: { class: "size-4" }
+    end
+  end
 
   def render_toggle
     Form(action: checklist_item_path(@item), method: :post, class: "shrink-0 pt-0.5",

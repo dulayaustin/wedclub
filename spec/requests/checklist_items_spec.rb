@@ -84,6 +84,44 @@ RSpec.describe "ChecklistItems", type: :request do
     end
   end
 
+  describe "PATCH /checklists/:checklist_id/checklist_items/reorder" do
+    let!(:first)  { create(:checklist_item, checklist: checklist, content: "First") }
+    let!(:second) { create(:checklist_item, checklist: checklist, content: "Second") }
+    let(:group) { create(:checklist_group, checklist: checklist) }
+
+    it "persists the new order" do
+      patch reorder_checklist_checklist_items_path(checklist),
+            params: { checklist_group_id: "", checklist_item_ids: [ second.id, first.id ] }
+
+      expect(checklist.checklist_items.order(:position).pluck(:content)).to eq(%w[Second First])
+    end
+
+    it "re-renders the checklist body as a turbo_stream" do
+      patch reorder_checklist_checklist_items_path(checklist),
+            params: { checklist_group_id: "", checklist_item_ids: [ second.id, first.id ] },
+            headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("checklist-body-#{checklist.id}")
+    end
+
+    it "moves an item into a group" do
+      patch reorder_checklist_checklist_items_path(checklist),
+            params: { checklist_group_id: group.id, checklist_item_ids: [ first.id ] }
+
+      expect(first.reload.checklist_group_id).to eq(group.id)
+    end
+
+    it "responds unprocessable for a group from another checklist" do
+      patch reorder_checklist_checklist_items_path(checklist),
+            params: { checklist_group_id: create(:checklist_group).id, checklist_item_ids: [ first.id ] },
+            headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(first.reload.checklist_group_id).to be_nil
+    end
+  end
+
   describe "scoping to the current event" do
     let(:other_item) { create(:checklist_item) }
 
@@ -91,6 +129,15 @@ RSpec.describe "ChecklistItems", type: :request do
       patch checklist_item_path(other_item), params: { checklist_item: { content: "Hijacked" } }
       expect(response).to redirect_to(checklists_path)
       expect(other_item.reload.content).not_to eq("Hijacked")
+    end
+
+    it "cannot reorder items in a checklist from another event" do
+      other_checklist = create(:checklist_item).checklist
+
+      patch reorder_checklist_checklist_items_path(other_checklist),
+            params: { checklist_group_id: "", checklist_item_ids: [ other_checklist.checklist_items.first.id ] }
+
+      expect(response).to redirect_to(checklists_path)
     end
   end
 end
