@@ -15,6 +15,17 @@ RSpec.describe "Checklists", type: :request do
     post account_session_path, params: { account_id: account.id }
   end
 
+  def count_queries
+    count = 0
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |_, _, _, _, payload|
+      count += 1 unless payload[:name] == "SCHEMA" || payload[:sql].start_with?("BEGIN", "COMMIT")
+    end
+    yield
+    count
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscription)
+  end
+
   describe "GET /checklists" do
     it "returns http success" do
       get checklists_path
@@ -39,6 +50,20 @@ RSpec.describe "Checklists", type: :request do
       expect(response.body).to include("Documents")
       expect(response.body).to include("Marriage license")
       expect(response.body).to include("Aug 1, 2026")
+    end
+
+    # The body is re-rendered on every drag-and-drop reorder.
+    it "issues the same number of queries regardless of item count" do
+      group = create(:checklist_group, checklist: checklist)
+      2.times { create(:checklist_item, checklist: checklist, checklist_group: group) }
+      2.times { create(:checklist_item, checklist: checklist) }
+      few = count_queries { get checklist_path(checklist) }
+
+      6.times { create(:checklist_item, checklist: checklist, checklist_group: group) }
+      6.times { create(:checklist_item, checklist: checklist) }
+      many = count_queries { get checklist_path(checklist) }
+
+      expect(many).to eq(few)
     end
   end
 

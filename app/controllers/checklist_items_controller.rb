@@ -1,7 +1,7 @@
 class ChecklistItemsController < ApplicationController
   before_action :require_account
   before_action :require_event
-  before_action :set_checklist, only: [ :create ]
+  before_action :set_checklist, only: [ :create, :reorder ]
   before_action :set_checklist_item, only: [ :update, :destroy ]
 
   def create
@@ -61,6 +61,17 @@ class ChecklistItemsController < ApplicationController
     end
   end
 
+  def reorder
+    result = ChecklistItems::Reorder.new(
+      checklist: @checklist,
+      checklist_group_id: reorder_params[:checklist_group_id],
+      checklist_item_ids: reorder_params[:checklist_item_ids]
+    ).call
+
+    render turbo_stream: replace_body(@checklist),
+           status: result.success? ? :ok : :unprocessable_entity
+  end
+
   private
 
   def replace_body(checklist)
@@ -77,6 +88,10 @@ class ChecklistItemsController < ApplicationController
   def create_item_form_id
     candidate = params[:form_id].to_s
     candidate.start_with?("checklist-item-form") ? candidate : "checklist-item-form-#{@checklist.id}"
+  end
+
+  def reorder_params
+    params.permit(:checklist_group_id, checklist_item_ids: [])
   end
 
   def create_item_params
