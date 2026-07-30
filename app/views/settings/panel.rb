@@ -9,16 +9,24 @@ class Views::Settings::Panel < Views::Base
     { key: "switch_account",      label: "Switch Account",      icon: "arrows-right-left" }
   ].freeze
 
-  def initialize(panel:, body:)
+  def initialize(panel:, body:, account:)
     @panel = panel
     @body = body
+    @account = account
   end
 
   def view_template
     turbo_frame_tag "settings_panel" do
-      div(class: "flex h-full min-h-0 flex-col md:flex-row") do
-        render_nav
-        div(class: "min-w-0 flex-1 overflow-y-auto p-6") { render @body }
+      div(class: "flex h-full min-h-0 flex-col") do
+        DialogHeader(class: "shrink-0 border-b px-6 py-4 text-left") do
+          DialogTitle { "Settings" }
+          DialogDescription(id: "settings-account-name") { @account.name }
+        end
+
+        div(class: "flex min-h-0 flex-1 flex-col md:flex-row") do
+          render_nav
+          div(class: "min-w-0 flex-1 overflow-y-auto p-6") { render @body }
+        end
       end
     end
   end

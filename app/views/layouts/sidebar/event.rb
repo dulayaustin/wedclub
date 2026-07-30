@@ -115,11 +115,10 @@ class Views::Layouts::Sidebar::Event < Views::Base
         end
       end
       DialogContent(size: :xl, class: "max-w-5xl w-[95vw] h-[85vh] gap-0 overflow-hidden p-0") do
-        DialogHeader(class: "shrink-0 border-b px-6 py-4 text-left") do
-          DialogTitle { "Settings" }
-          DialogDescription { current_account&.name }
-        end
         turbo_frame_tag "settings_panel", src: settings_path, class: "flex min-h-0 flex-1 flex-col" do
+          DialogHeader(class: "shrink-0 border-b px-6 py-4 text-left") do
+            DialogTitle { "Settings" }
+          end
           div(class: "p-6") do
             Text(size: "2", weight: "muted") { "Loading…" }
           end

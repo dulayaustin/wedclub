@@ -5,13 +5,15 @@ class AccountsController < ApplicationController
   def update
     if @account.update(account_params)
       respond_to do |format|
-        format.turbo_stream { render turbo_stream: settings_form_stream }
+        format.turbo_stream do
+          render turbo_stream: [ account_panel_stream, account_name_stream ]
+        end
         format.html { redirect_to app_home }
       end
     else
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: settings_form_stream, status: :unprocessable_entity
+          render turbo_stream: account_form_stream, status: :unprocessable_entity
         end
         format.html { redirect_to app_home, alert: "Could not update account." }
       end
@@ -43,7 +45,17 @@ class AccountsController < ApplicationController
     @account = current_user.accounts.find(params[:id])
   end
 
-  def settings_form_stream
+  def account_panel_stream
+    turbo_stream.replace("account-details",
+      render_to_string(Views::Settings::AccountPanel.new(account: @account,
+        current_user: current_user), layout: false))
+  end
+
+  def account_name_stream
+    turbo_stream.update("settings-account-name", ERB::Util.html_escape(@account.name))
+  end
+
+  def account_form_stream
     turbo_stream.replace("account-settings-form",
       render_to_string(Views::Accounts::Form.new(account: @account,
         form_id: "account-settings-form"), layout: false))

@@ -20,6 +20,18 @@ RSpec.describe "Accounts", type: :request do
         expect(response).to redirect_to(root_path)
         expect(account.reload.name).to eq("Renamed")
       end
+
+      it "escapes the account name in the modal subtext stream" do
+        patch account_path(account),
+              params: { account: { name: "<img src=x onerror=alert(1)>" } },
+              as: :turbo_stream
+
+        subtext = response.body[/<turbo-stream[^>]*target="settings-account-name".*?<\/turbo-stream>/m]
+
+        expect(subtext).to be_present
+        expect(subtext).to include("&lt;img src=x onerror=alert(1)&gt;")
+        expect(subtext).not_to include("<img src=x")
+      end
     end
 
     context "when the current user is a non-owner member" do

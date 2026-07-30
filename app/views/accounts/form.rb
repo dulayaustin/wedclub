@@ -7,7 +7,12 @@ class Views::Accounts::Form < Views::Base
   end
 
   def view_template
-    form_attrs = { action: account_path(@account), method: :post, class: "space-y-4" }
+    form_attrs = {
+      action: account_path(@account),
+      method: :post,
+      class: "space-y-4",
+      data: { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" }
+    }
     form_attrs[:id] = @form_id if @form_id
     Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")

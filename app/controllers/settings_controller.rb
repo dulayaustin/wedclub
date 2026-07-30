@@ -5,7 +5,7 @@ class SettingsController < ApplicationController
   PANELS = %w[account members guest_categories supplier_categories switch_account].freeze
 
   def show
-    render Views::Settings::Panel.new(panel: panel, body: body_view), layout: false
+    render Views::Settings::Panel.new(panel: panel, body: body_view, account: current_account), layout: false
   end
 
   private

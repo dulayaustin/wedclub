@@ -22,7 +22,11 @@ RSpec.describe "Settings modal", type: :system, js: true do
 
     expect(page).to have_css("h3", text: "Settings")
     expect(page).to have_css("h2", text: "Account Details")
-    expect(page).to have_field("account_name", with: account.name)
+    within("#account-details") do
+      expect(page).to have_text(account.name)
+      expect(page).to have_text("Asia/Manila")
+      expect(page).to have_no_field("account_name")
+    end
   end
 
   it "does not request the panel until the modal is opened" do
@@ -35,14 +39,63 @@ RSpec.describe "Settings modal", type: :system, js: true do
     expect(page).not_to have_link("Switch Account")
   end
 
-  it "updates the account from the Account Details panel" do
+  it "updates the account through the Edit sheet" do
     open_settings
+
+    within("#account-details") { click_button "Edit" }
+    expect(page).to have_css("h3", text: "Edit Account")
 
     fill_in "account_name", with: "Renamed Account"
     within("form#account-settings-form") { click_button "Update Account" }
 
-    expect(page).to have_field("account_name", with: "Renamed Account")
+    within("#account-details") { expect(page).to have_text("Renamed Account") }
+    expect(page).to have_css("#settings-account-name", text: "Renamed Account")
+    expect(page).to have_no_css("h3", text: "Edit Account")
     expect(account.reload.name).to eq("Renamed Account")
+  end
+
+  it "keeps the renamed account in the modal subtext after reopening" do
+    open_settings
+
+    within("#account-details") { click_button "Edit" }
+    fill_in "account_name", with: "Renamed Account"
+    within("form#account-settings-form") { click_button "Update Account" }
+    expect(page).to have_css("#settings-account-name", text: "Renamed Account")
+
+    find("[data-action='click->ruby-ui--dialog#dismiss']", match: :first).click
+    expect(page).to have_no_css("#settings_panel")
+
+    open_settings
+
+    expect(page).to have_css("#settings-account-name", text: "Renamed Account")
+  end
+
+  it "keeps the Edit sheet open when the account name is blank" do
+    open_settings
+
+    within("#account-details") { click_button "Edit" }
+    fill_in "account_name", with: ""
+    within("form#account-settings-form") do
+      find("input[type=submit], button[type=submit]").click
+    end
+
+    expect(page).to have_css("h3", text: "Edit Account")
+  end
+
+  it "hides the Edit button from a non-owner" do
+    member = create(:user)
+    account.account_users.create!(user: member)
+
+    sign_in_as(member)
+    select_account(account)
+
+    open_settings
+
+    within("#account-details") do
+      expect(page).to have_text(account.name)
+      expect(page).to have_no_button("Edit")
+    end
+    expect(page).to have_text("Only the account owner can change these.")
   end
 
   it "navigates to Guest Categories and marks it active" do
