@@ -38,13 +38,6 @@ class ApplicationController < ActionController::Base
 
   def account_landing_path(resource)
     accounts = resource.accounts
-    if accounts.size == 1
-      account = accounts.first
-      set_account_session(account)
-      event = account.events.first
-      event ? event_path(event) : accounts_path
-    else
-      accounts_path
-    end
+    accounts.size == 1 ? enter_account_path(accounts.first) : accounts_path
   end
 end

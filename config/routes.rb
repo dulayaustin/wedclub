@@ -21,7 +21,7 @@ Rails.application.routes.draw do
   # AddressOptionsController and Views::Shared::AddressSection.
   get "address_options", to: "address_options#index"
 
-  resource :account_session, only: [ :create, :destroy ]
+  resource :account_session, only: [ :show, :create, :destroy ]
 
   get "settings", to: "settings#show", as: :settings
 

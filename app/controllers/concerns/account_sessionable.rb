@@ -34,6 +34,19 @@ module AccountSessionable
     end
   end
 
+  def enter_account_path(account)
+    return accounts_path unless account
+
+    set_account_session(account)
+    clear_event_session
+
+    event = account.events.first
+    return accounts_path unless event
+
+    set_event_session(event)
+    event_path(event)
+  end
+
   def set_event_session(event)
     session[:event_id] = event.id
   end
