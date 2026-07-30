@@ -26,11 +26,11 @@ RSpec.describe "Accounts", type: :system do
     end
 
     context "when clicking Select" do
-      it "sets the account session and shows the Selected badge" do
+      it "sets the account session and shows the Current badge" do
         click_button "Select"
 
         visit accounts_path
-        expect(page).to have_css("td", text: "Selected")
+        expect(page).to have_css("td", text: "Current")
       end
     end
 

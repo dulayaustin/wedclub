@@ -11,7 +11,7 @@ class Views::Accounts::ShowContent < Views::Base
       div(class: "mb-6 flex items-start justify-between gap-3") do
         div(class: "flex flex-wrap items-center gap-3") do
           Heading(level: 1) { @account.name }
-          Badge(variant: :outline) { "Selected" } if current_account&.id == @account.id
+          Badge(variant: :outline) { "Current" } if current_account&.id == @account.id
           Badge(variant: :success) { "Owner" } if viewer_is_owner?
         end
 

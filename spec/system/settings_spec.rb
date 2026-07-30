@@ -101,7 +101,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
 
     expect(page).to have_css("#settings-account-#{other.id}", text: "Second Account")
     within("#settings-account-#{other.id}") { expect(page).to have_button("Select") }
-    within("#settings-account-#{account.id}") { expect(page).to have_text("Selected") }
+    within("#settings-account-#{account.id}") { expect(page).to have_text("Current") }
   end
 
   it "switches account with a full page navigation" do

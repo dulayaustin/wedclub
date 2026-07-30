@@ -12,7 +12,7 @@ class Views::Accounts::Row < Views::Base
       TableCell(class: "align-top md:align-middle") do
         div(class: "flex flex-wrap items-center gap-2") do
           plain @account.name
-          Badge(variant: :outline) { "Selected" } if active
+          Badge(variant: :outline) { "Current" } if active
           Badge(variant: :success) { "Owner" } if @account.owned_by?(current_user)
         end
 
