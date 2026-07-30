@@ -1,15 +1,14 @@
 # frozen_string_literal: true
 
 class Views::SupplierCategories::Body < Views::Base
-  def initialize(supplier_categories:, heading_level: 1)
+  def initialize(supplier_categories:)
     @supplier_categories = supplier_categories
-    @heading_level = heading_level
   end
 
   def view_template
     div(class: "flex items-start justify-between mb-6") do
       div do
-        Heading(level: @heading_level) { "Supplier Categories" }
+        Heading(level: 2) { "Supplier Categories" }
         Text(size: "2", weight: "muted") { "Organize your suppliers by service type" }
       end
 

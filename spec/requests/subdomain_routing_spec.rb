@@ -82,7 +82,7 @@ RSpec.describe "Subdomain routing", type: :request do
     before { host! "app.lvh.me" }
 
     it "ends up at the www sign-in page" do
-      get accounts_path
+      get settings_path
       expect(response).to redirect_to(new_user_session_path)
       follow_redirect!
       expect(response).to redirect_to("http://www.lvh.me/users/sign_in")

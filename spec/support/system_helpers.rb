@@ -21,14 +21,10 @@ module SystemHelpers
     raise Timeout::Error, "condition not met within #{timeout}s"
   end
 
-  # Clicks "Select" on the accounts index for the given account.
-  # When the account has exactly one event, AccountSessionsController redirects
-  # to event_path(event), which also sets the event session automatically.
+  # Enters `account` via the account-session endpoint, which sets the account
+  # session and lands on its first event.
   def select_account(account)
-    visit accounts_path
-    within("tr", text: account.name) do
-      click_button "Select"
-    end
+    visit account_session_path(account_id: account.id)
   end
 end
 

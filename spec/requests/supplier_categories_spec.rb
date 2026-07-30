@@ -15,22 +15,22 @@ RSpec.describe "SupplierCategories", type: :request do
     post account_session_path, params: { account_id: account.id }
   end
 
-  describe "GET /supplier_categories" do
+  describe "GET the supplier categories settings panel" do
     it "returns http success" do
-      get supplier_categories_path
+      get settings_path(panel: "supplier_categories")
       expect(response).to have_http_status(:success)
     end
   end
 
   describe "POST /supplier_categories" do
     context "with valid params" do
-      it "creates a supplier category scoped to the event and redirects to index" do
+      it "creates a supplier category scoped to the event and redirects home" do
         expect {
           post supplier_categories_path,
                params: { supplier_category: { name: "Photographers" } }
         }.to change { event.supplier_categories.count }.by(1)
 
-        expect(response).to redirect_to(supplier_categories_path)
+        expect(response).to redirect_to(event_path(event))
       end
     end
 
@@ -38,24 +38,24 @@ RSpec.describe "SupplierCategories", type: :request do
       it "redirects on missing name" do
         post supplier_categories_path,
              params: { supplier_category: { name: "" } }
-        expect(response).to redirect_to(supplier_categories_path)
+        expect(response).to redirect_to(event_path(event))
       end
 
       it "redirects on a name already used in the event" do
         post supplier_categories_path,
              params: { supplier_category: { name: "Florist" } }
-        expect(response).to redirect_to(supplier_categories_path)
+        expect(response).to redirect_to(event_path(event))
       end
     end
   end
 
   describe "PATCH /supplier_categories/:id" do
     context "with valid params" do
-      it "updates the supplier category and redirects to index" do
+      it "updates the supplier category and redirects home" do
         patch supplier_category_path(supplier_category),
               params: { supplier_category: { name: "Floral Designers" } }
 
-        expect(response).to redirect_to(supplier_categories_path)
+        expect(response).to redirect_to(event_path(event))
         expect(supplier_category.reload.name).to eq("Floral Designers")
       end
     end
@@ -64,19 +64,19 @@ RSpec.describe "SupplierCategories", type: :request do
       it "redirects on missing name" do
         patch supplier_category_path(supplier_category),
               params: { supplier_category: { name: "" } }
-        expect(response).to redirect_to(supplier_categories_path)
+        expect(response).to redirect_to(event_path(event))
       end
     end
   end
 
   describe "DELETE /supplier_categories/:id" do
-    it "destroys the supplier category and redirects to index" do
+    it "destroys the supplier category and redirects home" do
       supplier_category # ensure it exists before counting
       expect {
         delete supplier_category_path(supplier_category)
       }.to change { event.supplier_categories.count }.by(-1)
 
-      expect(response).to redirect_to(supplier_categories_path)
+      expect(response).to redirect_to(event_path(event))
     end
   end
 
@@ -89,7 +89,7 @@ RSpec.describe "SupplierCategories", type: :request do
       patch supplier_category_path(other_category),
             params: { supplier_category: { name: "Hijacked" } }
 
-      expect(response).to redirect_to(supplier_categories_path)
+      expect(response).to redirect_to(event_path(event))
       expect(other_category.reload.name).to eq("Florist")
     end
   end
@@ -103,8 +103,8 @@ RSpec.describe "SupplierCategories", type: :request do
       post account_session_path, params: { account_id: account.id }
     end
 
-    it "can view the supplier categories index" do
-      get supplier_categories_path
+    it "can view the supplier categories settings panel" do
+      get settings_path(panel: "supplier_categories")
       expect(response).to have_http_status(:success)
     end
 
@@ -120,7 +120,7 @@ RSpec.describe "SupplierCategories", type: :request do
     before { sign_out user }
 
     it "redirects unauthenticated requests to sign in" do
-      get supplier_categories_path
+      get settings_path(panel: "supplier_categories")
       expect(response).to redirect_to(new_user_session_path)
     end
   end

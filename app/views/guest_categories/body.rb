@@ -1,15 +1,14 @@
 # frozen_string_literal: true
 
 class Views::GuestCategories::Body < Views::Base
-  def initialize(guest_categories:, heading_level: 1)
+  def initialize(guest_categories:)
     @guest_categories = guest_categories
-    @heading_level = heading_level
   end
 
   def view_template
     div(class: "flex items-start justify-between mb-6") do
       div do
-        Heading(level: @heading_level) { "Guest Categories" }
+        Heading(level: 2) { "Guest Categories" }
         Text(size: "2", weight: "muted") { "Organize your guest list into groups" }
       end
 

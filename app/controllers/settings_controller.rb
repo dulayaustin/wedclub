@@ -21,9 +21,9 @@ class SettingsController < ApplicationController
     when "members"
       Views::Accounts::MembersList.new(account: current_account, current_user: current_user)
     when "guest_categories"
-      Views::GuestCategories::Body.new(guest_categories: current_event.guest_categories.order(:name), heading_level: 2)
+      Views::GuestCategories::Body.new(guest_categories: current_event.guest_categories.order(:name))
     when "supplier_categories"
-      Views::SupplierCategories::Body.new(supplier_categories: current_event.supplier_categories.order(:name), heading_level: 2)
+      Views::SupplierCategories::Body.new(supplier_categories: current_event.supplier_categories.order(:name))
     when "switch_account"
       Views::Settings::SwitchAccountPanel.new(accounts: current_user.accounts, current_account: current_account)
     end

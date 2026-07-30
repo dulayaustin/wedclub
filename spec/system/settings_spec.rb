@@ -5,6 +5,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
   let!(:account) { create(:account).tap { |a| a.account_users.create!(user: user, owner: true) } }
   let!(:event) { create(:event, account: account) }
   let(:category) { event.guest_categories.find_by!(name: "Family") }
+  let(:supplier_category) { event.supplier_categories.find_by!(name: "Florist") }
 
   before do
     sign_in_as(user)
@@ -76,11 +77,99 @@ RSpec.describe "Settings modal", type: :system, js: true do
     expect(page).to have_css("#guest-categories-table-body td", text: "Close Family")
   end
 
+  it "keeps the Add Guest Category sheet open when the name is blank" do
+    open_settings
+    click_link "Guest Categories"
+
+    click_button "Add Category"
+    fill_in "guest_category_name", with: ""
+    within("form#guest-category-add-form") do
+      find("input[type=submit], button[type=submit]").click
+    end
+
+    expect(page).to have_css("h3", text: "Add Guest Category")
+  end
+
+  it "deletes a guest category from inside the modal" do
+    open_settings
+    click_link "Guest Categories"
+
+    within("#guest-category-row-#{category.id}") { click_button "Delete" }
+    find("[role='alertdialog'] button", text: "Delete").trigger("click")
+
+    expect(page).not_to have_css("#guest-categories-table-body td", exact_text: "Family")
+  end
+
+  it "shows the guest categories empty state" do
+    event.guest_categories.destroy_all
+
+    open_settings
+    click_link "Guest Categories"
+
+    expect(page).to have_text("No guest categories yet. Add your first category!")
+  end
+
   it "navigates to Supplier Categories" do
     open_settings
     click_link "Supplier Categories"
 
     expect(page).to have_css("#supplier-categories-table-body td", text: "Florist")
+  end
+
+  it "adds a supplier category from inside the modal" do
+    open_settings
+    click_link "Supplier Categories"
+
+    click_button "Add Category"
+    expect(page).to have_css("h3", text: "Add Supplier Category")
+
+    fill_in "supplier_category_name", with: "Photographers"
+    within("form#supplier-category-add-form") { click_button "Add Category" }
+
+    expect(page).to have_css("#supplier-categories-table-body td", text: "Photographers")
+  end
+
+  it "edits a supplier category from inside the modal" do
+    open_settings
+    click_link "Supplier Categories"
+
+    within("#supplier-category-row-#{supplier_category.id}") { click_button "Edit" }
+    fill_in "supplier_category_name", with: "Floral Designers"
+    within("form#supplier-category-edit-form-#{supplier_category.id}") { click_button "Update Category" }
+
+    expect(page).to have_css("#supplier-categories-table-body td", text: "Floral Designers")
+  end
+
+  it "keeps the Add Supplier Category sheet open when the name is blank" do
+    open_settings
+    click_link "Supplier Categories"
+
+    click_button "Add Category"
+    fill_in "supplier_category_name", with: ""
+    within("form#supplier-category-add-form") do
+      find("input[type=submit], button[type=submit]").click
+    end
+
+    expect(page).to have_css("h3", text: "Add Supplier Category")
+  end
+
+  it "deletes a supplier category from inside the modal" do
+    open_settings
+    click_link "Supplier Categories"
+
+    within("#supplier-category-row-#{supplier_category.id}") { click_button "Delete" }
+    find("[role='alertdialog'] button", text: "Delete").trigger("click")
+
+    expect(page).not_to have_css("#supplier-categories-table-body td", exact_text: "Florist")
+  end
+
+  it "shows the supplier categories empty state" do
+    event.supplier_categories.destroy_all
+
+    open_settings
+    click_link "Supplier Categories"
+
+    expect(page).to have_text("No supplier categories yet. Add your first category!")
   end
 
   it "shows members with an invite action for the owner" do

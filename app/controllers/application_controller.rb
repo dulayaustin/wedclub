@@ -26,7 +26,7 @@ class ApplicationController < ActionController::Base
       return collaboration_path(token: token)
     end
 
-    app_url(account_landing_path(resource))
+    app_url(account_landing(resource))
   end
 
   # Sign-out happens inside `app`; return the user to the public `www` landing.
@@ -36,8 +36,7 @@ class ApplicationController < ActionController::Base
 
   private
 
-  def account_landing_path(resource)
-    accounts = resource.accounts
-    accounts.size == 1 ? enter_account_path(accounts.first) : accounts_path
+  def account_landing(resource)
+    enter_account(resource.accounts.order(:created_at).first)
   end
 end

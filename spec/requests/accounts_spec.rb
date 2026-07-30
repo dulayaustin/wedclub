@@ -14,10 +14,10 @@ RSpec.describe "Accounts", type: :request do
     context "when the current user is the owner" do
       before { sign_in owner }
 
-      it "updates the account and redirects to the index" do
+      it "updates the account and redirects home" do
         patch account_path(account), params: { account: { name: "Renamed" } }
 
-        expect(response).to redirect_to(accounts_path)
+        expect(response).to redirect_to(root_path)
         expect(account.reload.name).to eq("Renamed")
       end
     end
@@ -29,19 +29,8 @@ RSpec.describe "Accounts", type: :request do
         original_name = account.name
         patch account_path(account), params: { account: { name: "Hacked" } }
 
-        expect(response).to redirect_to(account_path(account))
+        expect(response).to redirect_to(root_path)
         expect(account.reload.name).to eq(original_name)
-      end
-    end
-  end
-
-  describe "DELETE /accounts/:id" do
-    context "when the current user is a non-owner member" do
-      before { sign_in member }
-
-      it "is forbidden and does not destroy the account" do
-        expect { delete account_path(account) }.not_to change(Account, :count)
-        expect(response).to redirect_to(account_path(account))
       end
     end
   end
@@ -50,10 +39,10 @@ RSpec.describe "Accounts", type: :request do
     context "when the current user is the owner" do
       before { sign_in owner }
 
-      it "transfers ownership and redirects to the account" do
+      it "transfers ownership and redirects home" do
         post transfer_ownership_account_path(account), params: { user_id: member.id }
 
-        expect(response).to redirect_to(account_path(account))
+        expect(response).to redirect_to(root_path)
         expect(account.owner).to eq(member)
       end
 
@@ -61,7 +50,7 @@ RSpec.describe "Accounts", type: :request do
         stranger = create(:user)
         post transfer_ownership_account_path(account), params: { user_id: stranger.id }
 
-        expect(response).to redirect_to(account_path(account))
+        expect(response).to redirect_to(root_path)
         expect(flash[:alert]).to be_present
         expect(account.owner).to eq(owner)
       end
@@ -73,7 +62,7 @@ RSpec.describe "Accounts", type: :request do
       it "is forbidden and does not transfer ownership" do
         post transfer_ownership_account_path(account), params: { user_id: member.id }
 
-        expect(response).to redirect_to(account_path(account))
+        expect(response).to redirect_to(root_path)
         expect(account.owner).to eq(owner)
       end
     end

@@ -92,9 +92,9 @@ RSpec.describe "Settings", type: :request do
   describe "without a selected account" do
     before { delete account_session_path }
 
-    it "redirects to the accounts page" do
+    it "redirects to the landing page" do
       get settings_path
-      expect(response).to redirect_to(accounts_path)
+      expect(response).to redirect_to(root_path)
     end
   end
 end

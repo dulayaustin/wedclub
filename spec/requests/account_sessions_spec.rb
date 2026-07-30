@@ -37,10 +37,10 @@ RSpec.describe "AccountSessions", type: :request do
     end
 
     context "when the account has no event" do
-      it "falls back to the accounts index" do
+      it "falls back to the landing page" do
         get account_session_path
 
-        expect(response).to redirect_to(accounts_path)
+        expect(response).to redirect_to(root_path)
         expect(session[:account_id]).to eq(account.id)
       end
     end
@@ -50,9 +50,9 @@ RSpec.describe "AccountSessions", type: :request do
 
       before { sign_in accountless }
 
-      it "falls back to the accounts index" do
+      it "falls back to the landing page" do
         get account_session_path
-        expect(response).to redirect_to(accounts_path)
+        expect(response).to redirect_to(root_path)
       end
     end
 
@@ -94,7 +94,7 @@ RSpec.describe "AccountSessions", type: :request do
 
       delete account_session_path
 
-      expect(response).to redirect_to(accounts_path)
+      expect(response).to redirect_to(root_path)
       expect(session[:account_id]).to be_nil
       expect(session[:event_id]).to be_nil
     end
