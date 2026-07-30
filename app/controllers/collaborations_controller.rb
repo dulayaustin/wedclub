@@ -33,7 +33,7 @@ class CollaborationsController < ApplicationController
 
     if result.success?
       session.delete(:pending_collaboration_token)
-      redirect_to app_url(joined_path(result.account)),
+      redirect_to app_url(enter_account(result.account)),
                   notice: "You've joined #{result.account.name}."
     else
       redirect_to collaboration_path(token: @invite.token), alert: result.error
@@ -41,20 +41,6 @@ class CollaborationsController < ApplicationController
   end
 
   private
-
-  # After joining, drop the collaborator into the account's event. Sets the
-  # account/event session so the sidebar resolves current_account/current_event.
-  def joined_path(account)
-    set_account_session(account)
-    event = account.events.order(:created_at).first
-
-    if event
-      set_event_session(event)
-      event_path(event)
-    else
-      account_path(account)
-    end
-  end
 
   def set_invite
     @invite = AccountCollaboratorInvite.find_by(token: params[:token])

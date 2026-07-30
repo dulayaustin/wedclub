@@ -29,20 +29,28 @@ RSpec.describe "Users::Sessions", type: :request do
     end
 
     context "with multiple accounts" do
+      let!(:first_account) { create(:account).tap { |a| a.account_users.create!(user: user) } }
+      let!(:first_event) { create(:event, account: first_account) }
+
       before do
-        2.times { create(:account).tap { |a| a.account_users.create!(user: user) } }
+        create(:account).tap do |a|
+          a.account_users.create!(user: user)
+          create(:event, account: a)
+        end
       end
 
-      it "redirects to accounts index" do
+      it "lands in the first account rather than a chooser" do
         sign_in_as(user)
-        expect(response).to redirect_to(accounts_path)
+
+        expect(response).to redirect_to(event_path(first_event))
+        expect(request.session[:account_id]).to eq(first_account.id)
       end
     end
 
     context "with no accounts" do
-      it "redirects to accounts index" do
+      it "redirects to the landing page" do
         sign_in_as(user)
-        expect(response).to redirect_to(accounts_path)
+        expect(response).to redirect_to(root_path)
       end
     end
   end

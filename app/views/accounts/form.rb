@@ -1,19 +1,22 @@
 # frozen_string_literal: true
 
 class Views::Accounts::Form < Views::Base
-  def initialize(account:, sheet_mode: false, form_id: nil)
+  def initialize(account:, form_id: nil)
     @account = account
-    @sheet_mode = sheet_mode
     @form_id = form_id
   end
 
   def view_template
-    form_attrs = { action: form_url, method: :post, class: "space-y-4" }
+    form_attrs = {
+      action: account_path(@account),
+      method: :post,
+      class: "space-y-4",
+      data: { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" }
+    }
     form_attrs[:id] = @form_id if @form_id
-    form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
     Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-      input(type: :hidden, name: "_method", value: "patch") if @account.persisted?
+      input(type: :hidden, name: "_method", value: "patch")
 
       FormField do
         FormFieldLabel(for: "account_name", required: true) { "Name" }
@@ -64,14 +67,11 @@ class Views::Accounts::Form < Views::Base
         FormFieldError { @account.errors[:time_zone].first }
       end
 
-      Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
+      Button(type: :submit, variant: :primary, class: "w-full") { "Update Account" }
     end
   end
 
   private
-
-  def form_url     = @account.persisted? ? account_path(@account) : accounts_path
-  def submit_label = @account.persisted? ? "Update Account" : "Create Account"
 
   def selected_currency
     @account.currency.presence || CurrencyFormatting::DEFAULT_CURRENCY

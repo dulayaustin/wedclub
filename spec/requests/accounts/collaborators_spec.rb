@@ -22,7 +22,7 @@ RSpec.describe "Accounts::Collaborators", type: :request do
         end.to change(AccountCollaboratorInvite, :count).by(1)
           .and have_enqueued_mail(AccountCollaboratorMailer, :invite)
 
-        expect(response).to redirect_to(account_path(account))
+        expect(response).to redirect_to(root_path)
       end
     end
 
@@ -34,7 +34,7 @@ RSpec.describe "Accounts::Collaborators", type: :request do
           post account_collaborators_path(account), params: params
         end.not_to change(AccountCollaboratorInvite, :count)
 
-        expect(response).to redirect_to(account_path(account))
+        expect(response).to redirect_to(root_path)
       end
     end
 

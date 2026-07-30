@@ -1,0 +1,272 @@
+require "rails_helper"
+
+RSpec.describe "Settings modal", type: :system, js: true do
+  let(:user) { create(:user) }
+  let!(:account) { create(:account).tap { |a| a.account_users.create!(user: user, owner: true) } }
+  let!(:event) { create(:event, account: account) }
+  let(:category) { event.guest_categories.find_by!(name: "Family") }
+  let(:supplier_category) { event.supplier_categories.find_by!(name: "Florist") }
+
+  before do
+    sign_in_as(user)
+    select_account(account)
+  end
+
+  def open_settings
+    click_button "Settings"
+    expect(page).to have_css("#settings_panel")
+  end
+
+  it "opens from the sidebar and lands on Account Details" do
+    open_settings
+
+    expect(page).to have_css("h3", text: "Settings")
+    expect(page).to have_css("h2", text: "Account Details")
+    within("#account-details") do
+      expect(page).to have_text(account.name)
+      expect(page).to have_text("Asia/Manila")
+      expect(page).to have_no_field("account_name")
+    end
+  end
+
+  it "does not request the panel until the modal is opened" do
+    expect(page).not_to have_css("#settings_panel")
+  end
+
+  it "no longer links to the relocated pages from the sidebar" do
+    expect(page).not_to have_link("Guest Categories")
+    expect(page).not_to have_link("Supplier Categories")
+    expect(page).not_to have_link("Switch Account")
+  end
+
+  it "updates the account through the Edit sheet" do
+    open_settings
+
+    within("#account-details") { click_button "Edit" }
+    expect(page).to have_css("h3", text: "Edit Account")
+
+    fill_in "account_name", with: "Renamed Account"
+    within("form#account-settings-form") { click_button "Update Account" }
+
+    within("#account-details") { expect(page).to have_text("Renamed Account") }
+    expect(page).to have_css("#settings-account-name", text: "Renamed Account")
+    expect(page).to have_no_css("h3", text: "Edit Account")
+    expect(account.reload.name).to eq("Renamed Account")
+  end
+
+  it "keeps the renamed account in the modal subtext after reopening" do
+    open_settings
+
+    within("#account-details") { click_button "Edit" }
+    fill_in "account_name", with: "Renamed Account"
+    within("form#account-settings-form") { click_button "Update Account" }
+    expect(page).to have_css("#settings-account-name", text: "Renamed Account")
+
+    find("[data-action='click->ruby-ui--dialog#dismiss']", match: :first).click
+    expect(page).to have_no_css("#settings_panel")
+
+    open_settings
+
+    expect(page).to have_css("#settings-account-name", text: "Renamed Account")
+  end
+
+  it "keeps the Edit sheet open when the account name is blank" do
+    open_settings
+
+    within("#account-details") { click_button "Edit" }
+    fill_in "account_name", with: ""
+    within("form#account-settings-form") do
+      find("input[type=submit], button[type=submit]").click
+    end
+
+    expect(page).to have_css("h3", text: "Edit Account")
+  end
+
+  it "hides the Edit button from a non-owner" do
+    member = create(:user)
+    account.account_users.create!(user: member)
+
+    sign_in_as(member)
+    select_account(account)
+
+    open_settings
+
+    within("#account-details") do
+      expect(page).to have_text(account.name)
+      expect(page).to have_no_button("Edit")
+    end
+    expect(page).to have_text("Only the account owner can change these.")
+  end
+
+  it "navigates to Guest Categories and marks it active" do
+    open_settings
+    click_link "Guest Categories"
+
+    expect(page).to have_css("#guest-categories-table-body td", text: "Family")
+    expect(page).to have_css("a[aria-current='page']", text: "Guest Categories")
+  end
+
+  it "adds a guest category from inside the modal" do
+    open_settings
+    click_link "Guest Categories"
+
+    click_button "Add Category"
+    expect(page).to have_css("h3", text: "Add Guest Category")
+
+    fill_in "guest_category_name", with: "VIP"
+    within("form#guest-category-add-form") { click_button "Add Category" }
+
+    expect(page).to have_css("#guest-categories-table-body td", text: "VIP")
+  end
+
+  it "edits a guest category from inside the modal" do
+    open_settings
+    click_link "Guest Categories"
+
+    within("#guest-category-row-#{category.id}") { click_button "Edit" }
+    fill_in "guest_category_name", with: "Close Family"
+    within("form#guest-category-edit-form-#{category.id}") { click_button "Update Category" }
+
+    expect(page).to have_css("#guest-categories-table-body td", text: "Close Family")
+  end
+
+  it "keeps the Add Guest Category sheet open when the name is blank" do
+    open_settings
+    click_link "Guest Categories"
+
+    click_button "Add Category"
+    fill_in "guest_category_name", with: ""
+    within("form#guest-category-add-form") do
+      find("input[type=submit], button[type=submit]").click
+    end
+
+    expect(page).to have_css("h3", text: "Add Guest Category")
+  end
+
+  it "deletes a guest category from inside the modal" do
+    open_settings
+    click_link "Guest Categories"
+
+    within("#guest-category-row-#{category.id}") { click_button "Delete" }
+    find("[role='alertdialog'] button", text: "Delete").trigger("click")
+
+    expect(page).not_to have_css("#guest-categories-table-body td", exact_text: "Family")
+  end
+
+  it "shows the guest categories empty state" do
+    event.guest_categories.destroy_all
+
+    open_settings
+    click_link "Guest Categories"
+
+    expect(page).to have_text("No guest categories yet. Add your first category!")
+  end
+
+  it "navigates to Supplier Categories" do
+    open_settings
+    click_link "Supplier Categories"
+
+    expect(page).to have_css("#supplier-categories-table-body td", text: "Florist")
+  end
+
+  it "adds a supplier category from inside the modal" do
+    open_settings
+    click_link "Supplier Categories"
+
+    click_button "Add Category"
+    expect(page).to have_css("h3", text: "Add Supplier Category")
+
+    fill_in "supplier_category_name", with: "Photographers"
+    within("form#supplier-category-add-form") { click_button "Add Category" }
+
+    expect(page).to have_css("#supplier-categories-table-body td", text: "Photographers")
+  end
+
+  it "edits a supplier category from inside the modal" do
+    open_settings
+    click_link "Supplier Categories"
+
+    within("#supplier-category-row-#{supplier_category.id}") { click_button "Edit" }
+    fill_in "supplier_category_name", with: "Floral Designers"
+    within("form#supplier-category-edit-form-#{supplier_category.id}") { click_button "Update Category" }
+
+    expect(page).to have_css("#supplier-categories-table-body td", text: "Floral Designers")
+  end
+
+  it "keeps the Add Supplier Category sheet open when the name is blank" do
+    open_settings
+    click_link "Supplier Categories"
+
+    click_button "Add Category"
+    fill_in "supplier_category_name", with: ""
+    within("form#supplier-category-add-form") do
+      find("input[type=submit], button[type=submit]").click
+    end
+
+    expect(page).to have_css("h3", text: "Add Supplier Category")
+  end
+
+  it "deletes a supplier category from inside the modal" do
+    open_settings
+    click_link "Supplier Categories"
+
+    within("#supplier-category-row-#{supplier_category.id}") { click_button "Delete" }
+    find("[role='alertdialog'] button", text: "Delete").trigger("click")
+
+    expect(page).not_to have_css("#supplier-categories-table-body td", exact_text: "Florist")
+  end
+
+  it "shows the supplier categories empty state" do
+    event.supplier_categories.destroy_all
+
+    open_settings
+    click_link "Supplier Categories"
+
+    expect(page).to have_text("No supplier categories yet. Add your first category!")
+  end
+
+  it "shows members with an invite action for the owner" do
+    open_settings
+    click_link "Members"
+
+    expect(page).to have_css("h2", text: "Members")
+    expect(page).to have_css("#account-members")
+    expect(page).to have_text(user.full_name)
+    expect(page).to have_button("Invite")
+  end
+
+  it "keeps pending invites in their own card" do
+    create(:account_collaborator_invite, account: account, inviter: user)
+
+    open_settings
+    click_link "Members"
+
+    expect(page).to have_text("Pending invites")
+    expect(page).to have_button("Revoke")
+  end
+
+  it "lists the other accounts under Switch Account" do
+    other = create(:account, name: "Second Account")
+    other.account_users.create!(user: user, owner: true)
+
+    open_settings
+    click_link "Switch Account"
+
+    expect(page).to have_css("#settings-account-#{other.id}", text: "Second Account")
+    within("#settings-account-#{other.id}") { expect(page).to have_button("Select") }
+    within("#settings-account-#{account.id}") { expect(page).to have_text("Current") }
+  end
+
+  it "switches account with a full page navigation" do
+    other = create(:account, name: "Second Account")
+    other.account_users.create!(user: user, owner: true)
+    create(:event, account: other, title: "Second Wedding")
+
+    open_settings
+    click_link "Switch Account"
+    within("#settings-account-#{other.id}") { click_button "Select" }
+
+    expect(page).to have_no_css("#settings_panel")
+    expect(page).to have_text("Second Wedding")
+  end
+end

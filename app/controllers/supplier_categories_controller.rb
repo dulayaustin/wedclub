@@ -3,11 +3,6 @@ class SupplierCategoriesController < ApplicationController
   before_action :require_event
   before_action :set_supplier_category, only: [ :update, :destroy ]
 
-  def index
-    render Views::SupplierCategories::Index.new(
-      supplier_categories: current_event.supplier_categories.order(:name)
-    )
-  end
 
   def create
     supplier_category = current_event.supplier_categories.new(supplier_category_params)
@@ -33,7 +28,7 @@ class SupplierCategoriesController < ApplicationController
               ))
           ]
         end
-        format.html { redirect_to supplier_categories_path, notice: "Supplier category added." }
+        format.html { redirect_to app_home, notice: "Supplier category added." }
       end
     else
       respond_to do |format|
@@ -49,7 +44,7 @@ class SupplierCategoriesController < ApplicationController
             )),
             status: :unprocessable_entity
         end
-        format.html { redirect_to supplier_categories_path, alert: "Could not add supplier category." }
+        format.html { redirect_to app_home, alert: "Could not add supplier category." }
       end
     end
   end
@@ -65,7 +60,7 @@ class SupplierCategoriesController < ApplicationController
               layout: false
             ))
         end
-        format.html { redirect_to supplier_categories_path, notice: "Supplier category updated." }
+        format.html { redirect_to app_home, notice: "Supplier category updated." }
       end
     else
       respond_to do |format|
@@ -82,7 +77,7 @@ class SupplierCategoriesController < ApplicationController
             )),
             status: :unprocessable_entity
         end
-        format.html { redirect_to supplier_categories_path, alert: "Could not update supplier category." }
+        format.html { redirect_to app_home, alert: "Could not update supplier category." }
       end
     end
   end
@@ -98,7 +93,7 @@ class SupplierCategoriesController < ApplicationController
         end
         render turbo_stream: streams
       end
-      format.html { redirect_to supplier_categories_path, notice: "Supplier category deleted." }
+      format.html { redirect_to app_home, notice: "Supplier category deleted." }
     end
   end
 
@@ -106,7 +101,12 @@ class SupplierCategoriesController < ApplicationController
 
   def set_supplier_category
     @supplier_category = current_event.supplier_categories.find_by(id: params[:id])
-    redirect_to supplier_categories_path, alert: "Supplier category not found." unless @supplier_category
+    return if @supplier_category
+
+    respond_to do |format|
+      format.turbo_stream { head :not_found }
+      format.html { redirect_to app_home, alert: "Supplier category not found." }
+    end
   end
 
   def supplier_category_params

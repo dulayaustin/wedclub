@@ -1,0 +1,31 @@
+class SettingsController < ApplicationController
+  before_action :require_account
+  before_action :require_event
+
+  PANELS = %w[account members guest_categories supplier_categories switch_account].freeze
+
+  def show
+    render Views::Settings::Panel.new(panel: panel, body: body_view, account: current_account), layout: false
+  end
+
+  private
+
+  def panel
+    @panel ||= PANELS.include?(params[:panel]) ? params[:panel] : PANELS.first
+  end
+
+  def body_view
+    case panel
+    when "account"
+      Views::Settings::AccountPanel.new(account: current_account, current_user: current_user)
+    when "members"
+      Views::Accounts::MembersList.new(account: current_account, current_user: current_user)
+    when "guest_categories"
+      Views::GuestCategories::Body.new(guest_categories: current_event.guest_categories.order(:name))
+    when "supplier_categories"
+      Views::SupplierCategories::Body.new(supplier_categories: current_event.supplier_categories.order(:name))
+    when "switch_account"
+      Views::Settings::SwitchAccountPanel.new(accounts: current_user.accounts, current_account: current_account)
+    end
+  end
+end

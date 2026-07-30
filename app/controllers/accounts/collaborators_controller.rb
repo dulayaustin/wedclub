@@ -17,7 +17,7 @@ class Accounts::CollaboratorsController < ApplicationController
                 invite: AccountCollaboratorInvite.new, form_id: "collaborator-add-form"), layout: false))
           ]
         end
-        format.html { redirect_to account_path(@account), notice: "Invite sent to #{result.invite.email}." }
+        format.html { redirect_to app_home, notice: "Invite sent to #{result.invite.email}." }
       else
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("collaborator-add-form",
@@ -25,7 +25,7 @@ class Accounts::CollaboratorsController < ApplicationController
               invite: result.invite, form_id: "collaborator-add-form"), layout: false)),
             status: :unprocessable_entity
         end
-        format.html { redirect_to account_path(@account), alert: result.error }
+        format.html { redirect_to app_home, alert: result.error }
       end
     end
   end
@@ -36,7 +36,7 @@ class Accounts::CollaboratorsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream { render turbo_stream: replace_members_stream }
-      format.html { redirect_to account_path(@account), notice: "Invite revoked." }
+      format.html { redirect_to app_home, notice: "Invite revoked." }
     end
   end
 
@@ -51,7 +51,7 @@ class Accounts::CollaboratorsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream { head :forbidden }
-      format.html { redirect_to account_path(@account), alert: "Only the owner can manage collaborators." }
+      format.html { redirect_to app_home, alert: "Only the owner can manage collaborators." }
     end
   end
 

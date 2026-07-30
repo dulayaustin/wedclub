@@ -36,7 +36,7 @@ class Views::Home::Landing < Views::Base
         render_logo
         div(class: "flex items-center gap-2") do
           if current_user.present?
-            Link(href: accounts_path, variant: :primary, size: :sm) { "Open App" }
+            Link(href: account_session_path, variant: :primary, size: :sm) { "Open App" }
           else
             Link(href: new_user_session_path, variant: :ghost, size: :sm) { "Sign In" }
             Link(href: new_user_registration_path, variant: :primary, size: :sm) { "Get Started" }
@@ -57,7 +57,7 @@ class Views::Home::Landing < Views::Base
         end
         div(class: "flex items-center justify-center gap-3") do
           if current_user.present?
-            Link(href: accounts_path, variant: :primary, size: :lg) { "Go to your accounts" }
+            Link(href: account_session_path, variant: :primary, size: :lg) { "Go to your account" }
           else
             Link(href: new_user_registration_path, variant: :primary, size: :lg) { "Get started for free" }
             Link(href: new_user_session_path, variant: :outline, size: :lg) { "Sign In" }

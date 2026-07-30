@@ -3,7 +3,7 @@ module Events
   #
   # Unlike the write services there is no failure branch for a controller to
   # act on, so this returns a plain Snapshot rather than the Result(success:)
-  # pattern used by Accounts::Create and friends.
+  # pattern used by EventSuppliers::Create and friends.
   class Overview
     Snapshot = Data.define(
       :guest_count,

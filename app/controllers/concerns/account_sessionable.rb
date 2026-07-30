@@ -14,7 +14,11 @@ module AccountSessionable
   end
 
   def require_account
-    redirect_to accounts_path unless current_account
+    redirect_to root_path, alert: "Select an account to continue." unless current_account
+  end
+
+  def app_home
+    current_event ? event_path(current_event) : root_path
   end
 
   def current_account_owner?
@@ -34,6 +38,19 @@ module AccountSessionable
     end
   end
 
+  def enter_account(account)
+    return root_path unless account
+
+    set_account_session(account)
+    clear_event_session
+
+    event = account.events.order(:created_at).first
+    return root_path unless event
+
+    set_event_session(event)
+    event_path(event)
+  end
+
   def set_event_session(event)
     session[:event_id] = event.id
   end
@@ -49,12 +66,12 @@ module AccountSessionable
   def require_event
     return if current_event
 
-    event = current_account&.events&.first
+    event = current_account&.events&.order(:created_at)&.first
     if event
       set_event_session(event)
       @current_event = event
     else
-      redirect_to accounts_path, alert: "Please set up an event first."
+      redirect_to root_path, alert: "Please set up an event first."
     end
   end
 end

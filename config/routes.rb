@@ -21,8 +21,11 @@ Rails.application.routes.draw do
   # AddressOptionsController and Views::Shared::AddressSection.
   get "address_options", to: "address_options#index"
 
-  resource :account_session, only: [ :create, :destroy ]
-  resources :accounts, only: [ :index, :show, :create, :update, :destroy ] do
+  resource :account_session, only: [ :show, :create, :destroy ]
+
+  get "settings", to: "settings#show", as: :settings
+
+  resources :accounts, only: [ :update ] do
     member { post :transfer_ownership }
     resources :collaborators, only: [ :create, :destroy ], module: :accounts
   end
@@ -32,7 +35,7 @@ Rails.application.routes.draw do
   end
   resources :events, only: [ :show, :update ]
   resources :guests, only: [ :index, :create, :update, :destroy ]
-  resources :guest_categories, only: [ :index, :create, :update, :destroy ]
+  resources :guest_categories, only: [ :create, :update, :destroy ]
   get "event_venues/:role", to: "event_venues#by_role",
       as: :event_venue_role, constraints: { role: /ceremony|reception/ }
   resources :event_venues, only: [ :index, :show, :create, :update, :destroy ] do
@@ -40,7 +43,7 @@ Rails.application.routes.draw do
     resources :payment_terms, only: [ :create ]
     resources :remittances, only: [ :create ]
   end
-  resources :supplier_categories, only: [ :index, :create, :update, :destroy ]
+  resources :supplier_categories, only: [ :create, :update, :destroy ]
   resources :event_suppliers, only: [ :index, :show, :create, :update, :destroy ] do
     resource :contract, only: [ :update ], module: :event_suppliers
     resources :payment_terms, only: [ :create ]
