@@ -176,9 +176,20 @@ RSpec.describe "Settings modal", type: :system, js: true do
     open_settings
     click_link "Members"
 
+    expect(page).to have_css("h2", text: "Members")
     expect(page).to have_css("#account-members")
     expect(page).to have_text(user.full_name)
     expect(page).to have_button("Invite")
+  end
+
+  it "keeps pending invites in their own card" do
+    create(:account_collaborator_invite, account: account, inviter: user)
+
+    open_settings
+    click_link "Members"
+
+    expect(page).to have_text("Pending invites")
+    expect(page).to have_button("Revoke")
   end
 
   it "lists the other accounts under Switch Account" do

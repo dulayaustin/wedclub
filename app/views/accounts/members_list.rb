@@ -12,20 +12,23 @@ class Views::Accounts::MembersList < Views::Base
     invites = @account.account_collaborator_invites.pending.order(:created_at).to_a
 
     div(id: "account-members", class: "space-y-6") do
-      Card do
-        card_heading(
-          title:       "Members",
-          description: "#{members.size} #{'person'.pluralize(members.size)} with access to this account"
-        ) { invite_sheet if viewer_is_owner }
-
-        CardContent(class: "space-y-3") do
-          members.each do |account_user|
-            render Views::Accounts::MemberRow.new(
-              account:         @account,
-              account_user:    account_user,
-              viewer_is_owner: viewer_is_owner
-            )
+      div(class: "flex items-start justify-between gap-3") do
+        div do
+          Heading(level: 2) { "Members" }
+          Text(size: "2", weight: "muted") do
+            "#{members.size} #{'person'.pluralize(members.size)} with access to this account"
           end
+        end
+        invite_sheet if viewer_is_owner
+      end
+
+      div(class: "space-y-3") do
+        members.each do |account_user|
+          render Views::Accounts::MemberRow.new(
+            account:         @account,
+            account_user:    account_user,
+            viewer_is_owner: viewer_is_owner
+          )
         end
       end
 
@@ -34,17 +37,6 @@ class Views::Accounts::MembersList < Views::Base
   end
 
   private
-
-  # Card header with a title/description on the left and optional action on the right.
-  def card_heading(title:, description:, &action)
-    CardHeader(class: "flex-row items-start justify-between gap-3 space-y-0") do
-      div(class: "space-y-1.5") do
-        CardTitle { title }
-        CardDescription { description }
-      end
-      action&.call
-    end
-  end
 
   def invite_sheet
     Sheet do
@@ -71,10 +63,10 @@ class Views::Accounts::MembersList < Views::Base
 
   def render_pending_invites(invites, viewer_is_owner)
     Card do
-      card_heading(
-        title:       "Pending invites",
-        description: "#{invites.size} #{'invite'.pluralize(invites.size)} awaiting acceptance"
-      )
+      CardHeader do
+        CardTitle { "Pending invites" }
+        CardDescription { "#{invites.size} #{'invite'.pluralize(invites.size)} awaiting acceptance" }
+      end
 
       CardContent(class: "space-y-3") do
         invites.each { |invite| render_invite(invite, viewer_is_owner) }
