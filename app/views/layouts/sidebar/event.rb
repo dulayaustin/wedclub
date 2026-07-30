@@ -98,36 +98,30 @@ class Views::Layouts::Sidebar::Event < Views::Base
     SidebarSeparator()
 
     SidebarGroup do
-      SidebarGroupLabel { "Settings" }
       SidebarGroupContent do
         SidebarMenu do
-          SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: guest_categories_path, active: active_link?(guest_categories_path)) do
-              heroicon "tag", variant: :outline, options: { class: "size-4" }
-              span { "Guest Categories" }
-            end
-          end
-          SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: supplier_categories_path, active: active_link?(supplier_categories_path)) do
-              heroicon "tag", variant: :outline, options: { class: "size-4" }
-              span { "Supplier Categories" }
-            end
-          end
+          SidebarMenuItem { render_settings_dialog }
         end
       end
     end
+  end
 
-    SidebarSeparator()
-
-    SidebarGroup do
-      SidebarGroupLabel { "Account" }
-      SidebarGroupContent do
-        SidebarMenu do
-          SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: accounts_path, active: active_link?(accounts_path)) do
-              heroicon "arrows-right-left", variant: :outline, options: { class: "size-4" }
-              span { "Switch Account" }
-            end
+  def render_settings_dialog
+    Dialog do
+      DialogTrigger(class: "block w-full") do
+        SidebarMenuButton(class: "cursor-pointer") do
+          heroicon "cog-6-tooth", variant: :outline, options: { class: "size-4" }
+          span { "Settings" }
+        end
+      end
+      DialogContent(size: :xl, class: "max-w-5xl w-[95vw] h-[85vh] gap-0 overflow-hidden p-0") do
+        DialogHeader(class: "shrink-0 border-b px-6 py-4 text-left") do
+          DialogTitle { "Settings" }
+          DialogDescription { current_account&.name }
+        end
+        turbo_frame_tag "settings_panel", src: settings_path, class: "flex min-h-0 flex-1 flex-col" do
+          div(class: "p-6") do
+            Text(size: "2", weight: "muted") { "Loading…" }
           end
         end
       end

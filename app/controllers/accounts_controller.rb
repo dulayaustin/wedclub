@@ -56,7 +56,8 @@ class AccountsController < ApplicationController
                 current_account: current_account), layout: false)),
             turbo_stream.replace("account-show-content-#{@account.id}",
               render_to_string(Views::Accounts::ShowContent.new(account: @account,
-                current_user: current_user), layout: false))
+                current_user: current_user), layout: false)),
+            settings_form_stream
           ]
         end
         format.html { redirect_to accounts_path }
@@ -64,10 +65,12 @@ class AccountsController < ApplicationController
     else
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("account-edit-form-#{@account.id}",
-            render_to_string(Views::Accounts::Form.new(account: @account,
-              sheet_mode: true, form_id: "account-edit-form-#{@account.id}"), layout: false)),
-            status: :unprocessable_entity
+          render turbo_stream: [
+            turbo_stream.replace("account-edit-form-#{@account.id}",
+              render_to_string(Views::Accounts::Form.new(account: @account,
+                sheet_mode: true, form_id: "account-edit-form-#{@account.id}"), layout: false)),
+            settings_form_stream
+          ], status: :unprocessable_entity
         end
         format.html { redirect_to accounts_path, alert: "Could not update account." }
       end
@@ -112,6 +115,12 @@ class AccountsController < ApplicationController
 
   def set_account
     @account = current_user.accounts.find(params[:id])
+  end
+
+  def settings_form_stream
+    turbo_stream.replace("account-settings-form",
+      render_to_string(Views::Accounts::Form.new(account: @account,
+        form_id: "account-settings-form"), layout: false))
   end
 
   def require_owner

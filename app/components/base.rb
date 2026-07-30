@@ -6,6 +6,7 @@ class Components::Base < Phlex::HTML
   include Phlex::Rails::Helpers::Routes
   include Phlex::Rails::Helpers::NumberWithPrecision
   include Phlex::Rails::Helpers::NumberToCurrency
+  include Phlex::Rails::Helpers::TurboFrameTag
   include DatetimeFormatting
   include CurrencyFormatting
   include PaymentTermsRemaining

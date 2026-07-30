@@ -22,6 +22,9 @@ Rails.application.routes.draw do
   get "address_options", to: "address_options#index"
 
   resource :account_session, only: [ :create, :destroy ]
+
+  get "settings", to: "settings#show", as: :settings
+
   resources :accounts, only: [ :index, :show, :create, :update, :destroy ] do
     member { post :transfer_ownership }
     resources :collaborators, only: [ :create, :destroy ], module: :accounts
