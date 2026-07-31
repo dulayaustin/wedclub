@@ -2,6 +2,7 @@
 
 class Views::Settings::Panel < Views::Base
   NAV = [
+    { key: "profile",             label: "Profile",             icon: "user-circle" },
     { key: "account",             label: "Account Details",     icon: "identification" },
     { key: "members",             label: "Members",             icon: "users" },
     { key: "guest_categories",    label: "Guest Categories",    icon: "tag" },

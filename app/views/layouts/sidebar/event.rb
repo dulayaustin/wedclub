@@ -128,12 +128,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
   end
 
   def render_footer
-    div(class: "flex items-center gap-2 px-2 mb-2") do
-      Avatar(size: :sm) do
-        AvatarFallback { current_user&.first_name&.first&.upcase }
-      end
-      span(class: "text-sm font-medium truncate group-data-[collapsible=icon]:hidden") { current_user&.first_name }
-    end
+    render Views::Layouts::Sidebar::UserChip.new(user: current_user)
     Form(action: destroy_user_session_path, method: :post, class: "w-full group-data-[collapsible=icon]:hidden", data: { turbo: "false" }) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "delete")

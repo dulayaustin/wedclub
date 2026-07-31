@@ -25,10 +25,17 @@
 #  index_users_on_reset_password_token  (reset_password_token) UNIQUE
 #
 class User < ApplicationRecord
+  include HasAddress
+
+  ALLOWED_AVATAR_CONTENT_TYPES = %w[image/jpeg image/png image/gif image/webp image/heic].freeze
+  MAX_AVATAR_BYTE_SIZE = 5.megabytes
+
   # Include default devise modules. Others available are:
   # :lockable, :timeoutable, :trackable and :omniauthable
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable, :confirmable
+
+  has_one_attached :avatar
 
   has_many :account_users, dependent: :destroy
   has_many :accounts, through: :account_users
@@ -44,12 +51,30 @@ class User < ApplicationRecord
 
   validates :first_name, presence: true
   validates :last_name, presence: true
+  validate  :avatar_content_type, if: -> { avatar.attached? }
+  validate  :avatar_byte_size,    if: -> { avatar.attached? }
 
   def full_name
     "#{first_name} #{last_name}"
   end
 
+  def initials
+    "#{first_name.to_s.first}#{last_name.to_s.first}".upcase
+  end
+
   private
+
+  def avatar_content_type
+    return if ALLOWED_AVATAR_CONTENT_TYPES.include?(avatar.content_type)
+
+    errors.add(:avatar, "must be an image")
+  end
+
+  def avatar_byte_size
+    return if avatar.byte_size <= MAX_AVATAR_BYTE_SIZE
+
+    errors.add(:avatar, "must be smaller than #{MAX_AVATAR_BYTE_SIZE / 1.megabyte}MB")
+  end
 
   # Deliver Devise emails (e.g. confirmation instructions) via a background job so
   # SMTP isn't performed inline inside the registration transaction. solid_queue

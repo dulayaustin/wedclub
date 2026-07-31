@@ -25,6 +25,8 @@ Rails.application.routes.draw do
 
   get "settings", to: "settings#show", as: :settings
 
+  resource :profile, only: [ :update ]
+
   resources :accounts, only: [ :update ] do
     member { post :transfer_ownership }
     resources :collaborators, only: [ :create, :destroy ], module: :accounts
