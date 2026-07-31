@@ -13,7 +13,11 @@ class Views::Accounts::MemberRow < Views::Base
     div(class: "flex flex-col gap-3 rounded-lg border bg-muted/30 p-3 sm:flex-row sm:items-center") do
       div(class: "flex min-w-0 items-center gap-3 sm:flex-1") do
         Avatar(size: :md) do
-          AvatarFallback { initials(user) }
+          if user.avatar.attached?
+            AvatarImage(src: rails_blob_path(user.avatar, disposition: :inline), alt: user.full_name)
+          else
+            AvatarFallback { user.initials }
+          end
         end
 
         div(class: "min-w-0") do
@@ -33,10 +37,6 @@ class Views::Accounts::MemberRow < Views::Base
   end
 
   private
-
-  def initials(user)
-    "#{user.first_name.to_s.first}#{user.last_name.to_s.first}".upcase
-  end
 
   def render_transfer_action(user)
     AlertDialog do

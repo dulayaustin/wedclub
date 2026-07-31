@@ -2,7 +2,7 @@ class SettingsController < ApplicationController
   before_action :require_account
   before_action :require_event
 
-  PANELS = %w[account members guest_categories supplier_categories switch_account].freeze
+  PANELS = %w[profile account members guest_categories supplier_categories switch_account].freeze
 
   def show
     render Views::Settings::Panel.new(panel: panel, body: body_view, account: current_account), layout: false
@@ -16,6 +16,8 @@ class SettingsController < ApplicationController
 
   def body_view
     case panel
+    when "profile"
+      Views::Settings::ProfilePanel.new(user: current_user)
     when "account"
       Views::Settings::AccountPanel.new(account: current_account, current_user: current_user)
     when "members"

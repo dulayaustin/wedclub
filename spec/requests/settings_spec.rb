@@ -21,15 +21,32 @@ RSpec.describe "Settings", type: :request do
       expect(response.body).to include('id="settings_panel"')
     end
 
-    it "defaults to the account panel" do
+    it "defaults to the profile panel" do
       get settings_path
-      expect(response.body).to include("Account Details")
-      expect(response.body).to include("account-settings-form")
+      expect(response.body).to include('id="profile-details"')
+      expect(response.body).to include("profile-settings-form")
     end
 
-    it "falls back to the account panel for an unknown panel" do
+    it "falls back to the profile panel for an unknown panel" do
       get settings_path, params: { panel: "nope" }
       expect(response).to have_http_status(:success)
+      expect(response.body).to include('id="profile-details"')
+    end
+
+    it "renders the profile panel with the user's details" do
+      user.update!(phone: "+639171234567")
+
+      get settings_path, params: { panel: "profile" }
+
+      expect(response.body).to include(user.full_name)
+      expect(response.body).to include(user.email)
+      expect(response.body).to include("+639171234567")
+      expect(response.body).to include("user_avatar")
+    end
+
+    it "renders the account panel" do
+      get settings_path, params: { panel: "account" }
+      expect(response.body).to include("Account Details")
       expect(response.body).to include("account-settings-form")
     end
 
@@ -72,7 +89,7 @@ RSpec.describe "Settings", type: :request do
     end
 
     it "sees read-only account details instead of the edit form" do
-      get settings_path
+      get settings_path, params: { panel: "account" }
 
       expect(response).to have_http_status(:success)
       expect(response.body).not_to include("account-settings-form")

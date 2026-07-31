@@ -17,16 +17,74 @@ RSpec.describe "Settings modal", type: :system, js: true do
     expect(page).to have_css("#settings_panel")
   end
 
-  it "opens from the sidebar and lands on Account Details" do
+  def open_account_details
+    open_settings
+    click_link "Account Details"
+    expect(page).to have_css("#account-details")
+  end
+
+  it "opens from the sidebar and lands on Profile" do
     open_settings
 
     expect(page).to have_css("h3", text: "Settings")
+    expect(page).to have_css("h2", text: "Profile")
+    within("#profile-details") do
+      expect(page).to have_text(user.full_name)
+      expect(page).to have_text(user.email)
+      expect(page).to have_no_field("user_first_name")
+    end
+  end
+
+  it "shows account details from the nav" do
+    open_account_details
+
     expect(page).to have_css("h2", text: "Account Details")
     within("#account-details") do
       expect(page).to have_text(account.name)
       expect(page).to have_text("Asia/Manila")
       expect(page).to have_no_field("account_name")
     end
+  end
+
+  it "updates the profile through the Edit sheet" do
+    open_settings
+
+    within("#profile-details") { click_button "Edit" }
+    expect(page).to have_css("h3", text: "Edit Profile")
+
+    fill_in "user_first_name", with: "Grace"
+    fill_in "user_last_name", with: "Hopper"
+    within("form#profile-settings-form") { click_button "Update Profile" }
+
+    within("#profile-details") { expect(page).to have_text("Grace Hopper") }
+    expect(page).to have_css("#sidebar-user-chip", text: "Grace")
+    expect(page).to have_no_css("h3", text: "Edit Profile")
+    expect(user.reload.full_name).to eq("Grace Hopper")
+  end
+
+  it "saves an address from the profile Edit sheet" do
+    open_settings
+
+    within("#profile-details") { click_button "Edit" }
+    fill_in "user_address_line1", with: "1 Ayala Ave"
+    select "Metro Manila", from: "user_address_state"
+    select "City of Makati", from: "user_address_city"
+    within("form#profile-settings-form") { click_button "Update Profile" }
+
+    within("#profile-details") { expect(page).to have_text("1 Ayala Ave") }
+    expect(user.reload.address.city).to eq("City of Makati")
+  end
+
+  it "keeps the profile Edit sheet open when the first name is blank" do
+    open_settings
+
+    within("#profile-details") { click_button "Edit" }
+    fill_in "user_first_name", with: ""
+    within("form#profile-settings-form") do
+      find("input[type=submit], button[type=submit]").click
+    end
+
+    expect(page).to have_css("h3", text: "Edit Profile")
   end
 
   it "does not request the panel until the modal is opened" do
@@ -40,7 +98,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
   end
 
   it "updates the account through the Edit sheet" do
-    open_settings
+    open_account_details
 
     within("#account-details") { click_button "Edit" }
     expect(page).to have_css("h3", text: "Edit Account")
@@ -55,7 +113,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
   end
 
   it "keeps the renamed account in the modal subtext after reopening" do
-    open_settings
+    open_account_details
 
     within("#account-details") { click_button "Edit" }
     fill_in "account_name", with: "Renamed Account"
@@ -71,7 +129,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
   end
 
   it "keeps the Edit sheet open when the account name is blank" do
-    open_settings
+    open_account_details
 
     within("#account-details") { click_button "Edit" }
     fill_in "account_name", with: ""
@@ -89,7 +147,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
     sign_in_as(member)
     select_account(account)
 
-    open_settings
+    open_account_details
 
     within("#account-details") do
       expect(page).to have_text(account.name)
