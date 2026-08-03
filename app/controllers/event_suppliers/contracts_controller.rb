@@ -10,6 +10,8 @@ class EventSuppliers::ContractsController < ApplicationController
           render turbo_stream: [
             turbo_stream.replace("event-supplier-row-#{@event_supplier.id}",
               render_to_string(Views::EventSuppliers::Row.new(event_supplier: @event_supplier), layout: false)),
+            turbo_stream.replace(Views::EventSuppliers::ShowHeader.dom_id(@event_supplier),
+              render_to_string(Views::EventSuppliers::ShowHeader.new(event_supplier: @event_supplier), layout: false)),
             turbo_stream.replace("event-supplier-show-content-#{@event_supplier.id}",
               render_to_string(Views::EventSuppliers::ShowContent.new(event_supplier: @event_supplier), layout: false))
           ]

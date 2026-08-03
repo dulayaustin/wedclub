@@ -35,7 +35,7 @@ RSpec.describe "Event sidebar", type: :system do
     def revealed?(tooltip) = tooltip.evaluate_script("this.matches(#{REVEAL_SELECTOR.to_json})")
 
     def collapse_sidebar
-      click_button "Toggle Sidebar"
+      find("[data-sidebar=rail]").click
       expect(sidebar["data-state"]).to eq("collapsed")
     end
 
@@ -97,6 +97,29 @@ RSpec.describe "Event sidebar", type: :system do
 
       expect(page).to have_current_path(root_path)
       expect(page).to have_link("Sign In")
+    end
+  end
+
+  describe "the toggle button", js: true do
+    def trigger = find("[data-sidebar=trigger]", visible: :all)
+
+    it "is hidden on desktop, where the rail collapses the sidebar instead" do
+      page.driver.resize(1280, 800)
+      visit event_path(event)
+
+      expect(trigger).not_to be_visible
+      expect(find("[data-sidebar=rail]")).to be_visible
+    end
+
+    it "is visible on mobile, where it opens the sidebar sheet" do
+      page.driver.resize(500, 800)
+      visit event_path(event)
+
+      expect(trigger).to be_visible
+
+      trigger.click
+
+      expect(page).to have_css("[data-mobile=true]", visible: true)
     end
   end
 

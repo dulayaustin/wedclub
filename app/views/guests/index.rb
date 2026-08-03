@@ -16,30 +16,7 @@ class Views::Guests::Index < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new do
-      div(class: "flex items-center justify-between mb-6") do
-        Heading(level: 1) { "Guest List" }
-
-        Sheet do
-          SheetTrigger do
-            Button(variant: :primary) { "Add Guest" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Add Guest" }
-            end
-            SheetMiddle do
-              render Views::Guests::Form.new(
-                guest: Guest.new,
-                categories: @categories,
-                sheet_mode: true,
-                form_id: "guest-add-form"
-              )
-            end
-          end
-        end
-      end
-
+    render Views::Layouts::Sidebar::Event.new(title: "Guest List", actions: method(:render_add_sheet)) do
       render_filters
 
       Table do
@@ -70,6 +47,27 @@ class Views::Guests::Index < Views::Base
   end
 
   private
+
+  def render_add_sheet
+    Sheet do
+      SheetTrigger do
+        Button(variant: :primary) { "Add Guest" }
+      end
+      SheetContent(side: :right, class: "sm:max-w-lg") do
+        SheetHeader do
+          SheetTitle { "Add Guest" }
+        end
+        SheetMiddle do
+          render Views::Guests::Form.new(
+            guest: Guest.new,
+            categories: @categories,
+            sheet_mode: true,
+            form_id: "guest-add-form"
+          )
+        end
+      end
+    end
+  end
 
   def render_filters
     div(class: "flex items-center gap-1 mb-4") do

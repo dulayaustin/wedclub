@@ -6,17 +6,7 @@ class Views::EventVenues::Index < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new do
-      div(class: "flex items-center justify-between mb-6") do
-        Heading(level: 1) { "Venues" }
-
-        render Views::EventVenues::AddButton.new(
-          event: current_event,
-          event_venues: @event_venues,
-          available_roles: available_roles
-        )
-      end
-
+    render Views::Layouts::Sidebar::Event.new(title: "Venues", actions: method(:render_add_button)) do
       Table do
         TableHeader(class: "hidden md:table-header-group") do
           TableRow do
@@ -45,6 +35,14 @@ class Views::EventVenues::Index < Views::Base
   end
 
   private
+
+  def render_add_button
+    render Views::EventVenues::AddButton.new(
+      event: current_event,
+      event_venues: @event_venues,
+      available_roles: available_roles
+    )
+  end
 
   def available_roles
     taken = @event_venues.map(&:role)

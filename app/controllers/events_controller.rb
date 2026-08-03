@@ -11,8 +11,12 @@ class EventsController < ApplicationController
     if @event.update(event_params)
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("event-show-content-#{@event.id}",
-            render_to_string(Views::Events::ShowContent.new(event: @event, overview: overview), layout: false))
+          render turbo_stream: [
+            turbo_stream.replace(Views::Events::ShowHeader.dom_id(@event),
+              render_to_string(Views::Events::ShowHeader.new(event: @event), layout: false)),
+            turbo_stream.replace("event-show-content-#{@event.id}",
+              render_to_string(Views::Events::ShowContent.new(event: @event, overview: overview), layout: false))
+          ]
         end
         format.html { redirect_to event_path(@event), notice: "Event updated." }
       end
