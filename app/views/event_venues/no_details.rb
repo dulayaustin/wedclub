@@ -7,9 +7,7 @@ class Views::EventVenues::NoDetails < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new do
-      Heading(level: 1, class: "mb-6") { "#{@role.humanize} Venue" }
-
+    render Views::Layouts::Sidebar::Event.new(title: "#{@role.humanize} Venue") do
       div(class: "flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed py-16 text-center") do
         heroicon "map-pin", variant: :outline, options: { class: "size-8 text-muted-foreground" }
         p(class: "text-muted-foreground") { "No details yet." }

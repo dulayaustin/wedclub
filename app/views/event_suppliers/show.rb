@@ -6,8 +6,14 @@ class Views::EventSuppliers::Show < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new do
+    render Views::Layouts::Sidebar::Event.new(header: method(:render_header)) do
       render Views::EventSuppliers::ShowContent.new(event_supplier: @event_supplier)
     end
+  end
+
+  private
+
+  def render_header
+    render Views::EventSuppliers::ShowHeader.new(event_supplier: @event_supplier)
   end
 end

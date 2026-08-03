@@ -10,6 +10,8 @@ class EventVenues::ContractsController < ApplicationController
           render turbo_stream: [
             turbo_stream.replace("event-venue-row-#{@event_venue.id}",
               render_to_string(Views::EventVenues::Row.new(event_venue: @event_venue), layout: false)),
+            turbo_stream.replace(Views::EventVenues::ShowHeader.dom_id(@event_venue),
+              render_to_string(Views::EventVenues::ShowHeader.new(event_venue: @event_venue), layout: false)),
             turbo_stream.replace("event-venue-show-content-#{@event_venue.id}",
               render_to_string(Views::EventVenues::ShowContent.new(event_venue: @event_venue), layout: false))
           ]

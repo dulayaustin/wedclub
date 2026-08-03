@@ -7,30 +7,7 @@ class Views::EventSuppliers::Index < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new do
-      div(class: "flex items-center justify-between mb-6") do
-        Heading(level: 1) { "Suppliers" }
-
-        Sheet do
-          SheetTrigger do
-            Button(variant: :primary) { "Add Supplier" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Add Supplier" }
-            end
-            SheetMiddle do
-              render Views::EventSuppliers::Form.new(
-                event_supplier:      EventSupplier.new,
-                supplier_categories: @supplier_categories,
-                sheet_mode:          true,
-                form_id:             "event-supplier-add-form"
-              )
-            end
-          end
-        end
-      end
-
+    render Views::Layouts::Sidebar::Event.new(title: "Suppliers", actions: method(:render_add_sheet)) do
       Table do
         TableHeader(class: "hidden md:table-header-group") do
           TableRow do
@@ -51,6 +28,29 @@ class Views::EventSuppliers::Index < Views::Base
           else
             render Views::EventSuppliers::EmptyRow.new
           end
+        end
+      end
+    end
+  end
+
+  private
+
+  def render_add_sheet
+    Sheet do
+      SheetTrigger do
+        Button(variant: :primary) { "Add Supplier" }
+      end
+      SheetContent(side: :right, class: "sm:max-w-lg") do
+        SheetHeader do
+          SheetTitle { "Add Supplier" }
+        end
+        SheetMiddle do
+          render Views::EventSuppliers::Form.new(
+            event_supplier:      EventSupplier.new,
+            supplier_categories: @supplier_categories,
+            sheet_mode:          true,
+            form_id:             "event-supplier-add-form"
+          )
         end
       end
     end

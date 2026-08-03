@@ -18,6 +18,7 @@ class Components::Base < Phlex::HTML
   register_value_helper :current_event
   register_value_helper :request
   register_value_helper :flash
+  register_value_helper :cookies
 
   def heroicon(name, variant: Heroicons.configuration.variant, options: {})
     raw Heroicons::Icon.render(name: name, variant: variant, options: options, path_options: {}).to_s.html_safe
