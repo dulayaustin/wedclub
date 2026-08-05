@@ -44,18 +44,20 @@ class Views::FinancialReports::Section < Views::Base
   end
 
   def render_totals
-    div(class: "flex flex-col gap-1 border-t pt-3 px-4 md:pr-8 text-sm font-semibold md:flex-row md:items-center md:gap-3") do
-      div(class: "min-w-0 flex-1") { "#{@group.title} total" }
+    div(class: "mt-1 flex flex-col gap-2 rounded-lg bg-muted/60 px-4 py-3 md:pr-8 md:flex-row md:items-center md:gap-3") do
+      div(class: "min-w-0 flex-1 text-sm font-semibold") { "#{@group.title} total" }
       total_cell("Actual Cost", @group.actual_cost)
-      total_cell("Paid", @group.paid)
-      total_cell("Unpaid", @group.unpaid)
+      total_cell("Paid", @group.paid, value_class: paid_amount_class(@group.paid))
+      total_cell("Unpaid", @group.unpaid, value_class: unpaid_amount_class(@group.unpaid))
     end
   end
 
-  def total_cell(label, value)
-    div(class: [ "flex items-center justify-between md:justify-end", AMOUNT_COL ]) do
-      span(class: "md:hidden text-xs font-normal text-muted-foreground") { label }
-      span { format_currency(value, currency: @currency) }
+  def total_cell(label, value, value_class: nil)
+    div(class: [ "flex items-baseline justify-between gap-2 md:justify-end", AMOUNT_COL ]) do
+      span(class: "md:hidden text-xs text-muted-foreground") { label }
+      span(class: [ "text-base font-semibold tabular-nums", value_class ]) do
+        format_currency(value, currency: @currency)
+      end
     end
   end
 end

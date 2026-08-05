@@ -40,7 +40,7 @@ class Views::FinancialReports::PaymentsTable < Views::Base
             TableCell(class: "px-3 text-xs text-muted-foreground") do
               "#{@line.payments.size} #{'payment'.pluralize(@line.payments.size)}"
             end
-            TableCell(class: "px-3 text-right tabular-nums font-semibold") do
+            TableCell(class: [ "px-3 text-right tabular-nums font-semibold", paid_amount_class(@line.paid) ]) do
               format_currency(@line.paid, currency: @currency)
             end
             TableCell(class: "hidden md:table-cell", colspan: 3)

@@ -14,8 +14,8 @@ class Views::FinancialReports::Line < Views::Base
         div(class: "flex min-w-0 flex-1 flex-col gap-2 text-left md:flex-row md:items-center md:gap-3") do
           render_identity
           amount_cell("Actual Cost", @line.actual_cost)
-          amount_cell("Paid", @line.paid, value_class: paid_class)
-          amount_cell("Unpaid", @line.unpaid, value_class: unpaid_class)
+          amount_cell("Paid", @line.paid, value_class: paid_amount_class(@line.paid))
+          amount_cell("Unpaid", @line.unpaid, value_class: unpaid_amount_class(@line.unpaid))
         end
         AccordionIcon()
       end
@@ -55,15 +55,6 @@ class Views::FinancialReports::Line < Views::Base
       span(class: "md:hidden text-xs text-muted-foreground") { label }
       span(class: [ "text-sm tabular-nums", value_class ]) { format_currency(value, currency: @currency) }
     end
-  end
-
-  def paid_class
-    @line.paid.positive? ? "text-green-600" : "text-muted-foreground"
-  end
-
-  def unpaid_class
-    return "text-amber-600" if @line.overpaid?
-    @line.unpaid.positive? ? "text-destructive" : "text-green-600"
   end
 
   def status_variant

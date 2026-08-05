@@ -9,8 +9,8 @@ class Views::FinancialReports::Summary < Views::Base
     div(class: "space-y-4") do
       div(class: "grid grid-cols-1 sm:grid-cols-3 gap-4") do
         stat_card("Total Cost", @report.actual_cost)
-        stat_card("Paid", @report.paid, value_class: paid_class)
-        stat_card(unpaid_label, @report.unpaid.abs, value_class: unpaid_class)
+        stat_card("Paid", @report.paid, value_class: paid_amount_class(@report.paid))
+        stat_card(unpaid_label, @report.unpaid.abs, value_class: unpaid_amount_class(@report.unpaid))
       end
 
       Card(class: "p-4 space-y-2") do
@@ -54,14 +54,5 @@ class Views::FinancialReports::Summary < Views::Base
 
   def unpaid_label
     @report.unpaid.negative? ? "Overpaid" : "Unpaid"
-  end
-
-  def paid_class
-    @report.paid.positive? ? "text-green-600" : "text-muted-foreground"
-  end
-
-  def unpaid_class
-    return "text-amber-600" if @report.unpaid.negative?
-    @report.unpaid.positive? ? "text-destructive" : "text-green-600"
   end
 end

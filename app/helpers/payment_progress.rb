@@ -8,6 +8,15 @@ module PaymentProgress
     end
   end
 
+  def paid_amount_class(value)
+    value.positive? ? "text-green-600" : "text-muted-foreground"
+  end
+
+  def unpaid_amount_class(value)
+    return "text-amber-600" if value.negative?
+    value.positive? ? "text-destructive" : "text-muted-foreground"
+  end
+
   def progress_text_class(status)
     case status
     when :paid     then "text-green-600"
