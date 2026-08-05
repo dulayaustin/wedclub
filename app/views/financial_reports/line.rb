@@ -24,7 +24,11 @@ class Views::FinancialReports::Line < Views::Base
         div(class: "space-y-3 px-4 pb-4") do
           div(class: "flex items-center justify-between gap-3") do
             p(class: "text-sm font-medium") { "Payments" }
-            Link(href: payable_path, variant: :ghost, size: :sm, class: "px-0") { "View details →" }
+            Link(href: payable_path, variant: :link, size: :sm,
+                 class: "h-auto gap-1 px-0 py-0 text-xs text-muted-foreground hover:text-foreground") do
+              plain "View details"
+              heroicon "arrow-up-right", variant: :outline, options: { class: "size-3.5" }
+            end
           end
           render Views::FinancialReports::PaymentsTable.new(line: @line, currency: @currency)
         end

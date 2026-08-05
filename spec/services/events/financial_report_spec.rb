@@ -66,9 +66,9 @@ RSpec.describe Events::FinancialReport do
         expect(report.suppliers.lines.first.unpaid).to eq(12_000)
       end
 
-      it "lists the payments newest first" do
+      it "lists the payments oldest first" do
         expect(report.suppliers.lines.first.payments.map(&:paid_at))
-          .to eq([ Date.new(2026, 7, 3), Date.new(2026, 6, 12) ])
+          .to eq([ Date.new(2026, 6, 12), Date.new(2026, 7, 3) ])
       end
 
       it "reports the payment progress percentage" do

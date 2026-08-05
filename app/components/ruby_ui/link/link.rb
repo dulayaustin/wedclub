@@ -54,8 +54,7 @@ module RubyUI
       [
         BASE_CLASSES,
         size_classes,
-        "text-primary underline-offset-4",
-        "hover:underline"
+        "text-primary"
       ]
     end
 

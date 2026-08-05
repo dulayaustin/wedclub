@@ -33,6 +33,13 @@ module Events
         return 0 unless actual_cost.positive?
         (paid / actual_cost * 100).clamp(0, 100)
       end
+
+      def payment_status
+        return :unpaid   if paid.zero?
+        return :overpaid if unpaid.negative?
+        return :paid     if actual_cost.positive? && paid >= actual_cost
+        :partial
+      end
     end
 
     def initialize(event:)
@@ -66,7 +73,7 @@ module Events
     end
 
     def build_line(payable, subtitle:)
-      payments = payable.remittances.order(paid_at: :asc)
+      payments = payable.remittances.sort_by { |remittance| [ remittance.paid_at, remittance.id ] }
       cost     = payable.actual_cost || 0
       paid     = payments.sum(&:amount)
 
