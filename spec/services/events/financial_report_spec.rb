@@ -4,7 +4,7 @@ RSpec.describe Events::FinancialReport do
   let(:account) { create(:account, currency: "PHP") }
   let(:event)   { create(:event, account: account) }
 
-  def report = described_class.new(event: event).call
+  def report(status: nil) = described_class.new(event: event, status: status).call
 
   describe "#call" do
     it "reports the account currency" do
@@ -47,6 +47,42 @@ RSpec.describe Events::FinancialReport do
       it "excludes cancelled venues" do
         create(:event_venue, :cancelled, event: event, role: :ceremony)
         expect(report.venues.lines).to be_empty
+      end
+    end
+
+    context "filtering by status" do
+      let!(:booked) do
+        create(:event_supplier, :booked, event: event, name: "Booked Supplier", actual_cost: 10_000)
+      end
+
+      let!(:prospective) do
+        create(:event_supplier, event: event, name: "Prospective Supplier", actual_cost: 4_000)
+      end
+
+      before { create(:event_supplier, :cancelled, event: event, name: "Cancelled Supplier") }
+
+      it "returns only booked payables when filtered to booked" do
+        expect(report(status: "booked").suppliers.lines.map(&:name)).to eq([ "Booked Supplier" ])
+      end
+
+      it "returns only prospective payables when filtered to prospective" do
+        expect(report(status: "prospective").suppliers.lines.map(&:name)).to eq([ "Prospective Supplier" ])
+      end
+
+      it "recalculates totals to match the filter" do
+        expect(report(status: "booked").actual_cost).to eq(10_000)
+      end
+
+      it "ignores an unknown status and returns everything" do
+        expect(report(status: "bogus").suppliers.lines.size).to eq(2)
+      end
+
+      it "counts each filter option, ignoring cancelled records" do
+        expect(report.status_counts).to eq("booked" => 1, "prospective" => 1, "all" => 2)
+      end
+
+      it "keeps the counts unfiltered so the filter links stay stable" do
+        expect(report(status: "booked").status_counts).to eq("booked" => 1, "prospective" => 1, "all" => 2)
       end
     end
 

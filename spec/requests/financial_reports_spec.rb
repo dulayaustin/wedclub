@@ -56,6 +56,42 @@ RSpec.describe "FinancialReports", type: :request do
       end
     end
 
+    context "status filter" do
+      before do
+        create(:event_supplier, :booked, event: event, name: "Booked Supplier", actual_cost: 10_000)
+        create(:event_supplier, event: event, name: "Prospective Supplier", actual_cost: 4_000)
+      end
+
+      it "defaults to booked only" do
+        get financial_report_path
+        expect(response.body).to include("Booked Supplier")
+        expect(response.body).not_to include("Prospective Supplier")
+      end
+
+      it "lists both statuses when all is selected" do
+        get financial_report_path(status: "all")
+        expect(response.body).to include("Booked Supplier", "Prospective Supplier")
+      end
+
+      it "narrows to prospective" do
+        get financial_report_path(status: "prospective")
+        expect(response.body).to include("Prospective Supplier")
+        expect(response.body).not_to include("Booked Supplier")
+      end
+
+      it "falls back to the default for an unknown status" do
+        get financial_report_path(status: "bogus")
+        expect(response.body).to include("Booked Supplier")
+        expect(response.body).not_to include("Prospective Supplier")
+      end
+
+      it "recalculates the totals for the active filter" do
+        get financial_report_path(status: "booked")
+        expect(response.body).to include("₱10,000.00")
+        expect(response.body).not_to include("₱14,000.00")
+      end
+    end
+
     context "for a supplier belonging to another event" do
       let(:other_event) { create(:event, account: account) }
 

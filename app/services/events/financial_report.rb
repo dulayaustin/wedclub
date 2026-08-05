@@ -1,6 +1,11 @@
 module Events
   class FinancialReport
-    STATUSES = %w[booked prospective].freeze
+    CANCELLED_STATUS = "cancelled"
+
+    STATUSES = (EventVenue.statuses.keys & EventSupplier.statuses.keys)
+                 .excluding(CANCELLED_STATUS)
+                 .sort_by(&:to_s)
+                 .freeze
 
     Line = Data.define(
       :payable,
@@ -22,7 +27,7 @@ module Events
       def any?        = lines.any?
     end
 
-    Snapshot = Data.define(:currency, :venues, :suppliers) do
+    Snapshot = Data.define(:currency, :venues, :suppliers, :status_counts) do
       def groups      = [ venues, suppliers ]
       def actual_cost = groups.sum(&:actual_cost)
       def paid        = groups.sum(&:paid)
@@ -42,23 +47,29 @@ module Events
       end
     end
 
-    def initialize(event:)
-      @event = event
+    def initialize(event:, status: nil)
+      @event  = event
+      @status = status.to_s.presence_in(STATUSES)
     end
 
     def call
       Snapshot.new(
-        currency:  @event.currency,
-        venues:    Group.new(title: "Venues",    lines: venue_lines),
-        suppliers: Group.new(title: "Suppliers", lines: supplier_lines)
+        currency:      @event.currency,
+        venues:        Group.new(title: "Venues",    lines: venue_lines),
+        suppliers:     Group.new(title: "Suppliers", lines: supplier_lines),
+        status_counts: status_counts
       )
     end
 
     private
 
+    def statuses
+      @status ? [ @status ] : STATUSES
+    end
+
     def venue_lines
       @event.event_venues
-            .where(status: STATUSES)
+            .where(status: statuses)
             .includes(:remittances)
             .order(status: :desc, role: :asc)
             .map { |venue| build_line(venue, subtitle: venue.role.humanize) }
@@ -66,10 +77,18 @@ module Events
 
     def supplier_lines
       @event.event_suppliers
-            .where(status: STATUSES)
+            .where(status: statuses)
             .includes(:remittances, :supplier_category)
             .order(status: :desc, name: :asc)
             .map { |supplier| build_line(supplier, subtitle: supplier.supplier_category&.name) }
+    end
+
+    def status_counts
+      tallies = Hash.new(0)
+      [ @event.event_venues, @event.event_suppliers ].each do |scope|
+        scope.where(status: STATUSES).group(:status).count.each { |status, count| tallies[status] += count }
+      end
+      STATUSES.index_with { |status| tallies[status] }.merge("all" => STATUSES.sum { |status| tallies[status] })
     end
 
     def build_line(payable, subtitle:)
