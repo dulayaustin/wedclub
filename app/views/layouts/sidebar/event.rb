@@ -129,6 +129,13 @@ class Views::Layouts::Sidebar::Event < Views::Base
             end
             sidebar_tooltip "Checklists"
           end
+          SidebarMenuItem do
+            SidebarMenuButton(as: :a, href: financial_report_path, active: active_link?(financial_report_path)) do
+              heroicon "banknotes", variant: :outline, options: { class: "size-4" }
+              span { "Financial Report" }
+            end
+            sidebar_tooltip "Financial Report"
+          end
         end
       end
     end

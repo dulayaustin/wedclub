@@ -66,4 +66,5 @@ Rails.application.routes.draw do
   end
   resources :checklist_groups, only: [ :update, :destroy ]
   resources :checklist_items, only: [ :update, :destroy ]
+  resource :financial_report, only: [ :show ]
 end
