@@ -250,14 +250,6 @@ class Views::Shared::PaymentsSection < Views::Base
     end
   end
 
-  def progress_indicator_class(status)
-    case status
-    when :paid    then "[&>*]:bg-green-600"
-    when :partial then "[&>*]:bg-amber-500"
-    else               "[&>*]:bg-sky-500"
-    end
-  end
-
   def term_overdue?(term)
     term.due_date.present? && term.due_date < Date.current && term.payment_status != :paid
   end

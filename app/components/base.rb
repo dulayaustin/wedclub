@@ -10,6 +10,7 @@ class Components::Base < Phlex::HTML
   include DatetimeFormatting
   include CurrencyFormatting
   include PaymentTermsRemaining
+  include PaymentProgress
   include DetailDisplay
   register_value_helper :form_authenticity_token
   register_value_helper :current_user
