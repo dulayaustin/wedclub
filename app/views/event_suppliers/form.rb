@@ -112,31 +112,6 @@ class Views::EventSuppliers::Form < Views::Base
         end
       end
 
-      FormField do
-        FormFieldLabel(for: "event_supplier_packages", class: "cursor-pointer") { "Packages" }
-        if @event_supplier.persisted? && @event_supplier.packages.attached?
-          ul(class: "mb-2 space-y-1") do
-            @event_supplier.packages.each do |pkg|
-              li(class: "text-sm text-muted-foreground") do
-                a(
-                  href:   rails_blob_path(pkg, disposition: :attachment),
-                  target: "_blank",
-                  class:  "underline hover:text-foreground"
-                ) { pkg.filename.to_s }
-              end
-            end
-          end
-          p(class: "text-xs text-muted-foreground mb-2") { "Uploading new files adds to existing." }
-        end
-        Input(
-          id:       "event_supplier_packages",
-          type:     :file,
-          name:     "event_supplier[packages][]",
-          multiple: true
-        )
-        FormFieldError { @event_supplier.errors[:packages].first }
-      end
-
       render Views::Shared::ContactPersonsSection.new(
         contactable:  @event_supplier,
         parent_param: "event_supplier"

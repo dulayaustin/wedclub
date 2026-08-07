@@ -42,12 +42,14 @@ Rails.application.routes.draw do
       as: :event_venue_role, constraints: { role: /ceremony|reception/ }
   resources :event_venues, only: [ :index, :show, :create, :update, :destroy ] do
     resources :contracts, only: [ :create, :destroy ], module: :event_venues
+    resources :packages, only: [ :create, :destroy ], module: :event_venues
     resources :payment_terms, only: [ :create ]
     resources :remittances, only: [ :create ]
   end
   resources :supplier_categories, only: [ :create, :update, :destroy ]
   resources :event_suppliers, only: [ :index, :show, :create, :update, :destroy ] do
     resources :contracts, only: [ :create, :destroy ], module: :event_suppliers
+    resources :packages, only: [ :create, :destroy ], module: :event_suppliers
     resources :payment_terms, only: [ :create ]
     resources :remittances, only: [ :create ]
   end

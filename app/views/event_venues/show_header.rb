@@ -36,6 +36,15 @@ class Views::EventVenues::ShowHeader < Views::Base
                 end
               end
             end
+
+            packages_sheet(form_id: "event-venue-packages-form-#{@event_venue.id}-desktop") do
+              SheetTrigger do
+                Button(variant: :outline, class: "gap-1.5") do
+                  heroicon "rectangle-stack", variant: :outline, options: { class: "size-4" }
+                  plain "Packages"
+                end
+              end
+            end
           end
 
           div(class: "sm:hidden") do
@@ -54,6 +63,10 @@ class Views::EventVenues::ShowHeader < Views::Base
                   contract_sheet(form_id: "event-venue-contract-form-#{@event_venue.id}-mobile") do
                     menu_sheet_trigger("document-text") { "Contract & Payment Terms" }
                   end
+                end
+
+                packages_sheet(form_id: "event-venue-packages-form-#{@event_venue.id}-mobile") do
+                  menu_sheet_trigger("rectangle-stack") { "Packages" }
                 end
               end
             end
@@ -98,6 +111,25 @@ class Views::EventVenues::ShowHeader < Views::Base
             payable:      @event_venue,
             parent_param: "event_venue",
             form_url:     event_venue_contracts_path(@event_venue),
+            form_id:      form_id
+          )
+        end
+      end
+    end
+  end
+
+  def packages_sheet(form_id:, &trigger)
+    Sheet do
+      trigger.call
+      SheetContent(side: :right, class: "sm:max-w-lg") do
+        SheetHeader do
+          SheetTitle { "Packages" }
+        end
+        SheetMiddle do
+          render Views::Shared::PackagesForm.new(
+            payable:      @event_venue,
+            parent_param: "event_venue",
+            form_url:     event_venue_packages_path(@event_venue),
             form_id:      form_id
           )
         end

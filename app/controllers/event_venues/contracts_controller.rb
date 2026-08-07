@@ -41,8 +41,8 @@ class EventVenues::ContractsController < ApplicationController
         render_to_string(Views::EventVenues::ShowContent.new(event_venue: @event_venue), layout: false))
     ]
     if form_id.present?
-      streams << turbo_stream.replace(Views::Shared::ContractAttachment.dom_id(form_id),
-        render_to_string(Views::Shared::ContractAttachment.new(payable: @event_venue, parent_param: "event_venue", form_id: form_id), layout: false))
+      streams << turbo_stream.replace(Views::Shared::AttachmentList.dom_id(form_id),
+        render_to_string(Views::Shared::AttachmentList.new(payable: @event_venue, parent_param: "event_venue", attachment_name: :contracts, form_id: form_id), layout: false))
     end
     streams
   end

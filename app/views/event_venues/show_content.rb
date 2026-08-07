@@ -62,7 +62,7 @@ class Views::EventVenues::ShowContent < Views::Base
               div(class: "grid divide-y md:grid-cols-2 md:divide-x md:divide-y-0") do
                 if @event_venue.contracts.attached?
                   div(class: "pb-6 md:pb-0 md:pr-6") do
-                    p(class: "text-base font-semibold mb-1") { "Contracts" }
+                    p(class: "text-base font-semibold mb-1") { "Contract" }
                     div(class: "space-y-4") do
                       @event_venue.contracts.each do |contract|
                         render Views::Shared::AttachmentPreview.new(attachment: contract)

@@ -144,31 +144,6 @@ class Views::EventVenues::Form < Views::Base
         end
       end
 
-      FormField do
-        FormFieldLabel(for: "event_venue_packages", class: "cursor-pointer") { "Packages" }
-        if @event_venue.persisted? && @event_venue.packages.attached?
-          ul(class: "mb-2 space-y-1") do
-            @event_venue.packages.each do |pkg|
-              li(class: "text-sm text-muted-foreground") do
-                a(
-                  href:   rails_blob_path(pkg, disposition: :attachment),
-                  target: "_blank",
-                  class:  "underline hover:text-foreground"
-                ) { pkg.filename.to_s }
-              end
-            end
-          end
-          p(class: "text-xs text-muted-foreground mb-2") { "Uploading new files adds to existing." }
-        end
-        Input(
-          id:       "event_venue_packages",
-          type:     :file,
-          name:     "event_venue[packages][]",
-          multiple: true
-        )
-        FormFieldError { @event_venue.errors[:packages].first }
-      end
-
       render Views::Shared::AddressSection.new(
         addressable:  @event_venue,
         parent_param: "event_venue"

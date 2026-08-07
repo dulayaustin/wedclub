@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Submits the contract form via XHR so we can show a real upload progress bar
-// (Turbo's fetch submission doesn't expose upload progress). The turbo_stream
+// Submits an attachment upload form via XHR so we can show a real upload progress
+// bar (Turbo's fetch submission doesn't expose upload progress). The turbo_stream
 // response is handed back to Turbo to update the page, then we show the toast.
 export default class extends Controller {
   static targets = ["toast", "submit", "progress", "bar", "percent"]
@@ -12,7 +12,7 @@ export default class extends Controller {
 
     const form = this.element
     const xhr = new XMLHttpRequest()
-    xhr.open("POST", form.action) // FormData carries _method=patch for Rails
+    xhr.open("POST", form.action)
     xhr.setRequestHeader("Accept", "text/vnd.turbo-stream.html")
 
     if (this.hasSubmitTarget) {

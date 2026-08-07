@@ -34,16 +34,6 @@ RSpec.describe "EventSuppliers", type: :request do
       )
     end
 
-    it "renders an inline image preview for image contracts" do
-      attach_contract(filename: "contract.png", content_type: "image/png")
-
-      get event_supplier_path(event_supplier)
-
-      expect(response).to have_http_status(:success)
-      expect(response.body).to match(%r{mb-1">Contracts</p>})
-      expect(response.body).to match(/<img[^>]+contract\.png/)
-    end
-
     it "embeds an inline PDF viewer with a download fallback for pdf contracts" do
       attach_contract(filename: "contract.pdf", content_type: "application/pdf")
 

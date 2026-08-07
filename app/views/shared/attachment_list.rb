@@ -1,20 +1,21 @@
 # frozen_string_literal: true
 
-class Views::Shared::ContractAttachment < Views::Base
+class Views::Shared::AttachmentList < Views::Base
   def self.dom_id(form_id) = "#{form_id}-attachment"
 
-  def initialize(payable:, parent_param:, form_id:)
-    @payable      = payable
-    @parent_param = parent_param
-    @form_id      = form_id
+  def initialize(payable:, parent_param:, attachment_name:, form_id:)
+    @payable         = payable
+    @parent_param    = parent_param
+    @attachment_name = attachment_name
+    @form_id         = form_id
   end
 
   def view_template
     div(id: self.class.dom_id(@form_id)) do
-      next unless @payable.persisted? && @payable.contracts.attached?
+      next unless @payable.persisted? && attachments.attached?
 
       ul(class: "mb-2 space-y-1") do
-        @payable.contracts.attachments.each do |attachment|
+        attachments.attachments.each do |attachment|
           next unless attachment.blob&.persisted?
 
           li(class: "flex items-center gap-2 text-sm text-muted-foreground") do
@@ -27,6 +28,10 @@ class Views::Shared::ContractAttachment < Views::Base
   end
 
   private
+
+  def attachments
+    @payable.public_send(@attachment_name)
+  end
 
   def render_preview_dialog(attachment)
     Dialog(class: "block min-w-0 flex-1") do
@@ -62,7 +67,7 @@ class Views::Shared::ContractAttachment < Views::Base
         AlertDialogHeader do
           AlertDialogTitle { "Remove file?" }
           AlertDialogDescription do
-            plain %(This will permanently remove "#{attachment.filename}" from the contracts.)
+            plain %(This will permanently remove "#{attachment.filename}".)
           end
         end
         AlertDialogFooter do
@@ -83,6 +88,6 @@ class Views::Shared::ContractAttachment < Views::Base
   end
 
   def remove_path(attachment)
-    send("#{@parent_param}_contract_path", @payable, attachment.id, form_id: @form_id)
+    send("#{@parent_param}_#{@attachment_name.to_s.singularize}_path", @payable, attachment.id, form_id: @form_id)
   end
 end

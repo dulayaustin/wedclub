@@ -91,6 +91,32 @@ class Views::EventSuppliers::Row < Views::Base
             end
           end
 
+          Sheet do
+            SheetTrigger do
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Packages" }) do
+                    heroicon "rectangle-stack", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Packages" }
+              end
+            end
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Packages" }
+              end
+              SheetMiddle do
+                render Views::Shared::PackagesForm.new(
+                  payable:      @event_supplier,
+                  parent_param: "event_supplier",
+                  form_url:     event_supplier_packages_path(@event_supplier),
+                  form_id:      "event-supplier-packages-form-#{@event_supplier.id}"
+                )
+              end
+            end
+          end
+
           if @event_supplier.status_prospective?
             if @event_supplier.actual_cost.present?
               Form(action: event_supplier_path(@event_supplier), method: :post) do
