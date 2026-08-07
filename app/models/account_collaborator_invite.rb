@@ -6,7 +6,7 @@
 #  accepted_at    :datetime
 #  email          :string           not null
 #  expires_at     :datetime         not null
-#  role           :integer          default("coordinator"), not null
+#  role           :integer          default(0), not null
 #  token          :string           not null
 #  created_at     :datetime         not null
 #  updated_at     :datetime         not null

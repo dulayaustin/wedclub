@@ -3,13 +3,13 @@
 # Table name: payment_terms
 #
 #  id               :bigint           not null, primary key
-#  amount_type      :integer          default("fixed"), not null
+#  amount_type      :integer          default(0), not null
 #  amount_value     :decimal(10, 2)   not null
-#  anchor           :integer          default("booked_date"), not null
+#  anchor           :integer          default(0), not null
 #  description      :string
 #  due_date         :date
-#  offset_direction :integer          default("after"), not null
-#  offset_unit      :integer          default("days"), not null
+#  offset_direction :integer          default(0), not null
+#  offset_unit      :integer          default(0), not null
 #  offset_value     :integer          default(0), not null
 #  payable_type     :string           not null
 #  percentage       :integer

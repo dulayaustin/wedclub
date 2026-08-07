@@ -83,7 +83,7 @@ class Views::EventSuppliers::Row < Views::Base
                   render Views::Shared::ContractForm.new(
                     payable:      @event_supplier,
                     parent_param: "event_supplier",
-                    form_url:     event_supplier_contract_path(@event_supplier),
+                    form_url:     event_supplier_contracts_path(@event_supplier),
                     form_id:      "event-supplier-contract-form-#{@event_supplier.id}"
                   )
                 end

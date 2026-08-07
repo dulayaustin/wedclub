@@ -29,7 +29,7 @@ RSpec.describe "EventSuppliers", type: :request do
 
   describe "GET /event_suppliers/:id — attachment previews" do
     def attach_contract(filename:, content_type:)
-      event_supplier.contract.attach(
+      event_supplier.contracts.attach(
         io: StringIO.new("fake-bytes"), filename: filename, content_type: content_type
       )
     end
@@ -40,7 +40,7 @@ RSpec.describe "EventSuppliers", type: :request do
       get event_supplier_path(event_supplier)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to match(%r{mb-1">Contract</p>})
+      expect(response.body).to match(%r{mb-1">Contracts</p>})
       expect(response.body).to match(/<img[^>]+contract\.png/)
     end
 

@@ -16,7 +16,7 @@ RSpec.describe "EventVenues", type: :request do
 
   describe "GET /event_venues/:id — attachment previews" do
     it "renders inline previews via the shared AttachmentPreview component" do
-      event_venue.contract.attach(
+      event_venue.contracts.attach(
         io: StringIO.new("fake-bytes"), filename: "contract.png", content_type: "image/png"
       )
       event_venue.packages.attach(

@@ -24,7 +24,6 @@ class Views::Shared::ContractForm < Views::Base
         }
       ) do
         input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-        input(type: :hidden, name: "_method", value: "patch")
         input(type: :hidden, name: "form_id", value: @form_id)
 
         template(data: { contract_form_target: "toast" }) do
@@ -37,15 +36,16 @@ class Views::Shared::ContractForm < Views::Base
         end
 
         FormField do
-          FormFieldLabel(for: "#{@parent_param}_contract", class: "cursor-pointer") { "Contract" }
-          render Views::Shared::ContractAttachment.new(payable: @payable, form_id: @form_id)
+          FormFieldLabel(for: "#{@parent_param}_contracts", class: "cursor-pointer") { "Contract Files" }
+          render Views::Shared::ContractAttachment.new(payable: @payable, parent_param: @parent_param, form_id: @form_id)
           Input(
-            id:       "#{@parent_param}_contract",
+            id:       "#{@parent_param}_contracts",
             type:     :file,
-            name:     "#{@parent_param}[contract]",
+            name:     "#{@parent_param}[contracts][]",
+            multiple: true,
             required: true
           )
-          FormFieldError { @payable.errors[:contract].first }
+          FormFieldError { @payable.errors[:contracts].first }
         end
 
         div(data: { contract_form_target: "progress" }, class: "hidden space-y-1") do

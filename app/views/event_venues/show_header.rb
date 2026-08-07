@@ -97,7 +97,7 @@ class Views::EventVenues::ShowHeader < Views::Base
           render Views::Shared::ContractForm.new(
             payable:      @event_venue,
             parent_param: "event_venue",
-            form_url:     event_venue_contract_path(@event_venue),
+            form_url:     event_venue_contracts_path(@event_venue),
             form_id:      form_id
           )
         end
