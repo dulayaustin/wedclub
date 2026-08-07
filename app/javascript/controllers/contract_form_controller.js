@@ -15,7 +15,11 @@ export default class extends Controller {
     xhr.open("POST", form.action) // FormData carries _method=patch for Rails
     xhr.setRequestHeader("Accept", "text/vnd.turbo-stream.html")
 
-    if (this.hasSubmitTarget) this.submitTarget.disabled = true
+    if (this.hasSubmitTarget) {
+      this.submitTarget.disabled = true
+      this.submitTarget.classList.add("cursor-progress")
+      this.submitTarget.textContent = "Saving..."
+    }
 
     if (this.#hasFile()) {
       this.#setProgress(0)
@@ -44,7 +48,11 @@ export default class extends Controller {
   }
 
   #reset() {
-    if (this.hasSubmitTarget) this.submitTarget.disabled = false
+    if (this.hasSubmitTarget) {
+      this.submitTarget.disabled = false
+      this.submitTarget.classList.remove("cursor-progress")
+      this.submitTarget.textContent = "Save"
+    }
     this.#toggleProgress(false)
   }
 
