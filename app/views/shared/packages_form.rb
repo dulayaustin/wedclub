@@ -10,6 +10,10 @@ class Views::Shared::PackagesForm < Views::Base
 
   def view_template
     div(class: "space-y-6") do
+      div(class: "space-y-2") do
+        p(class: "text-base font-semibold") { @payable.name }
+      end
+
       render Views::Shared::AttachmentForm.new(
         payable:         @payable,
         parent_param:    @parent_param,
