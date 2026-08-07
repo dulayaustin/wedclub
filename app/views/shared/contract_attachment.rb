@@ -70,11 +70,12 @@ class Views::Shared::ContractAttachment < Views::Base
           Form(
             action: remove_path(attachment),
             method: :post,
+            class:  "w-full sm:w-auto",
             data:   { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }
           ) do
             input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
             input(type: :hidden, name: "_method", value: "delete")
-            Button(type: :submit, variant: :destructive, size: :sm) { "Remove" }
+            Button(type: :submit, variant: :destructive, size: :sm, class: "w-full sm:w-auto") { "Remove" }
           end
         end
       end
