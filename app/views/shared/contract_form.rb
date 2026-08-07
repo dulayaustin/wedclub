@@ -19,34 +19,41 @@ class Views::Shared::ContractForm < Views::Base
         id:      @form_id,
         class:   "space-y-4",
         data:    {
-          controller: "turbo-sheet",
-          action:     "turbo:submit-end->turbo-sheet#closeOnSuccess"
+          controller: "contract-form",
+          action:     "submit->contract-form#submit"
         }
       ) do
         input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
         input(type: :hidden, name: "_method", value: "patch")
+        input(type: :hidden, name: "form_id", value: @form_id)
+
+        template(data: { contract_form_target: "toast" }) do
+          div(class: "fixed bottom-4 right-4 z-50 transition duration-300 opacity-0 translate-y-2") do
+            Alert(variant: :success, class: "shadow-lg w-auto flex items-center gap-2") do
+              heroicon "check-circle", variant: :outline, options: { class: "size-5" }
+              AlertDescription { "Contract saved" }
+            end
+          end
+        end
 
         FormField do
           FormFieldLabel(for: "#{@parent_param}_contract", class: "cursor-pointer") { "Contract" }
-          if @payable.persisted? && @payable.contract.attached?
-            div(class: "mb-2 text-sm text-muted-foreground") do
-              a(
-                href:   rails_blob_path(@payable.contract, disposition: :attachment),
-                target: "_blank",
-                class:  "underline hover:text-foreground"
-              ) { @payable.contract.filename.to_s }
-              span(class: "ml-2 text-xs") { "(replace below)" }
-            end
-          end
+          render Views::Shared::ContractAttachment.new(payable: @payable, form_id: @form_id)
           Input(
-            id:   "#{@parent_param}_contract",
-            type: :file,
-            name: "#{@parent_param}[contract]"
+            id:       "#{@parent_param}_contract",
+            type:     :file,
+            name:     "#{@parent_param}[contract]",
+            required: true
           )
           FormFieldError { @payable.errors[:contract].first }
         end
 
-        Button(type: :submit, variant: :primary, class: "w-full") { "Save" }
+        div(data: { contract_form_target: "progress" }, class: "hidden space-y-1") do
+          Progress(value: 0, class: "bg-blue-500/20 [&>*]:bg-blue-500", data: { contract_form_target: "bar" })
+          div(class: "text-right text-xs text-muted-foreground", data: { contract_form_target: "percent" }) { "0%" }
+        end
+
+        Button(type: :submit, variant: :primary, class: "w-full", data: { contract_form_target: "submit" }) { "Save" }
       end
 
       render Views::Shared::PaymentTermsList.new(payable: @payable)
