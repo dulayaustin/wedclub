@@ -48,6 +48,10 @@ All components live in `app/components/`. RubyUI components (buttons, forms, tab
 
 ## Patterns
 
+### Naming
+
+Use full, descriptive names for variables, method parameters, and block arguments — **do not abbreviate**. Prefer `attachment` over `att`, `record` over `rec`, `payment_term` over `pt`, `event_venue` over `ev`. Block variables get the full noun (`contracts.each do |contract|`), never a truncation. The only exceptions are established domain idioms that are already unambiguous as short forms (e.g. `id`, `io`, `db`, `url`, `params`).
+
 ### Sheet forms with Turbo
 
 Create/edit forms are embedded in RubyUI `Sheet` components on the index page rather than separate `new`/`edit` routes. The controller only needs `index`, `create`, `update`, and `destroy` — `new` and `edit` actions are not used.

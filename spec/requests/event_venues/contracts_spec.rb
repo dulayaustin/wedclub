@@ -27,6 +27,7 @@ RSpec.describe "EventVenues::Contracts", type: :request do
       expect(event_venue.reload.contracts.count).to eq(2)
       expect(response.body).to include(%(id="custom-form-id-attachment"))
       expect(response.body).to include("a.png").and include("b.png")
+      expect(response.body).to include("ruby-ui--dialog#open")
     end
 
     it "appends to existing contracts rather than replacing them" do
