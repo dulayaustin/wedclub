@@ -28,9 +28,11 @@ class Views::Shared::ContractForm < Views::Base
 
         template(data: { contract_form_target: "toast" }) do
           div(class: "fixed bottom-4 right-4 z-50 transition duration-300 opacity-0 translate-y-2") do
-            Alert(variant: :success, class: "shadow-lg w-auto flex items-center gap-2") do
-              heroicon "check-circle", variant: :outline, options: { class: "size-5" }
-              AlertDescription { "Contract saved" }
+            Alert(variant: :success, class: "shadow-lg w-auto") do
+              div(class: "flex items-center gap-2") do
+                heroicon "check-circle", variant: :outline, options: { class: "size-5 shrink-0" }
+                AlertDescription { "Contract saved" }
+              end
             end
           end
         end
