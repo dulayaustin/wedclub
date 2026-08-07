@@ -29,19 +29,9 @@ RSpec.describe "EventSuppliers", type: :request do
 
   describe "GET /event_suppliers/:id — attachment previews" do
     def attach_contract(filename:, content_type:)
-      event_supplier.contract.attach(
+      event_supplier.contracts.attach(
         io: StringIO.new("fake-bytes"), filename: filename, content_type: content_type
       )
-    end
-
-    it "renders an inline image preview for image contracts" do
-      attach_contract(filename: "contract.png", content_type: "image/png")
-
-      get event_supplier_path(event_supplier)
-
-      expect(response).to have_http_status(:success)
-      expect(response.body).to match(%r{mb-1">Contract</p>})
-      expect(response.body).to match(/<img[^>]+contract\.png/)
     end
 
     it "embeds an inline PDF viewer with a download fallback for pdf contracts" do

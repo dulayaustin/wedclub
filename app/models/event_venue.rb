@@ -11,7 +11,7 @@
 #  notes        :text
 #  role         :integer          not null
 #  start_at     :datetime
-#  status       :integer          default("prospective"), not null
+#  status       :integer          default(0), not null
 #  venue_type   :integer          not null
 #  website      :string
 #  created_at   :datetime         not null
@@ -34,7 +34,7 @@ class EventVenue < ApplicationRecord
 
   belongs_to :event
 
-  has_one_attached :contract
+  has_many_attached :contracts
   has_many_attached :packages
 
   enum :venue_type, { church: 0, garden: 1, beach: 2, hall: 3, hotel: 4 }, prefix: true

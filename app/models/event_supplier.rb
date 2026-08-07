@@ -8,7 +8,7 @@
 #  cancelled_at         :datetime
 #  name                 :string           not null
 #  notes                :text
-#  status               :integer          default("prospective"), not null
+#  status               :integer          default(0), not null
 #  website              :string
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
@@ -33,7 +33,7 @@ class EventSupplier < ApplicationRecord
   belongs_to :event
   belongs_to :supplier_category, optional: true
 
-  has_one_attached :contract
+  has_many_attached :contracts
   has_many_attached :packages
 
   enum :status, { prospective: 0, booked: 1, cancelled: 2 }, prefix: true

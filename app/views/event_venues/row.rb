@@ -82,10 +82,36 @@ class Views::EventVenues::Row < Views::Base
                   render Views::Shared::ContractForm.new(
                     payable:      @event_venue,
                     parent_param: "event_venue",
-                    form_url:     event_venue_contract_path(@event_venue),
+                    form_url:     event_venue_contracts_path(@event_venue),
                     form_id:      "event-venue-contract-form-#{@event_venue.id}"
                   )
                 end
+              end
+            end
+          end
+
+          Sheet do
+            SheetTrigger do
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Packages" }) do
+                    heroicon "rectangle-stack", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Packages" }
+              end
+            end
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Packages" }
+              end
+              SheetMiddle do
+                render Views::Shared::PackagesForm.new(
+                  payable:      @event_venue,
+                  parent_param: "event_venue",
+                  form_url:     event_venue_packages_path(@event_venue),
+                  form_id:      "event-venue-packages-form-#{@event_venue.id}"
+                )
               end
             end
           end

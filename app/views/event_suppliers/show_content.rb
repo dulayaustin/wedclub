@@ -50,16 +50,21 @@ class Views::EventSuppliers::ShowContent < Views::Base
           end
         end
 
-        if @event_supplier.contract.attached? || @event_supplier.packages.attached?
+        if @event_supplier.contracts.attached? || @event_supplier.packages.attached?
           Card do
             CardHeader do
               CardTitle { "Attachments" }
             end
             CardContent do
               div(class: "grid divide-y md:grid-cols-2 md:divide-x md:divide-y-0") do
-                if @event_supplier.contract.attached?
+                if @event_supplier.contracts.attached?
                   div(class: "pb-6 md:pb-0 md:pr-6") do
-                    render Views::Shared::AttachmentPreview.new(attachment: @event_supplier.contract, label: "Contract")
+                    p(class: "text-base font-semibold mb-1") { "Contract" }
+                    div(class: "space-y-4") do
+                      @event_supplier.contracts.each do |contract|
+                        render Views::Shared::AttachmentPreview.new(attachment: contract)
+                      end
+                    end
                   end
                 end
 

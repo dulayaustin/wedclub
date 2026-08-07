@@ -4,7 +4,7 @@
 #
 #  id         :bigint           not null, primary key
 #  owner      :boolean          default(FALSE), not null
-#  role       :integer          default("coordinator"), not null
+#  role       :integer          default(0), not null
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
 #  account_id :bigint           not null
