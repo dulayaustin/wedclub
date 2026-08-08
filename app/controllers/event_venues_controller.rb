@@ -124,9 +124,7 @@ class EventVenuesController < ApplicationController
       event_venue: [
         :name, :venue_type, :website,
         :role, :start_at, :end_at, :notes, :actual_cost, :status, :booked_at,
-        { address_attributes: [ :id, :line1, :line2, :city, :state, :country ] },
-        { contact_persons_attributes: [ [ :id, :_destroy, :name, :role, :is_primary, :position,
-          { contact_channels_attributes: [ [ :id, :_destroy, :channel_type, :value, :position ] ] } ] ] }
+        { address_attributes: [ :id, :line1, :line2, :city, :state, :country ] }
       ]
     )
     permitted.delete(:role) if permitted[:role].blank?

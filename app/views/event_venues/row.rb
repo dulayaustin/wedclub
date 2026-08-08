@@ -115,6 +115,30 @@ class Views::EventVenues::Row < Views::Base
             end
           end
 
+          Sheet do
+            SheetTrigger do
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Contacts" }) do
+                    heroicon "user-group", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Contacts" }
+              end
+            end
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Contacts" }
+              end
+              SheetMiddle do
+                render Views::Shared::ContactPersonsList.new(
+                  contactable: @event_venue,
+                  scope:       "event-venue-contacts-#{@event_venue.id}-row"
+                )
+              end
+            end
+          end
+
           if @event_venue.status_prospective?
             if @event_venue.actual_cost.present?
               Form(action: event_venue_path(@event_venue), method: :post) do

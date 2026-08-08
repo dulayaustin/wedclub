@@ -45,6 +45,15 @@ class Views::EventVenues::ShowHeader < Views::Base
                 end
               end
             end
+
+            contacts_sheet(scope: "event-venue-contacts-#{@event_venue.id}-desktop") do
+              SheetTrigger do
+                Button(variant: :outline, class: "gap-1.5") do
+                  heroicon "user-group", variant: :outline, options: { class: "size-4" }
+                  plain "Contacts"
+                end
+              end
+            end
           end
 
           div(class: "sm:hidden") do
@@ -67,6 +76,10 @@ class Views::EventVenues::ShowHeader < Views::Base
 
                 packages_sheet(form_id: "event-venue-packages-form-#{@event_venue.id}-mobile") do
                   menu_sheet_trigger("rectangle-stack") { "Packages" }
+                end
+
+                contacts_sheet(scope: "event-venue-contacts-#{@event_venue.id}-mobile") do
+                  menu_sheet_trigger("user-group") { "Contacts" }
                 end
               end
             end
@@ -131,6 +144,23 @@ class Views::EventVenues::ShowHeader < Views::Base
             parent_param: "event_venue",
             form_url:     event_venue_packages_path(@event_venue),
             form_id:      form_id
+          )
+        end
+      end
+    end
+  end
+
+  def contacts_sheet(scope:, &trigger)
+    Sheet do
+      trigger.call
+      SheetContent(side: :right, class: "sm:max-w-lg") do
+        SheetHeader do
+          SheetTitle { "Contacts" }
+        end
+        SheetMiddle do
+          render Views::Shared::ContactPersonsList.new(
+            contactable: @event_venue,
+            scope:       scope
           )
         end
       end

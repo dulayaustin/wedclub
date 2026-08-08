@@ -113,9 +113,7 @@ class EventSuppliersController < ApplicationController
   def event_supplier_params
     permitted = params.expect(
       event_supplier: [
-        :name, :supplier_category_id, :website, :actual_cost, :status, :booked_at, :notes,
-        { contact_persons_attributes: [ [ :id, :_destroy, :name, :role, :is_primary, :position,
-          { contact_channels_attributes: [ [ :id, :_destroy, :channel_type, :value, :position ] ] } ] ] }
+        :name, :supplier_category_id, :website, :actual_cost, :status, :booked_at, :notes
       ]
     )
     cat_id = permitted[:supplier_category_id]

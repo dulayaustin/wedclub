@@ -1,0 +1,101 @@
+class ContactPersonsController < ApplicationController
+  include ContactableScoped
+
+  before_action :require_account
+  before_action :require_event
+
+  def create
+    contactable = find_contactable
+    return redirect_to(event_path(current_event), alert: "Record not found.") if contactable.nil?
+
+    @contact_person = contactable.contact_persons.new(contact_person_params)
+
+    if @contact_person.save
+      respond_with_refresh(contactable)
+    else
+      respond_with_form_error(contactable, alert: "Could not add contact.")
+    end
+  end
+
+  def update
+    @contact_person = find_contact_person
+    return redirect_to(event_path(current_event), alert: "Contact not found.") if @contact_person.nil?
+
+    if @contact_person.update(contact_person_params)
+      respond_with_refresh(@contact_person.contactable)
+    else
+      respond_with_form_error(@contact_person.contactable, alert: "Could not update contact.")
+    end
+  end
+
+  def destroy
+    @contact_person = find_contact_person
+    return redirect_to(event_path(current_event), alert: "Contact not found.") if @contact_person.nil?
+
+    contactable = @contact_person.contactable
+    @contact_person.destroy
+
+    respond_with_refresh(contactable)
+  end
+
+  private
+
+  def find_contact_person
+    person = ContactPerson.find_by(id: params[:id])
+    return nil unless person&.contactable&.event_id == current_event.id
+    person
+  end
+
+  def scope_for(contactable)
+    Views::Shared::ContactPersonsList.scope_for(contactable, params[:scope])
+  end
+
+  def respond_with_refresh(contactable)
+    contactable.reload
+    scope = scope_for(contactable)
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.replace(
+            Views::Shared::ContactPersonsList.dom_id(scope),
+            render_to_string(
+              Views::Shared::ContactPersonsList.new(contactable: contactable, scope: scope),
+              layout: false
+            )
+          ),
+          show_content_stream(contactable)
+        ].compact
+      end
+      format.html { redirect_to show_path_for(contactable) }
+    end
+  end
+
+  def respond_with_form_error(contactable, alert:)
+    scope = scope_for(contactable)
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace(
+          Views::ContactPersons::Form.dom_id(scope: scope, contact_person: @contact_person),
+          render_to_string(
+            Views::ContactPersons::Form.new(
+              contact_person: @contact_person,
+              contactable:    contactable,
+              scope:          scope
+            ),
+            layout: false
+          )
+        ), status: :unprocessable_entity
+      end
+      format.html { redirect_to show_path_for(contactable), alert: alert }
+    end
+  end
+
+  def contact_person_params
+    params.expect(
+      contact_person: [ :name, :role, :is_primary,
+                        { contact_channels_attributes: [ [ :id, :_destroy, :channel_type, :value ] ] } ]
+    )
+  end
+end

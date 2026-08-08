@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class Views::EventSuppliers::ShowContent < Views::Base
+  def self.dom_id(event_supplier) = "event-supplier-show-content-#{event_supplier.id}"
+
   def initialize(event_supplier:)
     @event_supplier = event_supplier
   end
 
   def view_template
-    div(id: "event-supplier-show-content-#{@event_supplier.id}") do
+    div(id: self.class.dom_id(@event_supplier)) do
       div(class: "space-y-6") do
         div(class: "grid grid-cols-1 lg:grid-cols-3 gap-6") do
           div(class: "lg:col-span-2 space-y-6") do

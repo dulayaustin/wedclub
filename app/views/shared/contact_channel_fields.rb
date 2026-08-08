@@ -35,9 +35,6 @@ class Views::Shared::ContactChannelFields < Views::Base
           contact_channel_phone_types_value: ContactChannel::PHONE_CHANNELS.to_json
         }
       ) do
-        # On mobile the type select shares its line with the remove button so the
-        # contact value gets the full width below. At sm+ this wrapper collapses
-        # (display: contents) and both rejoin the row directly.
         div(class: "flex items-end gap-2 sm:contents") do
           div(class: "flex-1 sm:w-32 sm:flex-none") do
             FormField do
