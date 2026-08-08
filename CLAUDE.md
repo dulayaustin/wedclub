@@ -142,12 +142,15 @@ The app serves Philippine wedding planners today but is architected for multi-ti
 - `Payable` (and the polymorphic `PaymentTerm`/`Payment`) define `#time_zone` that delegates through to the event, which in turn delegates to the account, so any payable record can be passed as `zone: record.time_zone`.
 - The IANA tz database labels `Asia/Manila` as `PST`, which collides with US Pacific. `DatetimeFormatting::ZONE_ABBREVIATION_OVERRIDES` maps it to `PHT`. Add entries here if other zones need cleaner labels.
 
-**Form prefill**
-- `datetime-local` and date-picker inputs must render `value` from the zone-converted time, not raw UTC:
+**Form inputs**
+- Date and datetime entry always uses the browser's **native** inputs — `Input(type: :date, ...)` and `Input(type: "datetime-local", ...)`. There is no custom calendar/date-picker component; don't reintroduce one.
+- Both must render `value` from the zone-converted time, not raw UTC:
   ```ruby
-  value: @record.start_at&.in_time_zone(@record.time_zone)&.strftime("%Y-%m-%dT%H:%M")
+  value: @record.start_at&.in_time_zone(@record.time_zone)&.strftime("%Y-%m-%dT%H:%M")  # datetime-local
+  value: @record.booked_at&.in_time_zone(@record.time_zone)&.to_date&.to_s              # date
   ```
   Otherwise a 4pm-Manila event prefills as `08:00` (the UTC equivalent).
+- In system specs, fill native date inputs with a `Date` object (`fill_in(id, with: Date.new(2026, 10, 15))`), not an ISO string — Capybara types raw keystrokes into the browser's segmented field otherwise.
 
 **JS controllers doing date math**
-- Pass dates pre-converted to the event zone from the Phlex view (`.in_time_zone(zone).to_date.iso8601`). JS itself stays zone-naive — see `app/javascript/controllers/due_date_override_controller.js` and the `anchor_value` helper in `app/views/shared/payment_terms_fields.rb` for the pattern.
+- Pass dates pre-converted to the event zone from the Phlex view (`.in_time_zone(zone).to_date.iso8601`). JS itself stays zone-naive — see `app/javascript/controllers/due_date_override_controller.js` and the `anchor_value` helper in `app/views/payment_terms/form.rb` for the pattern.

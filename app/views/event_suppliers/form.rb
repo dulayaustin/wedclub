@@ -92,21 +92,12 @@ class Views::EventSuppliers::Form < Views::Base
         if @event_supplier.status_booked?
           FormField do
             FormFieldLabel(for: "event_supplier_booked_at", required: true) { "Booked At" }
-            Popover(options: { trigger: "click" }) do
-              PopoverTrigger(class: "w-full") do
-                Input(
-                  type:            :string,
-                  placeholder:     "Select a date",
-                  id:              "event_supplier_booked_at",
-                  name:            "event_supplier[booked_at]",
-                  value:           @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date&.to_s,
-                  data_controller: "ruby-ui--calendar-input"
-                )
-              end
-              PopoverContent do
-                Calendar(input_id: "#event_supplier_booked_at", selected_date: @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date)
-              end
-            end
+            Input(
+              id:    "event_supplier_booked_at",
+              type:  :date,
+              name:  "event_supplier[booked_at]",
+              value: @event_supplier.booked_at&.in_time_zone(@event_supplier.time_zone)&.to_date&.to_s
+            )
             FormFieldError { @event_supplier.errors[:booked_at].first }
           end
         end

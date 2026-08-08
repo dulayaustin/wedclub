@@ -174,7 +174,7 @@ RSpec.describe "EventSuppliers", type: :system do
 
         expect(page).to have_field("event_supplier_booked_at", visible: true)
 
-        find("#event_supplier_booked_at").set("2024-03-15")
+        find("#event_supplier_booked_at").set(Date.new(2024, 3, 15))
         within(form) { click_button "Update Supplier" }
 
         expect(page).to have_css("td", text: "Bloom Florists")

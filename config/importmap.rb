@@ -13,7 +13,6 @@ pin "motion" # @12.38.0
 pin "framer-motion/dom", to: "framer-motion--dom.js" # @12.38.0
 pin "motion-dom" # @12.38.0
 pin "motion-utils" # @12.36.0
-pin "mustache" # @4.2.0
 pin "embla-carousel" # @8.6.0
 pin "fuse.js" # @7.3.0
 pin "tippy.js" # @6.3.7

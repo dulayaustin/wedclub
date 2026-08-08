@@ -92,7 +92,7 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
       find("input[name*='[description]']").set("Custom")
       find("input[name*='[amount_value]']").set("1000")
       check("#{'payment-term-form-new-supplier-'}#{supplier.id}_override_due_date")
-      fill_in("payment-term-form-new-supplier-#{supplier.id}_due_date", with: "2026-10-15")
+      fill_in("payment-term-form-new-supplier-#{supplier.id}_due_date", with: Date.new(2026, 10, 15))
       click_button "Add Payment Term"
     end
 
@@ -100,26 +100,6 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
     term = supplier.reload.payment_terms.find_by(description: "Custom")
     expect(term.due_date_overridden?).to be(true)
     expect(term.due_date).to eq(Date.new(2026, 10, 15))
-  end
-
-  it "portals the due-date calendar to <body> so the modal doesn't clip it" do
-    supplier = create(:event_supplier, :booked, event: event, name: "Portal Co", actual_cost: 3000)
-    open_contract_sheet(supplier)
-    within("#payment-terms-list-supplier-#{supplier.id}") { click_button "Add Payment Term" }
-
-    form_id = "payment-term-form-new-supplier-#{supplier.id}"
-    check("#{form_id}_override_due_date")
-    find("##{form_id}_due_date").click # opens the calendar popover
-
-    parent_tag = page.evaluate_script(<<~JS)
-      (() => {
-        const cal = document.querySelector("[data-controller~='ruby-ui--calendar']");
-        if (!cal) return null;
-        const content = cal.closest("[data-ruby-ui--popover-target='content']");
-        return content ? content.parentElement.tagName : null;
-      })()
-    JS
-    expect(parent_tag).to eq("BODY")
   end
 
   it "keeps the modal open and shows an error on invalid input" do
