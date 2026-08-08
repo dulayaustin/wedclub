@@ -18,18 +18,40 @@ module ContactableScoped
     end
   end
 
-  def show_content_stream(contactable)
+  def contactable_streams(contactable)
     case contactable
     when EventSupplier
-      turbo_stream.replace(
-        Views::EventSuppliers::ShowContent.dom_id(contactable),
-        render_to_string(Views::EventSuppliers::ShowContent.new(event_supplier: contactable), layout: false)
-      )
+      [
+        turbo_stream.replace(
+          Views::EventSuppliers::ShowContent.dom_id(contactable),
+          render_to_string(Views::EventSuppliers::ShowContent.new(event_supplier: contactable), layout: false)
+        ),
+        turbo_stream.replace(
+          Views::EventSuppliers::ShowHeader.dom_id(contactable),
+          render_to_string(Views::EventSuppliers::ShowHeader.new(event_supplier: contactable), layout: false)
+        ),
+        turbo_stream.replace(
+          Views::EventSuppliers::Row.dom_id(contactable),
+          render_to_string(Views::EventSuppliers::Row.new(event_supplier: contactable), layout: false)
+        )
+      ]
     when EventVenue
-      turbo_stream.replace(
-        Views::EventVenues::ShowContent.dom_id(contactable),
-        render_to_string(Views::EventVenues::ShowContent.new(event_venue: contactable), layout: false)
-      )
+      [
+        turbo_stream.replace(
+          Views::EventVenues::ShowContent.dom_id(contactable),
+          render_to_string(Views::EventVenues::ShowContent.new(event_venue: contactable), layout: false)
+        ),
+        turbo_stream.replace(
+          Views::EventVenues::ShowHeader.dom_id(contactable),
+          render_to_string(Views::EventVenues::ShowHeader.new(event_venue: contactable), layout: false)
+        ),
+        turbo_stream.replace(
+          Views::EventVenues::Row.dom_id(contactable),
+          render_to_string(Views::EventVenues::Row.new(event_venue: contactable), layout: false)
+        )
+      ]
+    else
+      []
     end
   end
 end

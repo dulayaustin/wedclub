@@ -64,8 +64,8 @@ class ContactPersonsController < ApplicationController
               layout: false
             )
           ),
-          show_content_stream(contactable)
-        ].compact
+          *contactable_streams(contactable)
+        ]
       end
       format.html { redirect_to show_path_for(contactable) }
     end

@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
 class Views::EventSuppliers::Row < Views::Base
+  def self.dom_id(event_supplier) = "event-supplier-row-#{event_supplier.id}"
+
   def initialize(event_supplier:)
     @event_supplier = event_supplier
   end
 
   def view_template
     TableRow(
-      id:    "event-supplier-row-#{@event_supplier.id}",
+      id:    self.class.dom_id(@event_supplier),
       class: "cursor-pointer",
       data:  {
         controller:         "row-link",

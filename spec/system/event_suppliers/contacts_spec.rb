@@ -17,7 +17,16 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
 
   def open_contacts_sheet
     visit event_suppliers_path
+    click_contacts_trigger
+  end
+
+  def click_contacts_trigger
     within("#event-supplier-row-#{supplier.id}") { click_button "Contact Persons" }
+  end
+
+  def close_contacts_sheet
+    find("button[data-action*='ruby-ui--sheet-content#close']").click
+    expect(page).to have_no_css(list_id)
   end
 
   def fill_channel(row, type:, phone: nil, text: nil)
@@ -97,6 +106,31 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
 
     within(list_id) { expect(page).to have_text("No contacts yet.") }
     expect(supplier.contact_persons).to be_empty
+  end
+
+  it "keeps the list current when the sheet is closed and reopened" do
+    create(:contact_person, contactable: supplier, name: "Remove Me")
+
+    open_contacts_sheet
+    within(list_id) { find("button[aria-label='Delete contact person']").click }
+    within("[role='alertdialog']") { click_button "Delete" }
+    within(list_id) { expect(page).to have_text("No contacts yet.") }
+
+    close_contacts_sheet
+    click_contacts_trigger
+    within(list_id) { expect(page).to have_text("No contacts yet.") }
+
+    within(list_id) { click_button "Add Contact Person" }
+    within("form##{scope}-new") do
+      fill_in "#{scope}-new_name", with: "Maria Santos"
+      fill_channel(find("[data-nested-form-target='row']"), type: "phone", phone: "917 555 1234")
+      click_button "Add Contact"
+    end
+    within(list_id) { expect(page).to have_text("Maria Santos") }
+
+    close_contacts_sheet
+    click_contacts_trigger
+    within(list_id) { expect(page).to have_text("Maria Santos") }
   end
 
   it "keeps the modal open and shows an error when the name is blank" do
