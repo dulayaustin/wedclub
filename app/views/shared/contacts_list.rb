@@ -6,18 +6,20 @@ class Views::Shared::ContactsList < Views::Base
 
   def initialize(contactable:)
     @contactable = contactable
+    @persons     = contactable.contact_persons.includes(:contact_channels).to_a
   end
 
   def view_template
-    persons = @contactable.contact_persons
-    return if persons.empty?
-
     Card do
       CardHeader do
-        CardTitle { "Contacts" }
+        CardTitle { "Contact Persons" }
       end
       CardContent(class: "space-y-3") do
-        persons.each { |person| render_person(person) }
+        if @persons.any?
+          @persons.each { |person| render_person(person) }
+        else
+          p(class: "text-sm text-muted-foreground") { "No contacts yet." }
+        end
       end
     end
   end
@@ -26,7 +28,7 @@ class Views::Shared::ContactsList < Views::Base
 
   def render_person(person)
     Card(class: "shadow-none bg-muted/30 p-3") do
-      div(class: "flex items-center gap-2 mb-1") do
+      div(class: "flex flex-wrap items-center gap-2 mb-1") do
         span(class: "text-base font-medium") { person.name }
         Badge(variant: :outline) { person.role } if person.role.present?
         Badge(variant: :success) { "Primary" } if person.is_primary?

@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
 class Views::EventSuppliers::Row < Views::Base
+  def self.dom_id(event_supplier) = "event-supplier-row-#{event_supplier.id}"
+
   def initialize(event_supplier:)
     @event_supplier = event_supplier
   end
 
   def view_template
     TableRow(
-      id:    "event-supplier-row-#{@event_supplier.id}",
+      id:    self.class.dom_id(@event_supplier),
       class: "cursor-pointer",
       data:  {
         controller:         "row-link",
@@ -111,6 +113,30 @@ class Views::EventSuppliers::Row < Views::Base
                   parent_param: "event_supplier",
                   form_url:     event_supplier_packages_path(@event_supplier),
                   form_id:      "event-supplier-packages-form-#{@event_supplier.id}"
+                )
+              end
+            end
+          end
+
+          Sheet do
+            SheetTrigger do
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Contact Persons" }) do
+                    heroicon "user-group", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Contact Persons" }
+              end
+            end
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Contact Persons" }
+              end
+              SheetMiddle do
+                render Views::Shared::ContactPersonsList.new(
+                  contactable: @event_supplier,
+                  scope:       "event-supplier-contacts-#{@event_supplier.id}-row"
                 )
               end
             end

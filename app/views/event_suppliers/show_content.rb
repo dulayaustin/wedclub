@@ -1,15 +1,17 @@
 # frozen_string_literal: true
 
 class Views::EventSuppliers::ShowContent < Views::Base
+  def self.dom_id(event_supplier) = "event-supplier-show-content-#{event_supplier.id}"
+
   def initialize(event_supplier:)
     @event_supplier = event_supplier
   end
 
   def view_template
-    div(id: "event-supplier-show-content-#{@event_supplier.id}") do
+    div(id: self.class.dom_id(@event_supplier)) do
       div(class: "space-y-6") do
         div(class: "grid grid-cols-1 lg:grid-cols-3 gap-6") do
-          div(class: "lg:col-span-2 space-y-6") do
+          div(class: "lg:col-span-2") do
             Card do
               CardHeader do
                 CardTitle { "Supplier Details" }
@@ -36,17 +38,19 @@ class Views::EventSuppliers::ShowContent < Views::Base
                 end
               end
             end
+          end
 
-            unless @event_supplier.status_prospective?
+          div(class: "space-y-6") do
+            render Views::Shared::ContactsList.new(contactable: @event_supplier)
+          end
+
+          unless @event_supplier.status_prospective?
+            div(class: "lg:col-span-2") do
               render Views::Shared::PaymentsSection.new(
                 payable:    @event_supplier,
                 manageable: @event_supplier.status_booked?
               )
             end
-          end
-
-          div(class: "space-y-6") do
-            render Views::Shared::ContactsList.new(contactable: @event_supplier)
           end
         end
 

@@ -103,11 +103,6 @@ class Views::EventSuppliers::Form < Views::Base
         end
       end
 
-      render Views::Shared::ContactPersonsSection.new(
-        contactable:  @event_supplier,
-        parent_param: "event_supplier"
-      )
-
       FormField do
         FormFieldLabel(for: "event_supplier_notes") { "Notes" }
         Textarea(id: "event_supplier_notes", name: "event_supplier[notes]", rows: "3") { @event_supplier.notes.to_s }

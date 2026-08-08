@@ -29,38 +29,40 @@ class Views::Shared::ContactChannelFields < Views::Base
       )
 
       div(
-        class: "flex items-end gap-2",
+        class: "flex flex-col gap-2 sm:flex-row sm:items-end",
         data:  {
           controller:                       "contact-channel",
           contact_channel_phone_types_value: ContactChannel::PHONE_CHANNELS.to_json
         }
       ) do
-        div(class: "w-32 shrink-0") do
-          FormField do
-            FormFieldLabel { "Type" }
-            type_select
-            FormFieldError { @contact_channel.errors[:channel_type].first }
+        div(class: "flex items-end gap-2 sm:contents") do
+          div(class: "flex-1 sm:w-32 sm:flex-none") do
+            FormField do
+              FormFieldLabel { "Type" }
+              type_select
+              FormFieldError { @contact_channel.errors[:channel_type].first }
+            end
+          end
+
+          Button(
+            type:    :button,
+            variant: :ghost,
+            size:    :sm,
+            icon:    true,
+            class:   "text-destructive hover:text-destructive shrink-0 sm:order-1",
+            aria:    { label: "Remove channel" },
+            data:    { action: "click->nested-form#remove" }
+          ) do
+            heroicon "trash", variant: :outline, options: { class: "size-4" }
           end
         end
 
-        div(class: "flex-1") do
+        div(class: "sm:flex-1") do
           FormField do
             FormFieldLabel { "Contact" }
             value_fields
             FormFieldError { @contact_channel.errors[:value].first }
           end
-        end
-
-        Button(
-          type:    :button,
-          variant: :ghost,
-          size:    :sm,
-          icon:    true,
-          class:   "text-destructive hover:text-destructive shrink-0",
-          aria:    { label: "Remove channel" },
-          data:    { action: "click->nested-form#remove" }
-        ) do
-          heroicon "trash", variant: :outline, options: { class: "size-4" }
         end
       end
     end

@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
 class Views::EventVenues::Row < Views::Base
+  def self.dom_id(event_venue) = "event-venue-row-#{event_venue.id}"
+
   def initialize(event_venue:)
     @event_venue = event_venue
   end
 
   def view_template
     TableRow(
-      id:    "event-venue-row-#{@event_venue.id}",
+      id:    self.class.dom_id(@event_venue),
       class: "cursor-pointer",
       data:  {
         controller:         "row-link",
@@ -110,6 +112,30 @@ class Views::EventVenues::Row < Views::Base
                   parent_param: "event_venue",
                   form_url:     event_venue_packages_path(@event_venue),
                   form_id:      "event-venue-packages-form-#{@event_venue.id}"
+                )
+              end
+            end
+          end
+
+          Sheet do
+            SheetTrigger do
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Contact Persons" }) do
+                    heroicon "user-group", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Contact Persons" }
+              end
+            end
+            SheetContent(side: :right, class: "sm:max-w-lg") do
+              SheetHeader do
+                SheetTitle { "Contact Persons" }
+              end
+              SheetMiddle do
+                render Views::Shared::ContactPersonsList.new(
+                  contactable: @event_venue,
+                  scope:       "event-venue-contacts-#{@event_venue.id}-row"
                 )
               end
             end

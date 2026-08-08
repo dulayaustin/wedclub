@@ -45,6 +45,7 @@ Rails.application.routes.draw do
     resources :packages, only: [ :create, :destroy ], module: :event_venues
     resources :payment_terms, only: [ :create ]
     resources :remittances, only: [ :create ]
+    resources :contact_persons, only: [ :create ]
   end
   resources :supplier_categories, only: [ :create, :update, :destroy ]
   resources :event_suppliers, only: [ :index, :show, :create, :update, :destroy ] do
@@ -52,11 +53,13 @@ Rails.application.routes.draw do
     resources :packages, only: [ :create, :destroy ], module: :event_suppliers
     resources :payment_terms, only: [ :create ]
     resources :remittances, only: [ :create ]
+    resources :contact_persons, only: [ :create ]
   end
   resources :payment_terms, only: [ :update, :destroy ] do
     resources :remittances, only: [ :create ]
   end
   resources :remittances, only: [ :update, :destroy ]
+  resources :contact_persons, only: [ :update, :destroy ]
   resources :notifications, only: [ :update, :destroy ] do
     collection { post :mark_all_read }
   end
