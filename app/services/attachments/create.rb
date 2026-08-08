@@ -14,11 +14,6 @@ module Attachments
       return Result.new(success: false, payable: @payable) if @files.empty?
 
       attachments.attach(@files)
-      # Uploading a file must not be blocked by validations unrelated to the
-      # attachment — a prospective supplier/venue may still have no actual_cost,
-      # which is required only after creation. Attached::Many#attach saves
-      # internally, and that save rolls back on such a record, leaving the
-      # pending change in memory. Persist it explicitly without validating.
       @payable.save(validate: false)
       attachments.reset
 
