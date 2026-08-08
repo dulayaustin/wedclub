@@ -6,10 +6,15 @@ class Views::PaymentTerms::Form < Views::Base
   OFFSET_DIRECTIONS = PaymentTerm.offset_directions.keys.freeze
   ANCHORS           = PaymentTerm.anchors.keys.freeze
 
-  def initialize(payment_term:, payable:, form_id:)
+  def self.dom_id(payable:, payment_term:)
+    return "payment-term-form-#{payment_term.id}" if payment_term.persisted?
+    "payment-term-form-new-#{payable.payable_kind}-#{payable.id}"
+  end
+
+  def initialize(payment_term:, payable:)
     @payment_term = payment_term
     @payable      = payable
-    @form_id      = form_id
+    @form_id      = self.class.dom_id(payable: payable, payment_term: payment_term)
   end
 
   def view_template

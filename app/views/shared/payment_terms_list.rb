@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
 class Views::Shared::PaymentTermsList < Views::Base
+  def self.dom_id(payable) = "payment-terms-list-#{payable.payable_kind}-#{payable.id}"
+
   def initialize(payable:)
     @payable = payable
     @terms   = @payable.payment_terms.to_a
   end
 
   def view_template
-    Card(id: dom_id, class: "space-y-3 p-4") do
+    Card(id: self.class.dom_id(@payable), class: "space-y-3 p-4") do
       div(class: "flex items-center justify-between gap-3") do
         span(class: "text-sm font-medium") { "Payment Terms" }
         remaining = initial_remaining
@@ -76,8 +78,7 @@ class Views::Shared::PaymentTermsList < Views::Base
         DialogMiddle do
           render Views::PaymentTerms::Form.new(
             payment_term: PaymentTerm.new,
-            payable:      @payable,
-            form_id:      "payment-term-form-new-#{payable_kind}-#{@payable.id}"
+            payable:      @payable
           )
         end
       end
@@ -98,8 +99,7 @@ class Views::Shared::PaymentTermsList < Views::Base
         DialogMiddle do
           render Views::PaymentTerms::Form.new(
             payment_term: term,
-            payable:      @payable,
-            form_id:      "payment-term-form-#{term.id}"
+            payable:      @payable
           )
         end
       end
@@ -134,14 +134,6 @@ class Views::Shared::PaymentTermsList < Views::Base
         end
       end
     end
-  end
-
-  def dom_id
-    "payment-terms-list-#{payable_kind}-#{@payable.id}"
-  end
-
-  def payable_kind
-    @payable.is_a?(EventSupplier) ? "supplier" : "venue"
   end
 
   def initial_remaining

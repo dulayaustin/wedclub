@@ -1,11 +1,11 @@
 class ContactPersonsController < ApplicationController
-  include ContactableScoped
+  include EventResourceScoped
 
   before_action :require_account
   before_action :require_event
 
   def create
-    contactable = find_contactable
+    contactable = find_event_resource
     return redirect_to(event_path(current_event), alert: "Record not found.") if contactable.nil?
 
     @contact_person = contactable.contact_persons.new(contact_person_params)
@@ -64,7 +64,7 @@ class ContactPersonsController < ApplicationController
               layout: false
             )
           ),
-          *contactable_streams(contactable)
+          *event_resource_streams(contactable)
         ]
       end
       format.html { redirect_to show_path_for(contactable) }

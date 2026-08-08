@@ -16,6 +16,11 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
     within("#event-supplier-row-#{supplier.id}") { click_button "Contract & Payment Terms" }
   end
 
+  def close_contract_sheet
+    find("button[data-action*='ruby-ui--sheet-content#close']").click
+    expect(page).to have_no_css("[data-controller~='ruby-ui--sheet-content']")
+  end
+
   it "adds payment terms via the Add Payment Term modal" do
     supplier = create(:event_supplier, :booked, event: event, name: "Tier 1 Florals",
                                        actual_cost: 10000, supplier_category: supplier_category)
@@ -143,5 +148,33 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
       expect(percentage_input).not_to be_visible
       expect(amount_input[:readonly]).to be_falsey
     end
+  end
+
+  it "keeps the list current when the show page sheet is closed and reopened" do
+    supplier = create(:event_supplier, :booked, event: event, name: "Lights Co", actual_cost: 6000)
+    list_id  = "#payment-terms-list-supplier-#{supplier.id}"
+
+    visit event_supplier_path(supplier)
+    click_button "Contract"
+
+    within(list_id) { click_button "Add Payment Term" }
+    within("form#payment-term-form-new-supplier-#{supplier.id}") do
+      find("input[name*='[description]']").set("Reservation")
+      find("input[name*='[amount_value]']").set("3000")
+      click_button "Add Payment Term"
+    end
+    within(list_id) { expect(page).to have_text("Reservation") }
+
+    close_contract_sheet
+    click_button "Contract"
+    within(list_id) { expect(page).to have_text("Reservation") }
+
+    within(list_id) { find("button[aria-label='Delete payment term']").click }
+    within("[role='alertdialog']") { click_button "Delete" }
+    within(list_id) { expect(page).to have_text("No payment terms yet.") }
+
+    close_contract_sheet
+    click_button "Contract"
+    within(list_id) { expect(page).to have_text("No payment terms yet.") }
   end
 end
