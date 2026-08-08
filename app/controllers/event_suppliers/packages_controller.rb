@@ -4,9 +4,13 @@ class EventSuppliers::PackagesController < ApplicationController
   before_action :set_event_supplier
 
   def create
-    files = package_params[:packages].to_a.reject(&:blank?)
-    if files.any?
-      @event_supplier.packages.attach(files)
+    result = Attachments::Create.new(
+      payable:         @event_supplier,
+      attachment_name: :packages,
+      files:           package_params[:packages]
+    ).call
+
+    if result.success?
       respond_to do |format|
         format.turbo_stream { render turbo_stream: success_streams }
         format.html { redirect_to event_supplier_path(@event_supplier) }

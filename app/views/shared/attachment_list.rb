@@ -35,14 +35,15 @@ class Views::Shared::AttachmentList < Views::Base
 
   def render_preview_dialog(attachment)
     Dialog(class: "block min-w-0 flex-1") do
-      DialogTrigger(class: "w-full") do
+      DialogTrigger(class: "block w-full min-w-0") do
         button(
           type:  "button",
-          class: "w-full truncate text-left underline text-muted-foreground hover:text-foreground cursor-pointer"
+          title: attachment.filename.to_s,
+          class: "block w-full truncate text-left underline text-muted-foreground hover:text-foreground cursor-pointer"
         ) { attachment.filename.to_s }
       end
       DialogContent(size: :lg) do
-        DialogHeader { DialogTitle { attachment.filename.to_s } }
+        DialogHeader { DialogTitle(class: "truncate", title: attachment.filename.to_s) { attachment.filename.to_s } }
         DialogMiddle { render Views::Shared::AttachmentPreview.new(attachment: attachment) }
         DialogFooter do
           Button(variant: :outline, size: :sm, data: { action: "click->ruby-ui--dialog#dismiss" }) { "Close" }

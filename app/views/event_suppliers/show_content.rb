@@ -50,30 +50,30 @@ class Views::EventSuppliers::ShowContent < Views::Base
           end
         end
 
-        if @event_supplier.contracts.attached? || @event_supplier.packages.attached?
+        if contracts.any? || packages.any?
           Card do
             CardHeader do
               CardTitle { "Attachments" }
             end
             CardContent do
               div(class: "grid divide-y md:grid-cols-2 md:divide-x md:divide-y-0") do
-                if @event_supplier.contracts.attached?
-                  div(class: "pb-6 md:pb-0 md:pr-6") do
+                if contracts.any?
+                  div(class: "min-w-0 pb-6 md:pb-0 md:pr-6") do
                     p(class: "text-base font-semibold mb-1") { "Contract" }
                     div(class: "space-y-4") do
-                      @event_supplier.contracts.each do |contract|
+                      contracts.each do |contract|
                         render Views::Shared::AttachmentPreview.new(attachment: contract)
                       end
                     end
                   end
                 end
 
-                if @event_supplier.packages.attached?
-                  div(class: "pt-6 md:pt-0 md:pl-6") do
+                if packages.any?
+                  div(class: "min-w-0 pt-6 md:pt-0 md:pl-6") do
                     p(class: "text-base font-semibold mb-1") { "Packages" }
                     div(class: "space-y-4") do
-                      @event_supplier.packages.each do |pkg|
-                        render Views::Shared::AttachmentPreview.new(attachment: pkg)
+                      packages.each do |package|
+                        render Views::Shared::AttachmentPreview.new(attachment: package)
                       end
                     end
                   end
@@ -87,6 +87,14 @@ class Views::EventSuppliers::ShowContent < Views::Base
   end
 
   private
+
+  def contracts
+    @contracts ||= persisted_attachments(@event_supplier, :contracts)
+  end
+
+  def packages
+    @packages ||= persisted_attachments(@event_supplier, :packages)
+  end
 
   def website_href
     url = @event_supplier.website.to_s.strip
