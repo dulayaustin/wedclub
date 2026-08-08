@@ -16,7 +16,7 @@ RSpec.describe "EventVenues contacts", type: :system, js: true do
     list_id = "##{scope}-list"
 
     visit event_venues_path
-    within("#event-venue-row-#{venue.id}") { click_button "Contacts" }
+    within("#event-venue-row-#{venue.id}") { click_button "Contact Persons" }
 
     within(list_id) { click_button "Add Contact Person" }
     within("form##{scope}-new") do

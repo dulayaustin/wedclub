@@ -119,16 +119,16 @@ class Views::EventVenues::Row < Views::Base
             SheetTrigger do
               Tooltip do
                 TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Contacts" }) do
+                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Contact Persons" }) do
                     heroicon "user-group", variant: :outline, options: { class: "size-4" }
                   end
                 end
-                TooltipContent { "Contacts" }
+                TooltipContent { "Contact Persons" }
               end
             end
             SheetContent(side: :right, class: "sm:max-w-lg") do
               SheetHeader do
-                SheetTitle { "Contacts" }
+                SheetTitle { "Contact Persons" }
               end
               SheetMiddle do
                 render Views::Shared::ContactPersonsList.new(

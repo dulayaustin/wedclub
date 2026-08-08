@@ -50,7 +50,7 @@ class Views::EventVenues::ShowHeader < Views::Base
               SheetTrigger do
                 Button(variant: :outline, class: "gap-1.5") do
                   heroicon "user-group", variant: :outline, options: { class: "size-4" }
-                  plain "Contacts"
+                  plain "Contact Persons"
                 end
               end
             end
@@ -79,7 +79,7 @@ class Views::EventVenues::ShowHeader < Views::Base
                 end
 
                 contacts_sheet(scope: "event-venue-contacts-#{@event_venue.id}-mobile") do
-                  menu_sheet_trigger("user-group") { "Contacts" }
+                  menu_sheet_trigger("user-group") { "Contact Persons" }
                 end
               end
             end
@@ -155,7 +155,7 @@ class Views::EventVenues::ShowHeader < Views::Base
       trigger.call
       SheetContent(side: :right, class: "sm:max-w-lg") do
         SheetHeader do
-          SheetTitle { "Contacts" }
+          SheetTitle { "Contact Persons" }
         end
         SheetMiddle do
           render Views::Shared::ContactPersonsList.new(

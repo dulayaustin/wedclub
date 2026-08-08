@@ -17,7 +17,7 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
 
   def open_contacts_sheet
     visit event_suppliers_path
-    within("#event-supplier-row-#{supplier.id}") { click_button "Contacts" }
+    within("#event-supplier-row-#{supplier.id}") { click_button "Contact Persons" }
   end
 
   def fill_channel(row, type:, phone: nil, text: nil)
@@ -122,7 +122,7 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
     expect(page).to have_link("maria@example.com", href: "mailto:maria@example.com")
 
     header_scope = "event-supplier-contacts-#{supplier.id}-desktop"
-    click_button "Contacts"
+    click_button "Contact Persons"
     within("##{header_scope}-list") { find("button[aria-label='Edit contact person']").click }
 
     form_id = "#{header_scope}-person-#{person.id}"

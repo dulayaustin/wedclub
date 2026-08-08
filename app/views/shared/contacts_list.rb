@@ -12,7 +12,7 @@ class Views::Shared::ContactsList < Views::Base
   def view_template
     Card do
       CardHeader do
-        CardTitle { "Contacts" }
+        CardTitle { "Contact Persons" }
       end
       CardContent(class: "space-y-3") do
         if @persons.any?
