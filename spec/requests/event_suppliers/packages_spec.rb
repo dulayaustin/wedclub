@@ -17,6 +17,10 @@ RSpec.describe "EventSuppliers::Packages", type: :request do
     Rack::Test::UploadedFile.new(StringIO.new("fake-bytes"), "image/png", original_filename: filename)
   end
 
+  def upload_pdf(filename = "package.pdf")
+    Rack::Test::UploadedFile.new(StringIO.new("%PDF-1.4"), "application/pdf", original_filename: filename)
+  end
+
   describe "POST /event_suppliers/:event_supplier_id/packages" do
     it "attaches multiple files and refreshes the attachment region for the submitting form" do
       post event_supplier_packages_path(event_supplier),
@@ -39,6 +43,18 @@ RSpec.describe "EventSuppliers::Packages", type: :request do
 
       expect(response).to have_http_status(:success)
       expect(event_supplier.reload.packages.map { |package| package.filename.to_s }).to contain_exactly("existing.png", "new.png")
+    end
+
+    it "attaches to a prospective supplier that has no actual cost yet" do
+      no_cost_supplier = create(:event_supplier, event: event, name: "No Cost Caterer", actual_cost: nil)
+
+      post event_supplier_packages_path(no_cost_supplier),
+        params:  { event_supplier: { packages: [ upload_pdf("brochure.pdf") ] }, form_id: "f1" },
+        headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response).to have_http_status(:success)
+      expect(no_cost_supplier.reload.packages.map { |package| package.filename.to_s }).to eq([ "brochure.pdf" ])
+      expect(no_cost_supplier.actual_cost).to be_nil
     end
 
     it "does not attach anything when submitted with no file" do

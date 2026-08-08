@@ -9,7 +9,7 @@ class Views::Shared::AttachmentPreview < Views::Base
   end
 
   def view_template
-    div do
+    div(class: "min-w-0") do
       if @label.present?
         p(class: "text-base font-semibold mb-1") { @label }
       end
@@ -52,11 +52,12 @@ class Views::Shared::AttachmentPreview < Views::Base
       a(
         href:   rails_blob_path(blob, disposition: :attachment),
         target: "_blank",
+        title:  "Download #{blob.filename}",
         aria:   { label: "Download #{blob.filename}" },
-        class:  "inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
+        class:  "flex max-w-full items-center gap-1.5 text-muted-foreground hover:text-foreground"
       ) do
-        heroicon "arrow-down-tray", variant: :outline, options: { class: "size-5" }
-        plain "Download #{blob.filename}"
+        heroicon "arrow-down-tray", variant: :outline, options: { class: "size-5 shrink-0" }
+        span(class: "truncate") { "Download #{blob.filename}" }
       end
     end
   end
@@ -68,9 +69,9 @@ class Views::Shared::AttachmentPreview < Views::Base
       class:  "block"
     ) do
       Card(class: "flex items-center gap-3 p-3 shadow-none hover:bg-muted/50") do
-        span(class: "text-muted-foreground") { "📄" }
-        div do
-          p(class: "text-sm font-medium") { blob.filename.to_s }
+        span(class: "shrink-0 text-muted-foreground") { "📄" }
+        div(class: "min-w-0") do
+          p(class: "truncate text-sm font-medium", title: blob.filename.to_s) { blob.filename.to_s }
           p(class: "text-xs text-muted-foreground") { number_to_human_size(blob.byte_size) }
         end
       end

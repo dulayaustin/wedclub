@@ -12,6 +12,7 @@ class Components::Base < Phlex::HTML
   include PaymentTermsRemaining
   include PaymentProgress
   include DetailDisplay
+  include AttachmentDisplay
   register_value_helper :form_authenticity_token
   register_value_helper :current_user
   register_value_helper :current_account

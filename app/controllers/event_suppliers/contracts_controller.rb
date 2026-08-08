@@ -4,9 +4,13 @@ class EventSuppliers::ContractsController < ApplicationController
   before_action :set_event_supplier
 
   def create
-    files = contract_params[:contracts].to_a.reject(&:blank?)
-    if files.any?
-      @event_supplier.contracts.attach(files)
+    result = Attachments::Create.new(
+      payable:         @event_supplier,
+      attachment_name: :contracts,
+      files:           contract_params[:contracts]
+    ).call
+
+    if result.success?
       respond_to do |format|
         format.turbo_stream { render turbo_stream: success_streams }
         format.html { redirect_to event_supplier_path(@event_supplier) }
