@@ -16,7 +16,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
         SidebarFooter { render_footer }
         SidebarRail()
       end
-      SidebarInset(class: "overflow-auto p-8") do
+      SidebarInset(class: "overflow-auto p-4 md:p-8") do
         render_topbar
         render_flash
         yield

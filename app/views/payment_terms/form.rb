@@ -213,28 +213,17 @@ class Views::PaymentTerms::Form < Views::Base
 
           FormField do
             FormFieldLabel(for: due_date_dom_id) { "Due date" }
+            # Disabled inputs are not submitted, so this blank fallback keeps the
+            # param present when the due date is auto-computed rather than overridden.
             input(type: :hidden, name: field_name(:due_date), value: "")
-            # `portal: true` renders the calendar in <body> so it is not clipped by the
-            # modal's overflow/transform (see ruby-ui--popover controller).
-            Popover(options: { trigger: "click", portal: true }) do
-              PopoverTrigger(class: "w-full") do
-                Input(
-                  type:        :string,
-                  placeholder: "Select a date",
-                  id:          due_date_dom_id,
-                  name:        field_name(:due_date),
-                  value:       @payment_term.due_date&.to_date&.to_s,
-                  disabled:    !@payment_term.due_date_overridden?,
-                  data:        {
-                    controller:               "ruby-ui--calendar-input",
-                    due_date_override_target: "input"
-                  }
-                )
-              end
-              PopoverContent do
-                Calendar(input_id: "##{due_date_dom_id}", selected_date: @payment_term.due_date&.to_date)
-              end
-            end
+            Input(
+              id:       due_date_dom_id,
+              type:     :date,
+              name:     field_name(:due_date),
+              value:    @payment_term.due_date&.to_date&.to_s,
+              disabled: !@payment_term.due_date_overridden?,
+              data:     { due_date_override_target: "input" }
+            )
             FormFieldError { @payment_term.errors[:due_date].first }
           end
         end
