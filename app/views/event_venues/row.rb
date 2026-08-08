@@ -6,7 +6,15 @@ class Views::EventVenues::Row < Views::Base
   end
 
   def view_template
-    TableRow(id: "event-venue-row-#{@event_venue.id}") do
+    TableRow(
+      id:    "event-venue-row-#{@event_venue.id}",
+      class: "cursor-pointer",
+      data:  {
+        controller:         "row-link",
+        action:             "click->row-link#navigate",
+        row_link_url_value: event_venue_path(@event_venue)
+      }
+    ) do
       TableCell(class: "align-top md:align-middle") do
         div(class: "flex items-center gap-1") do
           Badge(variant: :outline) { @event_venue.role.humanize }
@@ -25,15 +33,6 @@ class Views::EventVenues::Row < Views::Base
       TableCell(class: "hidden md:table-cell") { cost_block }
       TableCell(class: "text-right align-top md:align-middle") do
         div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
-          Tooltip do
-            TooltipTrigger do
-              Link(href: event_venue_path(@event_venue), variant: :ghost, size: :sm, icon: true, aria: { label: "View" }) do
-                heroicon "eye", variant: :outline, options: { class: "size-4" }
-              end
-            end
-            TooltipContent { "View" }
-          end
-
           unless @event_venue.status_cancelled?
             Sheet do
               SheetTrigger do

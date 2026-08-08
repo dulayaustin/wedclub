@@ -6,7 +6,15 @@ class Views::Checklists::Row < Views::Base
   end
 
   def view_template
-    TableRow(id: "checklist-row-#{@checklist.id}") do
+    TableRow(
+      id:    "checklist-row-#{@checklist.id}",
+      class: "cursor-pointer",
+      data:  {
+        controller:         "row-link",
+        action:             "click->row-link#navigate",
+        row_link_url_value: checklist_path(@checklist)
+      }
+    ) do
       TableCell do
         Link(
           href:    checklist_path(@checklist),
@@ -22,15 +30,6 @@ class Views::Checklists::Row < Views::Base
       end
       TableCell(class: "text-right") do
         div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
-          Tooltip do
-            TooltipTrigger do
-              Link(href: checklist_path(@checklist), variant: :ghost, size: :sm, icon: true, aria: { label: "View" }) do
-                heroicon "eye", variant: :outline, options: { class: "size-4" }
-              end
-            end
-            TooltipContent { "View" }
-          end
-
           Sheet do
             SheetTrigger do
               Tooltip do
