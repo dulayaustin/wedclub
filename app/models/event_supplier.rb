@@ -45,6 +45,8 @@ class EventSupplier < ApplicationRecord
 
   before_validation :set_status_timestamps
 
+  def payable_kind = "supplier"
+
   private
 
   def set_status_timestamps

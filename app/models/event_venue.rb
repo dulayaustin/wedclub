@@ -51,6 +51,8 @@ class EventVenue < ApplicationRecord
 
   before_validation :set_status_timestamps
 
+  def payable_kind = "venue"
+
   private
 
   def end_at_after_start_at

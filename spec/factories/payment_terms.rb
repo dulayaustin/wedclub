@@ -2,7 +2,6 @@ FactoryBot.define do
   factory :payment_term do
     association :payable, factory: :event_supplier
 
-    sequence(:position)
     description      { "Reservation" }
     amount_type      { :percentage }
     amount_value     { 50 }

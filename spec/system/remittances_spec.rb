@@ -46,7 +46,7 @@ RSpec.describe "Payments", type: :system, js: true do
   describe "recording a payment against a specific term" do
     let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Tiered Florals", actual_cost: 10_000) }
     let!(:term) do
-      create(:payment_term, payable: supplier, position: 0, description: "Reservation",
+      create(:payment_term, payable: supplier, description: "Reservation",
                             amount_type: :percentage, amount_value: 5000, percentage: 50,
                             offset_value: 6, offset_unit: :months, offset_direction: :before, anchor: :event_date)
     end

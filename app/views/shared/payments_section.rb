@@ -46,8 +46,7 @@ class Views::Shared::PaymentsSection < Views::Base
               DialogMiddle do
                 render Views::Remittances::Form.new(
                   remittance: Remittance.new,
-                  payable: @payable,
-                  form_id: "remittance-add-form-#{payable_kind}-#{@payable.id}"
+                  payable:    @payable
                 )
               end
             end
@@ -124,8 +123,7 @@ class Views::Shared::PaymentsSection < Views::Base
                 render Views::Remittances::Form.new(
                   remittance:   Remittance.new,
                   payable:      @payable,
-                  payment_term: term,
-                  form_id:      "remittance-add-form-term-#{term.id}"
+                  payment_term: term
                 )
               end
             end
@@ -183,8 +181,7 @@ class Views::Shared::PaymentsSection < Views::Base
                 render Views::Remittances::Form.new(
                   remittance:   payment,
                   payable:      @payable,
-                  payment_term: payment.payment_term,
-                  form_id:      "remittance-edit-form-#{payment.id}"
+                  payment_term: payment.payment_term
                 )
               end
             end
@@ -241,13 +238,6 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def show_summary?
     @payable.actual_cost.present?
-  end
-
-  def payable_kind
-    case @payable
-    when EventSupplier then "supplier"
-    when EventVenue    then "venue"
-    end
   end
 
   def term_overdue?(term)

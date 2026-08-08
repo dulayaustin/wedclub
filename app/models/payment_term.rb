@@ -36,6 +36,8 @@ class PaymentTerm < ApplicationRecord
   enum :offset_direction, { after: 0, before: 1 },                           prefix: true
   enum :anchor,           { booked_date: 0, event_date: 1 },                 prefix: true
 
+  before_create :set_position_to_last
+
   validates :amount_value, presence: true, numericality: { greater_than: 0 }
   validates :percentage, presence: true, numericality: { greater_than: 0, less_than_or_equal_to: 100, only_integer: true }, if: :amount_type_percentage?
   validates :offset_value, presence: true, numericality: { greater_than_or_equal_to: 0, only_integer: true }
@@ -83,5 +85,11 @@ class PaymentTerm < ApplicationRecord
     total = absolute_amount
     return :paid if total.present? && total.positive? && paid_amount >= total
     :partial
+  end
+
+  private
+
+  def set_position_to_last
+    self.position = (payable.payment_terms.maximum(:position) || -1) + 1
   end
 end

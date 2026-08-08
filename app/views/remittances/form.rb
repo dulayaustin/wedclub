@@ -1,11 +1,17 @@
 # frozen_string_literal: true
 
 class Views::Remittances::Form < Views::Base
-  def initialize(remittance:, payable:, payment_term: nil, form_id:)
+  def self.dom_id(remittance:, payable:, payment_term: nil)
+    return "remittance-edit-form-#{remittance.id}" if remittance.persisted?
+    return "remittance-add-form-term-#{payment_term.id}" if payment_term
+    "remittance-add-form-#{payable.payable_kind}-#{payable.id}"
+  end
+
+  def initialize(remittance:, payable:, payment_term: nil)
     @remittance   = remittance
     @payable      = payable
     @payment_term = payment_term
-    @form_id      = form_id
+    @form_id      = self.class.dom_id(remittance: remittance, payable: payable, payment_term: payment_term)
   end
 
   def view_template
