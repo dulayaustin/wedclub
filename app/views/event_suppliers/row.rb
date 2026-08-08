@@ -6,7 +6,15 @@ class Views::EventSuppliers::Row < Views::Base
   end
 
   def view_template
-    TableRow(id: "event-supplier-row-#{@event_supplier.id}") do
+    TableRow(
+      id:    "event-supplier-row-#{@event_supplier.id}",
+      class: "cursor-pointer",
+      data:  {
+        controller:         "row-link",
+        action:             "click->row-link#navigate",
+        row_link_url_value: event_supplier_path(@event_supplier)
+      }
+    ) do
       TableCell(class: "align-top md:align-middle") do
         div(class: "md:hidden flex items-center gap-1") { status_badge }
 
@@ -26,15 +34,6 @@ class Views::EventSuppliers::Row < Views::Base
       TableCell(class: "hidden md:table-cell") { cost_block }
       TableCell(class: "text-right align-top md:align-middle") do
         div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
-          Tooltip do
-            TooltipTrigger do
-              Link(href: event_supplier_path(@event_supplier), variant: :ghost, size: :sm, icon: true, aria: { label: "View" }) do
-                heroicon "eye", variant: :outline, options: { class: "size-4" }
-              end
-            end
-            TooltipContent { "View" }
-          end
-
           unless @event_supplier.status_cancelled?
             Sheet do
               SheetTrigger do

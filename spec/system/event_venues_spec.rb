@@ -148,6 +148,26 @@ RSpec.describe "EventVenues", type: :system do
     end
   end
 
+  describe "navigating from the row", js: true do
+    let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony, actual_cost: 20_000) }
+
+    before { visit event_venues_path }
+
+    it "opens the show page when a non-interactive part of the row is clicked" do
+      find("#event-venue-row-#{event_venue.id} td", text: "Ceremony").click
+
+      expect(page).to have_css("h1", text: "Grand Ballroom")
+      expect(page).to have_current_path(event_venue_path(event_venue))
+    end
+
+    it "stays on the index when an action inside the row is clicked" do
+      within("#event-venue-row-#{event_venue.id}") { click_button "Edit" }
+
+      expect(page).to have_css("h3", text: "Edit Venue Assignment")
+      expect(page).to have_current_path(event_venues_path)
+    end
+  end
+
   describe "editing a venue assignment via the sheet", js: true do
     let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony, actual_cost: 20_000) }
 
