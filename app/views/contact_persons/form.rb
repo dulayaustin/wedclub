@@ -67,9 +67,7 @@ class Views::ContactPersons::Form < Views::Base
 
       render_channels
 
-      div(class: "flex justify-end") do
-        Button(type: :submit) { @contact_person.persisted? ? "Save Contact" : "Add Contact" }
-      end
+      Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end
 
@@ -137,4 +135,6 @@ class Views::ContactPersons::Form < Views::Base
   def field_name(attribute)
     "contact_person[#{attribute}]"
   end
+
+  def submit_label = @contact_person.persisted? ? "Save Contact" : "Add Contact"
 end
