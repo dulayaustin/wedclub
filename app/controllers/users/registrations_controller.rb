@@ -28,7 +28,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
       self.resource = result.user
       render Views::Users::Registrations::New.new(
         user: result.user, account: result.account, event: result.event, account_user: result.account_user
-      ), status: :unprocessable_entity
+      ), status: :unprocessable_content
     end
   end
 

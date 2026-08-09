@@ -1,8 +1,8 @@
-<h1>Confirm your WedClub account</h1>
+<h1>Confirm your wedclub account</h1>
 
 <p>Hi <%= @resource.first_name %>,</p>
 
-<p>Welcome to WedClub! Please confirm your email address to activate your account.</p>
+<p>Welcome to wedclub! Please confirm your email address to activate your account.</p>
 
 <p>
   <a href="<%= confirmation_url(@resource, confirmation_token: @token) %>" target="_blank" rel="noopener">
@@ -15,4 +15,4 @@
   <%= confirmation_url(@resource, confirmation_token: @token) %>
 </p>
 
-<p>If you didn't create a WedClub account, you can safely ignore this email.</p>
+<p>If you didn't create a wedclub account, you can safely ignore this email.</p>

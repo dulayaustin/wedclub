@@ -16,7 +16,7 @@ class Views::EventSuppliers::ShowHeader < Views::Base
       unless @event_supplier.status_cancelled?
         div(class: "flex items-center gap-2") do
           div(class: "hidden sm:flex items-center gap-2") do
-            edit_sheet(form_id: "event-supplier-edit-form-#{@event_supplier.id}-desktop") do
+            edit_sheet(form_id: "#{Views::EventSuppliers::Form.dom_id(@event_supplier)}-desktop") do
               SheetTrigger do
                 Button(class: "gap-1.5") do
                   heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
@@ -26,7 +26,7 @@ class Views::EventSuppliers::ShowHeader < Views::Base
             end
 
             if @event_supplier.status_booked?
-              contract_sheet(form_id: "event-supplier-contract-form-#{@event_supplier.id}-desktop") do
+              contract_sheet(form_id: "#{Views::Shared::ContractForm.dom_id(@event_supplier)}-desktop") do
                 SheetTrigger do
                   Button(variant: :outline, class: "gap-1.5") do
                     heroicon "document-text", variant: :outline, options: { class: "size-4" }
@@ -36,7 +36,7 @@ class Views::EventSuppliers::ShowHeader < Views::Base
               end
             end
 
-            packages_sheet(form_id: "event-supplier-packages-form-#{@event_supplier.id}-desktop") do
+            packages_sheet(form_id: "#{Views::Shared::PackagesForm.dom_id(@event_supplier)}-desktop") do
               SheetTrigger do
                 Button(variant: :outline, class: "gap-1.5") do
                   heroicon "rectangle-stack", variant: :outline, options: { class: "size-4" }
@@ -63,17 +63,17 @@ class Views::EventSuppliers::ShowHeader < Views::Base
                 end
               end
               DropdownMenuContent do
-                edit_sheet(form_id: "event-supplier-edit-form-#{@event_supplier.id}-mobile") do
+                edit_sheet(form_id: "#{Views::EventSuppliers::Form.dom_id(@event_supplier)}-mobile") do
                   menu_sheet_trigger("pencil-square") { "Edit" }
                 end
 
                 if @event_supplier.status_booked?
-                  contract_sheet(form_id: "event-supplier-contract-form-#{@event_supplier.id}-mobile") do
+                  contract_sheet(form_id: "#{Views::Shared::ContractForm.dom_id(@event_supplier)}-mobile") do
                     menu_sheet_trigger("document-text") { "Contract & Payment Terms" }
                   end
                 end
 
-                packages_sheet(form_id: "event-supplier-packages-form-#{@event_supplier.id}-mobile") do
+                packages_sheet(form_id: "#{Views::Shared::PackagesForm.dom_id(@event_supplier)}-mobile") do
                   menu_sheet_trigger("rectangle-stack") { "Packages" }
                 end
 

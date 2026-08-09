@@ -12,65 +12,66 @@ class ChecklistsController < ApplicationController
   end
 
   def create
-    checklist = current_event.checklists.new(checklist_params)
+    @checklist = current_event.checklists.new(checklist_params)
 
-    if checklist.save
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.remove("checklists-empty-row"),
-            turbo_stream.append("checklists-table-body",
-              render_to_string(Views::Checklists::Row.new(checklist: checklist), layout: false)),
-            turbo_stream.replace("checklist-add-form",
-              render_to_string(Views::Checklists::Form.new(checklist: Checklist.new,
-                sheet_mode: true, form_id: "checklist-add-form"), layout: false))
-          ]
-        end
-        format.html { redirect_to checklists_path, notice: "Checklist added." }
-      end
+    if @checklist.save
+      respond_with_created(@checklist)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("checklist-add-form",
-            render_to_string(Views::Checklists::Form.new(checklist: checklist,
-              sheet_mode: true, form_id: "checklist-add-form"), layout: false)),
-            status: :unprocessable_entity
-        end
-        format.html { redirect_to checklists_path, alert: "Could not add checklist." }
-      end
+      respond_with_form_error(@checklist, alert: "Could not add checklist.")
     end
   end
 
   def update
     if @checklist.update(checklist_params)
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("checklist-row-#{@checklist.id}",
-            render_to_string(Views::Checklists::Row.new(checklist: @checklist), layout: false))
-        end
-        format.html { redirect_to checklists_path, notice: "Checklist updated." }
-      end
+      respond_with_updated(@checklist)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("checklist-edit-form-#{@checklist.id}",
-            render_to_string(Views::Checklists::Form.new(checklist: @checklist,
-              sheet_mode: true, form_id: "checklist-edit-form-#{@checklist.id}"), layout: false)),
-            status: :unprocessable_entity
-        end
-        format.html { redirect_to checklists_path, alert: "Could not update checklist." }
-      end
+      respond_with_form_error(@checklist, alert: "Could not update checklist.")
     end
   end
 
   def destroy
     @checklist.destroy
+    respond_with_destroyed(@checklist)
+  end
+
+  private
+
+  def set_checklist
+    @checklist = current_event.checklists.find_by(id: params[:id])
+    redirect_to checklists_path, alert: "Checklist not found." unless @checklist
+  end
+
+  def respond_with_created(checklist)
     respond_to do |format|
       format.turbo_stream do
-        streams = [ turbo_stream.remove("checklist-row-#{@checklist.id}") ]
+        render turbo_stream: [
+          turbo_stream.remove(Views::Checklists::EmptyRow.dom_id),
+          append_view(Views::Checklists::Index.table_body_dom_id, Views::Checklists::Row.new(checklist: checklist)),
+          replace_view(Views::Checklists::Form.dom_id(Checklist.new), form_view(Checklist.new))
+        ]
+      end
+      format.html { redirect_to checklists_path, notice: "Checklist added." }
+    end
+  end
+
+  def respond_with_updated(checklist)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: replace_view(
+          Views::Checklists::Row.dom_id(checklist),
+          Views::Checklists::Row.new(checklist: checklist)
+        )
+      end
+      format.html { redirect_to checklists_path, notice: "Checklist updated." }
+    end
+  end
+
+  def respond_with_destroyed(checklist)
+    respond_to do |format|
+      format.turbo_stream do
+        streams = [ turbo_stream.remove(Views::Checklists::Row.dom_id(checklist)) ]
         if current_event.checklists.empty?
-          streams << turbo_stream.append("checklists-table-body",
-            render_to_string(Views::Checklists::EmptyRow.new, layout: false))
+          streams << append_view(Views::Checklists::Index.table_body_dom_id, Views::Checklists::EmptyRow.new)
         end
         render turbo_stream: streams
       end
@@ -78,14 +79,25 @@ class ChecklistsController < ApplicationController
     end
   end
 
-  private
+  def respond_with_form_error(checklist, alert:)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: replace_view(Views::Checklists::Form.dom_id(checklist), form_view(checklist)),
+               status: :unprocessable_content
+      end
+      format.html { redirect_to checklists_path, alert: alert }
+    end
+  end
+
+  def form_view(checklist)
+    Views::Checklists::Form.new(
+      checklist: checklist,
+      sheet_mode: true,
+      form_id: Views::Checklists::Form.dom_id(checklist)
+    )
+  end
 
   def checklist_params
     params.expect(checklist: [ :name ])
-  end
-
-  def set_checklist
-    @checklist = current_event.checklists.find_by(id: params[:id])
-    redirect_to checklists_path, alert: "Checklist not found." unless @checklist
   end
 end

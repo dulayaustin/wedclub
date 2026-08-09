@@ -52,9 +52,9 @@ class PaymentTermsController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
-          turbo_stream.replace(
+          replace_view(
             Views::Shared::PaymentTermsList.dom_id(payable),
-            render_to_string(Views::Shared::PaymentTermsList.new(payable: payable), layout: false)
+            Views::Shared::PaymentTermsList.new(payable: payable)
           ),
           *event_resource_streams(payable)
         ]
@@ -66,13 +66,10 @@ class PaymentTermsController < ApplicationController
   def respond_with_form_error(payable, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
+        render turbo_stream: replace_view(
           Views::PaymentTerms::Form.dom_id(payable: payable, payment_term: @payment_term),
-          render_to_string(
-            Views::PaymentTerms::Form.new(payment_term: @payment_term, payable: payable),
-            layout: false
-          )
-        ), status: :unprocessable_entity
+          Views::PaymentTerms::Form.new(payment_term: @payment_term, payable: payable)
+        ), status: :unprocessable_content
       end
       format.html { redirect_to show_path_for(payable), alert: alert }
     end

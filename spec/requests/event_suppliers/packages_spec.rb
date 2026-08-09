@@ -62,7 +62,7 @@ RSpec.describe "EventSuppliers::Packages", type: :request do
         params:  { event_supplier: { packages: [ "" ] }, form_id: "f1" },
         headers: { "Accept" => "text/vnd.turbo-stream.html" }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(event_supplier.reload.packages).not_to be_attached
       expect(response.body).to include("Please choose a file to upload.")
     end

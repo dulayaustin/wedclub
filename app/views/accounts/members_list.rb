@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Accounts::MembersList < Views::Base
+  def self.dom_id = "account-members"
+
   def initialize(account:, current_user:)
     @account = account
     @current_user = current_user
@@ -11,7 +13,7 @@ class Views::Accounts::MembersList < Views::Base
     members = @account.account_users.includes(:user).to_a
     invites = @account.account_collaborator_invites.pending.order(:created_at).to_a
 
-    div(id: "account-members", class: "space-y-6") do
+    div(id: self.class.dom_id, class: "space-y-6") do
       div(class: "flex items-start justify-between gap-3") do
         div do
           Heading(level: 2) { "Members" }
@@ -54,7 +56,7 @@ class Views::Accounts::MembersList < Views::Base
         SheetMiddle do
           render Views::Accounts::CollaboratorForm.new(
             account: @account,
-            form_id: "collaborator-add-form"
+            form_id: Views::Accounts::CollaboratorForm.dom_id
           )
         end
       end
@@ -114,7 +116,7 @@ class Views::Accounts::MembersList < Views::Base
                data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
             input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
             input(type: :hidden, name: "_method", value: "delete")
-            Button(type: :submit, size: :sm) { "Revoke" }
+            Button(type: :submit, variant: :destructive, size: :sm) { "Revoke" }
           end
         end
       end

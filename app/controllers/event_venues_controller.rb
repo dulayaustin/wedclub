@@ -25,91 +25,25 @@ class EventVenuesController < ApplicationController
     ).call
 
     if result.success?
-      return redirect_to event_venue_path(result.event_venue) if params[:return_to] == "venue"
+      return redirect_to event_venue_path(result.event_venue) if scoped_to_show?
 
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.remove("event-venues-empty-row"),
-            turbo_stream.append("event-venues-table-body",
-              render_to_string(Views::EventVenues::Row.new(event_venue: result.event_venue), layout: false)),
-            turbo_stream.replace("event-venues-add-button",
-              render_to_string(Views::EventVenues::AddButton.new(
-                event: current_event,
-                event_venues: current_event.event_venues.reload,
-                available_roles: available_roles
-              ), layout: false))
-          ]
-        end
-        format.html { redirect_to event_venues_path }
-      end
+      respond_with_created(result.event_venue)
     else
-      scoped = params[:return_to] == "venue"
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("event-venue-add-form",
-            render_to_string(Views::EventVenues::Form.new(event_venue: result.event_venue,
-              available_roles: scoped ? [ result.event_venue.role ].compact : available_roles,
-              sheet_mode: true,
-              form_id: "event-venue-add-form",
-              return_to_show: scoped), layout: false)),
-            status: :unprocessable_entity
-        end
-        format.html { redirect_to event_venues_path, alert: "Could not add venue." }
-      end
+      respond_with_form_error(result.event_venue, alert: "Could not add venue.")
     end
   end
 
   def update
     if @event_venue.update(event_venue_params)
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.replace("event-venue-row-#{@event_venue.id}",
-              render_to_string(Views::EventVenues::Row.new(event_venue: @event_venue), layout: false)),
-            turbo_stream.replace(Views::EventVenues::ShowHeader.dom_id(@event_venue),
-              render_to_string(Views::EventVenues::ShowHeader.new(event_venue: @event_venue), layout: false)),
-            turbo_stream.replace("event-venue-show-content-#{@event_venue.id}",
-              render_to_string(Views::EventVenues::ShowContent.new(event_venue: @event_venue), layout: false))
-          ]
-        end
-        format.html { redirect_to event_venues_path }
-      end
+      respond_with_updated(@event_venue)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("event-venue-edit-form-#{@event_venue.id}",
-            render_to_string(Views::EventVenues::Form.new(event_venue: @event_venue,
-              available_roles: available_roles_for_edit,
-              sheet_mode: true,
-              form_id: "event-venue-edit-form-#{@event_venue.id}"), layout: false)),
-            status: :unprocessable_entity
-        end
-        format.html { redirect_to event_venues_path, alert: "Could not update venue." }
-      end
+      respond_with_form_error(@event_venue, alert: "Could not update venue.")
     end
   end
 
   def destroy
     @event_venue.destroy
-    remaining = current_event.event_venues.includes(:address).order(:role)
-    respond_to do |format|
-      format.turbo_stream do
-        streams = [ turbo_stream.remove("event-venue-row-#{@event_venue.id}") ]
-        if remaining.empty?
-          streams << turbo_stream.append("event-venues-table-body",
-            render_to_string(Views::EventVenues::EmptyRow.new, layout: false))
-        end
-        streams << turbo_stream.replace("event-venues-add-button",
-          render_to_string(Views::EventVenues::AddButton.new(
-            event: current_event,
-            event_venues: remaining,
-            available_roles: available_roles
-          ), layout: false))
-        render turbo_stream: streams
-      end
-      format.html { redirect_to event_venues_path }
-    end
+    respond_with_destroyed(@event_venue)
   end
 
   private
@@ -118,6 +52,93 @@ class EventVenuesController < ApplicationController
     @event_venue = current_event.event_venues.find_by(id: params[:id])
     redirect_to event_venues_path, alert: "Venue assignment not found." unless @event_venue
   end
+
+  def respond_with_created(event_venue)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.remove(Views::EventVenues::EmptyRow.dom_id),
+          append_view(Views::EventVenues::Index.table_body_dom_id,
+            Views::EventVenues::Row.new(event_venue: event_venue)),
+          add_button_stream(current_event.event_venues.reload)
+        ]
+      end
+      format.html { redirect_to event_venues_path }
+    end
+  end
+
+  def respond_with_updated(event_venue)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          replace_view(Views::EventVenues::Row.dom_id(event_venue),
+            Views::EventVenues::Row.new(event_venue: event_venue)),
+          replace_view(Views::EventVenues::ShowHeader.dom_id(event_venue),
+            Views::EventVenues::ShowHeader.new(event_venue: event_venue)),
+          replace_view(Views::EventVenues::ShowContent.dom_id(event_venue),
+            Views::EventVenues::ShowContent.new(event_venue: event_venue))
+        ]
+      end
+      format.html { redirect_to event_venues_path }
+    end
+  end
+
+  def respond_with_destroyed(event_venue)
+    remaining = current_event.event_venues.includes(:address).order(:role)
+
+    respond_to do |format|
+      format.turbo_stream do
+        streams = [ turbo_stream.remove(Views::EventVenues::Row.dom_id(event_venue)) ]
+        if remaining.empty?
+          streams << append_view(Views::EventVenues::Index.table_body_dom_id, Views::EventVenues::EmptyRow.new)
+        end
+        streams << add_button_stream(remaining)
+        render turbo_stream: streams
+      end
+      format.html { redirect_to event_venues_path }
+    end
+  end
+
+  def respond_with_form_error(event_venue, alert:)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: replace_view(Views::EventVenues::Form.dom_id(event_venue), form_view(event_venue)),
+               status: :unprocessable_content
+      end
+      format.html { redirect_to event_venues_path, alert: alert }
+    end
+  end
+
+  def add_button_stream(event_venues)
+    replace_view(
+      Views::EventVenues::AddButton.dom_id,
+      Views::EventVenues::AddButton.new(
+        event: current_event,
+        event_venues: event_venues,
+        available_roles: available_roles
+      )
+    )
+  end
+
+  def form_view(event_venue)
+    Views::EventVenues::Form.new(
+      event_venue: event_venue,
+      available_roles: roles_for(event_venue),
+      sheet_mode: true,
+      form_id: Views::EventVenues::Form.dom_id(event_venue),
+      return_to_show: event_venue.new_record? && scoped_to_show?
+    )
+  end
+
+  # A venue reached through its own show page only ever offers the role it was opened for.
+  def roles_for(event_venue)
+    return available_roles_for_edit if event_venue.persisted?
+    return [ event_venue.role ].compact if scoped_to_show?
+
+    available_roles
+  end
+
+  def scoped_to_show? = params[:return_to] == "venue"
 
   def event_venue_params
     permitted = params.expect(
@@ -137,11 +158,11 @@ class EventVenuesController < ApplicationController
 
   def available_roles
     taken = current_event.event_venues.pluck(:role)
-    EventVenue.roles.keys.reject { |r| taken.include?(r) }
+    EventVenue.roles.keys.reject { |role| taken.include?(role) }
   end
 
   def available_roles_for_edit
     taken = current_event.event_venues.where.not(id: @event_venue.id).pluck(:role)
-    EventVenue.roles.keys.reject { |r| taken.include?(r) }
+    EventVenue.roles.keys.reject { |role| taken.include?(role) }
   end
 end

@@ -13,6 +13,8 @@ class Views::Guests::RsvpCount < Views::Base
 
   MUTED = "text-muted-foreground"
 
+  def self.dom_id(filter) = "guest-count-#{filter}"
+
   def initialize(filter:, count:)
     @filter = filter
     @count = count
@@ -20,7 +22,7 @@ class Views::Guests::RsvpCount < Views::Base
 
   def view_template
     sup(
-      id: "guest-count-#{@filter}",
+      id: self.class.dom_id(@filter),
       class: [ "self-start ml-0.5 text-[0.625rem] font-semibold leading-none tabular-nums", color_class ]
     ) { @count.to_s }
   end

@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Views::EventVenues::Form < Views::Base
+  def self.dom_id(event_venue)
+    event_venue.persisted? ? "event-venue-edit-form-#{event_venue.id}" : "event-venue-add-form"
+  end
+
   def initialize(event_venue:, available_roles:, sheet_mode: false, form_id: nil, return_to_show: false)
     @event_venue = event_venue
     @available_roles = available_roles

@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Views::EventSuppliers::Form < Views::Base
+  def self.dom_id(event_supplier)
+    event_supplier.persisted? ? "event-supplier-edit-form-#{event_supplier.id}" : "event-supplier-add-form"
+  end
+
   def initialize(event_supplier:, supplier_categories:, sheet_mode: false, form_id: nil)
     @event_supplier      = event_supplier
     @supplier_categories = supplier_categories

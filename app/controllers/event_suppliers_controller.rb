@@ -21,86 +21,23 @@ class EventSuppliersController < ApplicationController
     ).call
 
     if result.success?
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.remove("event-suppliers-empty-row"),
-            turbo_stream.append("event-suppliers-table-body",
-              render_to_string(Views::EventSuppliers::Row.new(event_supplier: result.event_supplier), layout: false)),
-            turbo_stream.replace("event-supplier-add-form",
-              render_to_string(Views::EventSuppliers::Form.new(
-                event_supplier:      EventSupplier.new,
-                supplier_categories: supplier_categories,
-                sheet_mode:          true,
-                form_id:             "event-supplier-add-form"
-              ), layout: false))
-          ]
-        end
-        format.html { redirect_to event_suppliers_path }
-      end
+      respond_with_created(result.event_supplier)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("event-supplier-add-form",
-            render_to_string(Views::EventSuppliers::Form.new(
-              event_supplier:      result.event_supplier,
-              supplier_categories: supplier_categories,
-              sheet_mode:          true,
-              form_id:             "event-supplier-add-form"
-            ), layout: false)),
-            status: :unprocessable_entity
-        end
-        format.html { redirect_to event_suppliers_path, alert: "Could not add supplier." }
-      end
+      respond_with_form_error(result.event_supplier, alert: "Could not add supplier.")
     end
   end
 
   def update
     if @event_supplier.update(event_supplier_params)
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.replace("event-supplier-row-#{@event_supplier.id}",
-              render_to_string(Views::EventSuppliers::Row.new(event_supplier: @event_supplier), layout: false)),
-            turbo_stream.replace(Views::EventSuppliers::ShowHeader.dom_id(@event_supplier),
-              render_to_string(Views::EventSuppliers::ShowHeader.new(event_supplier: @event_supplier), layout: false)),
-            turbo_stream.replace("event-supplier-show-content-#{@event_supplier.id}",
-              render_to_string(Views::EventSuppliers::ShowContent.new(event_supplier: @event_supplier), layout: false))
-          ]
-        end
-        format.html { redirect_to event_supplier_path(@event_supplier) }
-      end
+      respond_with_updated(@event_supplier)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace(
-            "event-supplier-edit-form-#{@event_supplier.id}",
-            render_to_string(Views::EventSuppliers::Form.new(
-              event_supplier:      @event_supplier,
-              supplier_categories: supplier_categories,
-              sheet_mode:          true,
-              form_id:             "event-supplier-edit-form-#{@event_supplier.id}"
-            ), layout: false)),
-            status: :unprocessable_entity
-        end
-        format.html { redirect_to event_supplier_path(@event_supplier), alert: "Could not update supplier." }
-      end
+      respond_with_form_error(@event_supplier, alert: "Could not update supplier.")
     end
   end
 
   def destroy
     @event_supplier.destroy
-    respond_to do |format|
-      format.turbo_stream do
-        streams = [ turbo_stream.remove("event-supplier-row-#{@event_supplier.id}") ]
-        if current_event.event_suppliers.empty?
-          streams << turbo_stream.append("event-suppliers-table-body",
-            render_to_string(Views::EventSuppliers::EmptyRow.new, layout: false))
-        end
-        render turbo_stream: streams
-      end
-      format.html { redirect_to event_suppliers_path }
-    end
+    respond_with_destroyed(@event_supplier)
   end
 
   private
@@ -108,6 +45,74 @@ class EventSuppliersController < ApplicationController
   def set_event_supplier
     @event_supplier = current_event.event_suppliers.find_by(id: params[:id])
     redirect_to event_suppliers_path, alert: "Supplier not found." unless @event_supplier
+  end
+
+  def respond_with_created(event_supplier)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.remove(Views::EventSuppliers::EmptyRow.dom_id),
+          append_view(Views::EventSuppliers::Index.table_body_dom_id,
+            Views::EventSuppliers::Row.new(event_supplier: event_supplier)),
+          replace_view(Views::EventSuppliers::Form.dom_id(EventSupplier.new), form_view(EventSupplier.new))
+        ]
+      end
+      format.html { redirect_to event_suppliers_path }
+    end
+  end
+
+  def respond_with_updated(event_supplier)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          replace_view(Views::EventSuppliers::Row.dom_id(event_supplier),
+            Views::EventSuppliers::Row.new(event_supplier: event_supplier)),
+          replace_view(Views::EventSuppliers::ShowHeader.dom_id(event_supplier),
+            Views::EventSuppliers::ShowHeader.new(event_supplier: event_supplier)),
+          replace_view(Views::EventSuppliers::ShowContent.dom_id(event_supplier),
+            Views::EventSuppliers::ShowContent.new(event_supplier: event_supplier))
+        ]
+      end
+      format.html { redirect_to event_supplier_path(event_supplier) }
+    end
+  end
+
+  def respond_with_destroyed(event_supplier)
+    respond_to do |format|
+      format.turbo_stream do
+        streams = [ turbo_stream.remove(Views::EventSuppliers::Row.dom_id(event_supplier)) ]
+        if current_event.event_suppliers.empty?
+          streams << append_view(Views::EventSuppliers::Index.table_body_dom_id, Views::EventSuppliers::EmptyRow.new)
+        end
+        render turbo_stream: streams
+      end
+      format.html { redirect_to event_suppliers_path }
+    end
+  end
+
+  def respond_with_form_error(event_supplier, alert:)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: replace_view(
+          Views::EventSuppliers::Form.dom_id(event_supplier),
+          form_view(event_supplier)
+        ), status: :unprocessable_content
+      end
+      format.html { redirect_to failure_path_for(event_supplier), alert: alert }
+    end
+  end
+
+  def failure_path_for(event_supplier)
+    event_supplier.persisted? ? event_supplier_path(event_supplier) : event_suppliers_path
+  end
+
+  def form_view(event_supplier)
+    Views::EventSuppliers::Form.new(
+      event_supplier:      event_supplier,
+      supplier_categories: supplier_categories,
+      sheet_mode:          true,
+      form_id:             Views::EventSuppliers::Form.dom_id(event_supplier)
+    )
   end
 
   def event_supplier_params

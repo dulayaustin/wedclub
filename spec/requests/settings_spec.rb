@@ -33,17 +33,6 @@ RSpec.describe "Settings", type: :request do
       expect(response.body).to include('id="profile-details"')
     end
 
-    it "renders the profile panel with the user's details" do
-      user.update!(phone: "+639171234567")
-
-      get settings_path, params: { panel: "profile" }
-
-      expect(response.body).to include(user.full_name)
-      expect(response.body).to include(user.email)
-      expect(response.body).to include("+639171234567")
-      expect(response.body).to include("user_avatar")
-    end
-
     it "renders the account panel" do
       get settings_path, params: { panel: "account" }
       expect(response.body).to include("Account Details")

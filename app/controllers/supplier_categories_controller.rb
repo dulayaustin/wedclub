@@ -5,96 +5,26 @@ class SupplierCategoriesController < ApplicationController
 
 
   def create
-    supplier_category = current_event.supplier_categories.new(supplier_category_params)
+    @supplier_category = current_event.supplier_categories.new(supplier_category_params)
 
-    if supplier_category.save
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.remove("supplier-categories-empty-row"),
-            turbo_stream.append("supplier-categories-table-body",
-              render_to_string(
-                Views::SupplierCategories::Row.new(supplier_category: supplier_category),
-                layout: false
-              )),
-            turbo_stream.replace("supplier-category-add-form",
-              render_to_string(
-                Views::SupplierCategories::Form.new(
-                  supplier_category: SupplierCategory.new,
-                  sheet_mode: true,
-                  form_id: "supplier-category-add-form"
-                ),
-                layout: false
-              ))
-          ]
-        end
-        format.html { redirect_to app_home, notice: "Supplier category added." }
-      end
+    if @supplier_category.save
+      respond_with_created(@supplier_category)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("supplier-category-add-form",
-            render_to_string(
-              Views::SupplierCategories::Form.new(
-                supplier_category: supplier_category,
-                sheet_mode: true,
-                form_id: "supplier-category-add-form"
-              ),
-              layout: false
-            )),
-            status: :unprocessable_entity
-        end
-        format.html { redirect_to app_home, alert: "Could not add supplier category." }
-      end
+      respond_with_form_error(@supplier_category, alert: "Could not add supplier category.")
     end
   end
 
   def update
     if @supplier_category.update(supplier_category_params)
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace(
-            "supplier-category-row-#{@supplier_category.id}",
-            render_to_string(
-              Views::SupplierCategories::Row.new(supplier_category: @supplier_category),
-              layout: false
-            ))
-        end
-        format.html { redirect_to app_home, notice: "Supplier category updated." }
-      end
+      respond_with_updated(@supplier_category)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace(
-            "supplier-category-edit-form-#{@supplier_category.id}",
-            render_to_string(
-              Views::SupplierCategories::Form.new(
-                supplier_category: @supplier_category,
-                sheet_mode: true,
-                form_id: "supplier-category-edit-form-#{@supplier_category.id}"
-              ),
-              layout: false
-            )),
-            status: :unprocessable_entity
-        end
-        format.html { redirect_to app_home, alert: "Could not update supplier category." }
-      end
+      respond_with_form_error(@supplier_category, alert: "Could not update supplier category.")
     end
   end
 
   def destroy
     @supplier_category.destroy
-    respond_to do |format|
-      format.turbo_stream do
-        streams = [ turbo_stream.remove("supplier-category-row-#{@supplier_category.id}") ]
-        if current_event.supplier_categories.empty?
-          streams << turbo_stream.append("supplier-categories-table-body",
-            render_to_string(Views::SupplierCategories::EmptyRow.new, layout: false))
-        end
-        render turbo_stream: streams
-      end
-      format.html { redirect_to app_home, notice: "Supplier category deleted." }
-    end
+    respond_with_destroyed(@supplier_category)
   end
 
   private
@@ -107,6 +37,66 @@ class SupplierCategoriesController < ApplicationController
       format.turbo_stream { head :not_found }
       format.html { redirect_to app_home, alert: "Supplier category not found." }
     end
+  end
+
+  def respond_with_created(supplier_category)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.remove(Views::SupplierCategories::EmptyRow.dom_id),
+          append_view(Views::SupplierCategories::Body.table_body_dom_id,
+            Views::SupplierCategories::Row.new(supplier_category: supplier_category)),
+          replace_view(Views::SupplierCategories::Form.dom_id(SupplierCategory.new), form_view(SupplierCategory.new))
+        ]
+      end
+      format.html { redirect_to app_home, notice: "Supplier category added." }
+    end
+  end
+
+  def respond_with_updated(supplier_category)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: replace_view(
+          Views::SupplierCategories::Row.dom_id(supplier_category),
+          Views::SupplierCategories::Row.new(supplier_category: supplier_category)
+        )
+      end
+      format.html { redirect_to app_home, notice: "Supplier category updated." }
+    end
+  end
+
+  def respond_with_destroyed(supplier_category)
+    respond_to do |format|
+      format.turbo_stream do
+        streams = [ turbo_stream.remove(Views::SupplierCategories::Row.dom_id(supplier_category)) ]
+        if current_event.supplier_categories.empty?
+          streams << append_view(Views::SupplierCategories::Body.table_body_dom_id,
+            Views::SupplierCategories::EmptyRow.new)
+        end
+        render turbo_stream: streams
+      end
+      format.html { redirect_to app_home, notice: "Supplier category deleted." }
+    end
+  end
+
+  def respond_with_form_error(supplier_category, alert:)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: replace_view(
+          Views::SupplierCategories::Form.dom_id(supplier_category),
+          form_view(supplier_category)
+        ), status: :unprocessable_content
+      end
+      format.html { redirect_to app_home, alert: alert }
+    end
+  end
+
+  def form_view(supplier_category)
+    Views::SupplierCategories::Form.new(
+      supplier_category: supplier_category,
+      sheet_mode: true,
+      form_id: Views::SupplierCategories::Form.dom_id(supplier_category)
+    )
   end
 
   def supplier_category_params

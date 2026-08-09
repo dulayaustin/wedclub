@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Checklists::Index < Views::Base
+  def self.table_body_dom_id = "checklists-table-body"
+
   def initialize(checklists:)
     @checklists = checklists
   end
@@ -21,7 +23,7 @@ class Views::Checklists::Index < Views::Base
             end
           end
         end
-        TableBody(id: "checklists-table-body") do
+        TableBody(id: self.class.table_body_dom_id) do
           if @checklists.any?
             @checklists.each do |checklist|
               render Views::Checklists::Row.new(checklist: checklist)
@@ -49,7 +51,7 @@ class Views::Checklists::Index < Views::Base
           render Views::Checklists::Form.new(
             checklist: Checklist.new,
             sheet_mode: true,
-            form_id: "checklist-add-form"
+            form_id: Views::Checklists::Form.dom_id(Checklist.new)
           )
         end
       end

@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class Views::Checklists::Body < Views::Base
+  def self.dom_id(checklist) = "checklist-body-#{checklist.id}"
+
   def initialize(checklist:)
     @checklist = checklist
   end
 
   def view_template
-    div(id: "checklist-body-#{@checklist.id}", class: "space-y-6") do
+    div(id: self.class.dom_id(@checklist), class: "space-y-6") do
       render_progress
 
       if groups.empty? && items.empty?
@@ -113,7 +115,7 @@ class Views::Checklists::Body < Views::Base
               checklist: @checklist,
               checklist_item: ChecklistItem.new(checklist_group: group),
               sheet_mode: true,
-              form_id: "checklist-item-form-group-#{group.id}",
+              form_id: Views::ChecklistItems::Form.group_dom_id(group),
               hide_group: true
             )
           end
@@ -140,7 +142,7 @@ class Views::Checklists::Body < Views::Base
               checklist: @checklist,
               checklist_group: group,
               sheet_mode: true,
-              form_id: "checklist-group-edit-form-#{group.id}"
+              form_id: Views::ChecklistGroups::Form.dom_id(checklist: @checklist, checklist_group: group)
             )
           end
         end

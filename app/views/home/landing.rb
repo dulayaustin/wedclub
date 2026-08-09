@@ -53,7 +53,7 @@ class Views::Home::Landing < Views::Base
           "Plan unforgettable weddings, effortlessly"
         end
         Text(class: "text-lg text-muted-foreground mb-8") do
-          "WedClub gives wedding planners one home for guests, venues, suppliers, and payments — so you can focus on the celebration, not the spreadsheets."
+          "With wedclub, wedding planners get one home for guests, venues, suppliers, and payments — so you can focus on the celebration, not the spreadsheets."
         end
         div(class: "flex items-center justify-center gap-3") do
           if current_user.present?
@@ -88,7 +88,7 @@ class Views::Home::Landing < Views::Base
   def render_footer
     footer(class: "border-t border-border") do
       div(class: "max-w-5xl mx-auto w-full px-4 py-8 flex items-center justify-between") do
-        Text(class: "text-sm text-muted-foreground") { "© #{Date.current.year} Wed Club" }
+        Text(class: "text-sm text-muted-foreground") { "© #{Date.current.year} wedclub" }
         Link(href: new_user_session_path, variant: :ghost, size: :sm) { "Sign In" } unless current_user.present?
       end
     end
@@ -97,7 +97,7 @@ class Views::Home::Landing < Views::Base
   def render_logo
     a(href: root_path, class: "inline-flex items-center gap-2 text-foreground no-underline") do
       div(class: "h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold") { "W" }
-      span(class: "font-semibold text-lg") { "WedClub" }
+      span(class: "font-semibold text-lg") { "wedclub" }
     end
   end
 end

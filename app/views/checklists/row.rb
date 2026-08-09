@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
 class Views::Checklists::Row < Views::Base
+  def self.dom_id(checklist) = "checklist-row-#{checklist.id}"
+
   def initialize(checklist:)
     @checklist = checklist
   end
 
   def view_template
     TableRow(
-      id:    "checklist-row-#{@checklist.id}",
+      id:    self.class.dom_id(@checklist),
       class: "cursor-pointer",
       data:  {
         controller:         "row-link",
@@ -49,7 +51,7 @@ class Views::Checklists::Row < Views::Base
                 render Views::Checklists::Form.new(
                   checklist: @checklist,
                   sheet_mode: true,
-                  form_id: "checklist-edit-form-#{@checklist.id}"
+                  form_id: Views::Checklists::Form.dom_id(@checklist)
                 )
               end
             end

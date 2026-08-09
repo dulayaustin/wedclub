@@ -56,7 +56,7 @@ class Views::Accounts::MemberRow < Views::Base
                data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
             input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
             input(type: :hidden, name: "user_id", value: user.id)
-            Button(type: :submit, size: :sm) { "Transfer" }
+            Button(type: :submit, variant: :primary, size: :sm) { "Transfer" }
           end
         end
       end

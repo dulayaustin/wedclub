@@ -3,9 +3,9 @@
 # Password input with a show/hide eye toggle, driven by the
 # password-visibility controller.
 class Views::Shared::PasswordField < Views::Base
-  TOGGLE_CLASSES = "absolute inset-y-0 right-0 flex items-center rounded-md px-3 " \
-                   "text-muted-foreground hover:text-foreground " \
-                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  TOGGLE_CLASSES = "absolute inset-y-0 right-0 h-full px-3 " \
+                   "text-muted-foreground hover:bg-transparent hover:text-foreground " \
+                   "focus-visible:ring-2"
 
   def initialize(id:, name:, label:, error: nil, required: true, **input_attrs)
     @id          = id
@@ -31,8 +31,9 @@ class Views::Shared::PasswordField < Views::Base
           **@input_attrs
         )
 
-        button(
-          type: "button",
+        Button(
+          type: :button,
+          variant: :ghost,
           tabindex: "-1",
           class: TOGGLE_CLASSES,
           aria_label: "Show password",

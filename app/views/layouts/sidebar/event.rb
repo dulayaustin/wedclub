@@ -58,7 +58,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
   def render_logo
     a(href: root_path, class: "flex items-center gap-2 text-sidebar-foreground no-underline") do
       div(class: "h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold shrink-0") { "W" }
-      span(class: "font-semibold group-data-[collapsible=icon]:hidden") { "Wed Club" }
+      span(class: "font-semibold group-data-[collapsible=icon]:hidden") { "wedclub" }
     end
     if current_event
       p(class: "text-xs text-sidebar-foreground/70 truncate px-2 group-data-[collapsible=icon]:hidden") { current_event.title }

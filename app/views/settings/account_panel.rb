@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
 class Views::Settings::AccountPanel < Views::Base
+  def self.dom_id = "account-details"
+
   def initialize(account:, current_user:)
     @account = account
     @current_user = current_user
   end
 
   def view_template
-    div(id: "account-details", class: "space-y-6") do
+    div(id: self.class.dom_id, class: "space-y-6") do
       div(class: "flex items-start justify-between gap-3") do
         div do
           Heading(level: 2) { "Account Details" }
@@ -57,7 +59,7 @@ class Views::Settings::AccountPanel < Views::Base
           SheetTitle { "Edit Account" }
         end
         SheetMiddle do
-          render Views::Accounts::Form.new(account: @account, form_id: "account-settings-form")
+          render Views::Accounts::Form.new(account: @account, form_id: Views::Accounts::Form.dom_id)
         end
       end
     end

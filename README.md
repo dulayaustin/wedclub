@@ -1,6 +1,6 @@
-# WedClub
+# wedclub
 
-WedClub is a wedding organizer app **for couples to plan their own wedding**. A couple signs up, creates their wedding (an **event**), and manages everything that goes into the big day
+A wedding organizer app **for couples to plan their own wedding**. A couple signs up, creates their wedding (an **event**), and manages everything that goes into the big day
 from one place: the **guest list**, the **venues**, the **suppliers/vendors**, and the
 **money** — contracts, payment schedules, and recorded payments.
 
@@ -269,7 +269,7 @@ available everywhere.
 Create/edit forms are rendered inside a RubyUI **Sheet** on the index page — **not** on
 separate `new`/`edit` routes. Controllers only implement `index`, `create`, `update`,
 `destroy`. On success the controller returns `turbo_stream` actions to mutate the table row in
-place; on failure it re-renders the form with `status: :unprocessable_entity` so the sheet
+place; on failure it re-renders the form with `status: :unprocessable_content` so the sheet
 stays open. (See the "Sheet forms with Turbo" section of `CLAUDE.md` for the must-follow
 details — including always rendering `FormFieldError`.)
 

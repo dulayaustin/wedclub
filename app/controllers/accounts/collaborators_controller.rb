@@ -7,26 +7,10 @@ class Accounts::CollaboratorsController < ApplicationController
       account: @account, inviter: current_user, params: collaborator_params
     ).call
 
-    respond_to do |format|
-      if result.success?
-        format.turbo_stream do
-          render turbo_stream: [
-            replace_members_stream,
-            turbo_stream.replace("collaborator-add-form",
-              render_to_string(Views::Accounts::CollaboratorForm.new(account: @account,
-                invite: AccountCollaboratorInvite.new, form_id: "collaborator-add-form"), layout: false))
-          ]
-        end
-        format.html { redirect_to app_home, notice: "Invite sent to #{result.invite.email}." }
-      else
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("collaborator-add-form",
-            render_to_string(Views::Accounts::CollaboratorForm.new(account: @account,
-              invite: result.invite, form_id: "collaborator-add-form"), layout: false)),
-            status: :unprocessable_entity
-        end
-        format.html { redirect_to app_home, alert: result.error }
-      end
+    if result.success?
+      respond_with_created(result.invite)
+    else
+      respond_with_form_error(result.invite, alert: result.error)
     end
   end
 
@@ -34,10 +18,7 @@ class Accounts::CollaboratorsController < ApplicationController
     invite = @account.account_collaborator_invites.find(params[:id])
     invite.destroy
 
-    respond_to do |format|
-      format.turbo_stream { render turbo_stream: replace_members_stream }
-      format.html { redirect_to app_home, notice: "Invite revoked." }
-    end
+    respond_with_destroyed
   end
 
   private
@@ -55,9 +36,47 @@ class Accounts::CollaboratorsController < ApplicationController
     end
   end
 
-  def replace_members_stream
-    turbo_stream.replace("account-members",
-      render_to_string(Views::Accounts::MembersList.new(account: @account, current_user: current_user), layout: false))
+  def respond_with_created(invite)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [ members_list_stream, collaborator_form_stream(AccountCollaboratorInvite.new) ]
+      end
+      format.html { redirect_to app_home, notice: "Invite sent to #{invite.email}." }
+    end
+  end
+
+  def respond_with_destroyed
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: members_list_stream }
+      format.html { redirect_to app_home, notice: "Invite revoked." }
+    end
+  end
+
+  def respond_with_form_error(invite, alert:)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: collaborator_form_stream(invite), status: :unprocessable_content
+      end
+      format.html { redirect_to app_home, alert: alert }
+    end
+  end
+
+  def members_list_stream
+    replace_view(
+      Views::Accounts::MembersList.dom_id,
+      Views::Accounts::MembersList.new(account: @account, current_user: current_user)
+    )
+  end
+
+  def collaborator_form_stream(invite)
+    replace_view(
+      Views::Accounts::CollaboratorForm.dom_id,
+      Views::Accounts::CollaboratorForm.new(
+        account: @account,
+        invite:  invite,
+        form_id: Views::Accounts::CollaboratorForm.dom_id
+      )
+    )
   end
 
   def collaborator_params

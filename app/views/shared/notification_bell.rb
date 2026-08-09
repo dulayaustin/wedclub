@@ -6,8 +6,10 @@
 class Views::Shared::NotificationBell < Views::Base
   DISPLAY_LIMIT = 10
 
+  def self.dom_id = "notification-bell"
+
   def view_template
-    div(id: "notification-bell", class: "shrink-0") do
+    div(id: self.class.dom_id, class: "shrink-0") do
       render_menu if current_account
     end
   end
@@ -105,7 +107,7 @@ class Views::Shared::NotificationBell < Views::Base
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch")
 
-      button(type: "submit", class: item_class(notification)) do
+      Button(type: :submit, variant: :ghost, class: item_class(notification)) do
         render_unread_dot(notification)
         div(class: "flex min-w-0 flex-1 flex-col gap-0.5 text-left") do
           span(class: title_class(notification)) { notification.title }
@@ -138,8 +140,7 @@ class Views::Shared::NotificationBell < Views::Base
 
   def item_class(notification)
     [
-      "flex w-full cursor-pointer items-start gap-2 rounded-sm px-2 py-1.5 text-sm",
-      "transition-colors hover:bg-accent hover:text-accent-foreground",
+      "flex h-auto w-full items-start justify-start gap-2 rounded-sm px-2 py-1.5 text-sm whitespace-normal",
       ("text-muted-foreground" if notification.read?)
     ]
   end

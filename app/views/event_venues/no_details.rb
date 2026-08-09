@@ -25,7 +25,7 @@ class Views::EventVenues::NoDetails < Views::Base
                 event_venue: @event.event_venues.build(role: @role),
                 available_roles: [ @role ],
                 sheet_mode: true,
-                form_id: "event-venue-add-form",
+                form_id: Views::EventVenues::Form.dom_id(EventVenue.new),
                 return_to_show: true
               )
             end

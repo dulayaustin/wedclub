@@ -83,7 +83,7 @@ class Views::ChecklistItems::Row < Views::Base
               checklist: @item.checklist,
               checklist_item: @item,
               sheet_mode: true,
-              form_id: "checklist-item-edit-form-#{@item.id}"
+              form_id: Views::ChecklistItems::Form.dom_id(checklist: @item.checklist, checklist_item: @item)
             )
           end
         end

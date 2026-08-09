@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class Views::Settings::ProfilePanel < Views::Base
+  def self.dom_id = "profile-details"
+
   def initialize(user:)
     @user = user
   end
 
   def view_template
-    div(id: "profile-details", class: "space-y-6") do
+    div(id: self.class.dom_id, class: "space-y-6") do
       div(class: "flex items-start justify-between gap-3") do
         div do
           Heading(level: 2) { "Profile" }
@@ -64,7 +66,7 @@ class Views::Settings::ProfilePanel < Views::Base
           SheetTitle { "Edit Profile" }
         end
         SheetMiddle do
-          render Views::Users::Form.new(user: @user, form_id: "profile-settings-form")
+          render Views::Users::Form.new(user: @user, form_id: Views::Users::Form.dom_id)
         end
       end
     end

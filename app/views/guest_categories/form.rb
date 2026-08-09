@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Views::GuestCategories::Form < Views::Base
+  def self.dom_id(guest_category)
+    guest_category.persisted? ? "guest-category-edit-form-#{guest_category.id}" : "guest-category-add-form"
+  end
+
   def initialize(guest_category:, sheet_mode: false, form_id: nil)
     @guest_category = guest_category
     @sheet_mode = sheet_mode

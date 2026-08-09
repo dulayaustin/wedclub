@@ -14,7 +14,7 @@ class Views::Users::Registrations::New < Views::Base
         div(class: "mb-8 text-center") do
           a(href: root_path, class: "inline-flex items-center gap-2 text-foreground no-underline justify-center mb-4") do
             div(class: "h-10 w-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold") { "W" }
-            span(class: "font-semibold text-lg") { "WedClub" }
+            span(class: "font-semibold text-lg") { "wedclub" }
           end
           Heading(level: 1, class: "text-2xl") { "Create your account" }
           Text(class: "text-muted-foreground mt-1") { "Set up your wedding in minutes" }

@@ -6,6 +6,6 @@ class AccountCollaboratorMailer < ApplicationMailer
     @role    = invite.role.humanize
     @url     = collaboration_url(token: invite.token)
 
-    mail(to: invite.email, subject: "You're invited to help manage #{@account.name} on WedClub")
+    mail(to: invite.email, subject: "You're invited to help manage #{@account.name} on wedclub")
   end
 end

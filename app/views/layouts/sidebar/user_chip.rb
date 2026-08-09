@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class Views::Layouts::Sidebar::UserChip < Views::Base
+  def self.dom_id = "sidebar-user-chip"
+
   def initialize(user:)
     @user = user
   end
 
   def view_template
-    div(id: "sidebar-user-chip",
+    div(id: self.class.dom_id,
       class: "relative flex items-center gap-2 px-2 mb-2 " \
              "group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0") do
       Avatar(size: :sm, class: "peer/menu-button") do

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Accounts::Form < Views::Base
+  def self.dom_id = "account-settings-form"
+
   def initialize(account:, form_id: nil)
     @account = account
     @form_id = form_id

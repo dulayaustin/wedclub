@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class Views::GuestCategories::Row < Views::Base
+  def self.dom_id(guest_category) = "guest-category-row-#{guest_category.id}"
+
   def initialize(guest_category:)
     @guest_category = guest_category
   end
 
   def view_template
-    TableRow(id: "guest-category-row-#{@guest_category.id}") do
+    TableRow(id: self.class.dom_id(@guest_category)) do
       TableCell { @guest_category.name }
       TableCell { "#{guests_count} #{"guest".pluralize(guests_count)}" }
       TableCell(class: "text-right") do
@@ -30,7 +32,7 @@ class Views::GuestCategories::Row < Views::Base
                 render Views::GuestCategories::Form.new(
                   guest_category: @guest_category,
                   sheet_mode: true,
-                  form_id: "guest-category-edit-form-#{@guest_category.id}"
+                  form_id: Views::GuestCategories::Form.dom_id(@guest_category)
                 )
               end
             end

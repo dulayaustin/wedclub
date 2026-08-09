@@ -57,7 +57,7 @@ class Views::EventSuppliers::Row < Views::Base
                     event_supplier:      @event_supplier,
                     supplier_categories: supplier_categories_for_edit,
                     sheet_mode:          true,
-                    form_id:             "event-supplier-edit-form-#{@event_supplier.id}"
+                    form_id:             Views::EventSuppliers::Form.dom_id(@event_supplier)
                   )
                 end
               end
@@ -85,7 +85,7 @@ class Views::EventSuppliers::Row < Views::Base
                     payable:      @event_supplier,
                     parent_param: "event_supplier",
                     form_url:     event_supplier_contracts_path(@event_supplier),
-                    form_id:      "event-supplier-contract-form-#{@event_supplier.id}"
+                    form_id:      Views::Shared::ContractForm.dom_id(@event_supplier)
                   )
                 end
               end
@@ -112,7 +112,7 @@ class Views::EventSuppliers::Row < Views::Base
                   payable:      @event_supplier,
                   parent_param: "event_supplier",
                   form_url:     event_supplier_packages_path(@event_supplier),
-                  form_id:      "event-supplier-packages-form-#{@event_supplier.id}"
+                  form_id:      Views::Shared::PackagesForm.dom_id(@event_supplier)
                 )
               end
             end
@@ -148,12 +148,12 @@ class Views::EventSuppliers::Row < Views::Base
                 input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
                 input(type: :hidden, name: "_method", value: "patch")
                 input(type: :hidden, name: "event_supplier[status]", value: "booked")
-                Button(type: :submit, size: :sm, class: "bg-green-600 text-white shadow hover:bg-green-700") { "Book" }
+                Button(type: :submit, variant: :success, size: :sm) { "Book" }
               end
             else
               Tooltip do
                 TooltipTrigger(class: "cursor-not-allowed") do
-                  Button(type: :button, size: :sm, disabled: true, class: "bg-green-600 text-white shadow") { "Book" }
+                  Button(variant: :success, size: :sm, disabled: true) { "Book" }
                 end
                 TooltipContent { "Add an Actual Cost before booking" }
               end

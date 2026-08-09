@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Guests::Row < Views::Base
+  def self.dom_id(guest) = "guest-row-#{guest.id}"
+
   # label is the stable accessible name; the tooltip shows `action` when the option is
   # not the current answer and `state` when it is.
   Option = Data.define(:status, :icon, :label, :action, :state, :active_classes)
@@ -8,13 +10,13 @@ class Views::Guests::Row < Views::Base
   RSVP_OPTIONS = [
     Option.new(status: "attending", icon: "check", label: "Attending",
       action: "Mark as attending", state: "Attending",
-      active_classes: "bg-success/10 text-success"),
+      active_classes: "bg-success/10 text-success hover:bg-success/20 hover:text-success"),
     Option.new(status: "declined", icon: "x-mark", label: "Declined",
       action: "Mark as declined", state: "Declined",
-      active_classes: "bg-destructive/10 text-destructive"),
+      active_classes: "bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"),
     Option.new(status: "no_reply", icon: "minus", label: "No reply",
       action: "Clear reply", state: "No reply yet",
-      active_classes: "bg-muted text-muted-foreground")
+      active_classes: "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground")
   ].freeze
 
   def initialize(guest:)
@@ -22,7 +24,7 @@ class Views::Guests::Row < Views::Base
   end
 
   def view_template
-    TableRow(id: "guest-row-#{@guest.id}") do
+    TableRow(id: self.class.dom_id(@guest)) do
       TableCell(class: "w-px align-top md:align-middle") { render_rsvp_control }
       TableCell(class: "align-top md:align-middle") do
         div(class: "font-medium md:font-normal") do
@@ -66,7 +68,7 @@ class Views::Guests::Row < Views::Base
                   guest: @guest,
                   categories: @guest.event.guest_categories,
                   sheet_mode: true,
-                  form_id: "guest-edit-form-#{@guest.id}"
+                  form_id: Views::Guests::Form.dom_id(@guest)
                 )
               end
             end
@@ -123,14 +125,16 @@ class Views::Guests::Row < Views::Base
 
     Tooltip do
       TooltipTrigger do
-        button(
+        Button(
           type: :submit,
+          variant: :ghost,
+          size: :sm,
+          icon: true,
           name: "guest[rsvp_status]",
           value: option.status,
           aria: { label: option.label, pressed: active.to_s },
           class: [
-            "flex size-6 items-center justify-center rounded transition-colors cursor-pointer",
-            "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+            "rounded",
             active ? option.active_classes : "text-muted-foreground/40 hover:bg-accent hover:text-foreground"
           ]
         ) { heroicon option.icon, variant: :outline, options: { class: "size-4" } }

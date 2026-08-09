@@ -60,7 +60,7 @@ RSpec.describe "ContactPersons", type: :request do
         params:  { contact_person: { name: "" }, scope: "event-supplier-contacts-#{event_supplier.id}-row" },
         headers: turbo_headers
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(event_supplier.contact_persons).to be_empty
       expect(response.body).to include(%(id="event-supplier-contacts-#{event_supplier.id}-row-new"))
       expect(response.body).to include("can&#39;t be blank")
@@ -124,7 +124,7 @@ RSpec.describe "ContactPersons", type: :request do
         params:  { contact_person: { name: "" }, scope: "event-supplier-contacts-#{event_supplier.id}-row" },
         headers: turbo_headers
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(person.reload.name).to eq("Old Name")
       expect(response.body).to include(%(id="event-supplier-contacts-#{event_supplier.id}-row-person-#{person.id}"))
     end

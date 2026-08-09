@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::EventSuppliers::Index < Views::Base
+  def self.table_body_dom_id = "event-suppliers-table-body"
+
   def initialize(event_suppliers:, supplier_categories:)
     @event_suppliers     = event_suppliers
     @supplier_categories = supplier_categories
@@ -20,10 +22,10 @@ class Views::EventSuppliers::Index < Views::Base
             end
           end
         end
-        TableBody(id: "event-suppliers-table-body") do
+        TableBody(id: self.class.table_body_dom_id) do
           if @event_suppliers.any?
-            @event_suppliers.each do |es|
-              render Views::EventSuppliers::Row.new(event_supplier: es)
+            @event_suppliers.each do |event_supplier|
+              render Views::EventSuppliers::Row.new(event_supplier: event_supplier)
             end
           else
             render Views::EventSuppliers::EmptyRow.new
@@ -49,7 +51,7 @@ class Views::EventSuppliers::Index < Views::Base
             event_supplier:      EventSupplier.new,
             supplier_categories: @supplier_categories,
             sheet_mode:          true,
-            form_id:             "event-supplier-add-form"
+            form_id:             Views::EventSuppliers::Form.dom_id(EventSupplier.new)
           )
         end
       end
