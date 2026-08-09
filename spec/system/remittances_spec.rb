@@ -41,6 +41,31 @@ RSpec.describe "Payments", type: :system, js: true do
       expect(payment.payment_method).to eq("cash")
       expect(payment.payment_term_id).to be_nil
     end
+
+    it "renders multi-line notes in full, preserving the line breaks" do
+      long_line = "Coordinate with the venue coordinator about the final setup time before the ceremony."
+      notes     = "Deposit received in cash.\nBalance due on delivery.\n#{long_line}"
+
+      visit event_supplier_path(supplier)
+
+      within("#event-supplier-show-content-#{supplier.id}") do
+        click_button "Record Payment"
+      end
+
+      within("form#remittance-add-form-supplier-#{supplier.id}") do
+        find("#remittance_add_form_supplier_#{supplier.id}_amount").set("2000")
+        choose_payment_method("cash")
+        find("#remittance_add_form_supplier_#{supplier.id}_notes").set(notes)
+        click_button "Record Payment"
+      end
+
+      expect(page).to have_text("Paid ₱2,000.00 of ₱5,000.00")
+      payment = supplier.reload.remittances.first
+
+      row = find("#remittance-row-#{payment.id}")
+      expect(row.text).to include("Deposit received in cash.\nBalance due on delivery.")
+      expect(row.text).to include(long_line)
+    end
   end
 
   describe "recording a payment against a specific term" do
