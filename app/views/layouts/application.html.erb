@@ -37,5 +37,6 @@
     <main>
       <%= yield %>
     </main>
+    <%= render RubyUI::ToastRegion.new(position: :bottom_right, flash: flash, aria_label: "Toast notifications") %>
   </body>
 </html>

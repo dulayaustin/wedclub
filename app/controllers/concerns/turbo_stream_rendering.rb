@@ -14,4 +14,8 @@ module TurboStreamRendering
   def prepend_view(dom_id, view)
     turbo_stream.prepend(dom_id, render_to_string(view, layout: false))
   end
+
+  def toast_stream(message, variant: :success)
+    helpers.turbo_stream_action_tag(:toast, title: message, variant: variant)
+  end
 end

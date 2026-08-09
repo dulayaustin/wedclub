@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
 class Views::Shared::AttachmentForm < Views::Base
-  def initialize(payable:, parent_param:, attachment_name:, label:, saved_message:, form_url:, form_id:)
+  def initialize(payable:, parent_param:, attachment_name:, label:, form_url:, form_id:)
     @payable         = payable
     @parent_param    = parent_param
     @attachment_name = attachment_name
     @label           = label
-    @saved_message   = saved_message
     @form_url        = form_url
     @form_id         = form_id
   end
@@ -25,17 +24,6 @@ class Views::Shared::AttachmentForm < Views::Base
     ) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "form_id", value: @form_id)
-
-      template(data: { attachment_form_target: "toast" }) do
-        div(class: "fixed bottom-4 right-4 z-50 transition duration-300 opacity-0 translate-y-2") do
-          Alert(variant: :success, class: "shadow-lg w-auto") do
-            div(class: "flex items-center gap-2") do
-              heroicon "check-circle", variant: :outline, options: { class: "size-5 shrink-0" }
-              AlertDescription { @saved_message }
-            end
-          end
-        end
-      end
 
       FormField do
         FormFieldLabel(for: field_id, class: "cursor-pointer") { @label }

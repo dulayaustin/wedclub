@@ -11,7 +11,7 @@ class EventsController < ApplicationController
     if @event.update(event_params)
       respond_with_updated(@event)
     else
-      respond_with_form_error(@event)
+      respond_with_form_error(@event, alert: "Could not update event.")
     end
   end
 
@@ -23,27 +23,34 @@ class EventsController < ApplicationController
   end
 
   def respond_with_updated(event)
+    notice = "Event updated."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           replace_view(Views::Events::ShowHeader.dom_id(event), Views::Events::ShowHeader.new(event: event)),
           replace_view(Views::Events::ShowContent.dom_id(event),
-            Views::Events::ShowContent.new(event: event, overview: overview))
+            Views::Events::ShowContent.new(event: event, overview: overview)),
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to event_path(event), notice: "Event updated." }
+      format.html { redirect_to event_path(event), notice: notice }
     end
   end
 
-  def respond_with_form_error(event)
+  def respond_with_form_error(event, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(
-          Views::Events::Form.dom_id(event),
-          Views::Events::Form.new(event: event, sheet_mode: true, form_id: Views::Events::Form.dom_id(event))
-        ), status: :unprocessable_content
+        render turbo_stream: [
+          replace_view(
+            Views::Events::Form.dom_id(event),
+            Views::Events::Form.new(event: event, sheet_mode: true, form_id: Views::Events::Form.dom_id(event))
+          ),
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html do
+        flash.now[:alert] = alert
         render Views::Events::Show.new(event: event, overview: overview), status: :unprocessable_content
       end
     end

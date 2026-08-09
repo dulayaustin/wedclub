@@ -18,7 +18,7 @@ class ChecklistItemsController < ApplicationController
     checklist = @checklist_item.checklist
 
     if @checklist_item.update(update_item_params)
-      respond_with_refresh(checklist, notice: "Item updated.")
+      respond_with_refresh(checklist, notice: ("Item updated." unless done_toggle?))
     else
       respond_with_form_error(checklist, @checklist_item, alert: "Could not update item.")
     end
@@ -28,7 +28,7 @@ class ChecklistItemsController < ApplicationController
     checklist = @checklist_item.checklist
     @checklist_item.destroy
 
-    respond_with_refresh(checklist, notice: "Item deleted.")
+    respond_with_refresh(checklist)
   end
 
   def reorder
@@ -55,17 +55,23 @@ class ChecklistItemsController < ApplicationController
   end
 
   def respond_with_created(checklist)
+    notice = "Item added."
+
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [ replace_body(checklist), reset_item_form(checklist) ]
+        render turbo_stream: [ replace_body(checklist), reset_item_form(checklist), toast_stream(notice) ]
       end
-      format.html { redirect_to checklist_path(checklist), notice: "Item added." }
+      format.html { redirect_to checklist_path(checklist), notice: notice }
     end
   end
 
-  def respond_with_refresh(checklist, notice:)
+  def respond_with_refresh(checklist, notice: nil)
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: replace_body(checklist) }
+      format.turbo_stream do
+        streams = [ replace_body(checklist) ]
+        streams << toast_stream(notice) if notice.present?
+        render turbo_stream: streams
+      end
       format.html { redirect_to checklist_path(checklist), notice: notice }
     end
   end
@@ -75,16 +81,19 @@ class ChecklistItemsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(
-          form_id,
-          Views::ChecklistItems::Form.new(
-            checklist: checklist,
-            checklist_item: checklist_item,
-            sheet_mode: true,
-            form_id: form_id,
-            hide_group: Views::ChecklistItems::Form.group_scoped?(form_id)
-          )
-        ), status: :unprocessable_content
+        render turbo_stream: [
+          replace_view(
+            form_id,
+            Views::ChecklistItems::Form.new(
+              checklist: checklist,
+              checklist_item: checklist_item,
+              sheet_mode: true,
+              form_id: form_id,
+              hide_group: Views::ChecklistItems::Form.group_scoped?(form_id)
+            )
+          ),
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html { redirect_to checklist_path(checklist), alert: alert }
     end
@@ -117,6 +126,10 @@ class ChecklistItemsController < ApplicationController
     return candidate if Views::ChecklistItems::Form.add_form_id?(candidate)
 
     Views::ChecklistItems::Form.dom_id(checklist: @checklist, checklist_item: ChecklistItem.new)
+  end
+
+  def done_toggle?
+    update_item_params.keys == [ "done" ]
   end
 
   def reorder_params

@@ -53,28 +53,34 @@ class GuestsController < ApplicationController
   end
 
   def respond_with_created(guest)
+    notice = "Guest added."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::Guests::EmptyRow.dom_id),
           prepend_view(Views::Guests::Index.table_body_dom_id, Views::Guests::Row.new(guest: guest)),
           replace_view(Views::Guests::Form.dom_id(Guest.new), form_view(Guest.new)),
-          *rsvp_count_streams
+          *rsvp_count_streams,
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to guests_path }
+      format.html { redirect_to guests_path, notice: notice }
     end
   end
 
   def respond_with_updated(guest)
+    notice = "Guest updated."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           replace_view(Views::Guests::Row.dom_id(guest), Views::Guests::Row.new(guest: guest)),
-          *rsvp_count_streams
+          *rsvp_count_streams,
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to guests_path, notice: "Guest updated." }
+      format.html { redirect_to guests_path, notice: notice }
     end
   end
 
@@ -87,15 +93,17 @@ class GuestsController < ApplicationController
         end
         render turbo_stream: streams.concat(rsvp_count_streams)
       end
-      format.html { redirect_to guests_path, notice: "Guest deleted." }
+      format.html { redirect_to guests_path }
     end
   end
 
   def respond_with_form_error(guest, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(Views::Guests::Form.dom_id(guest), form_view(guest)),
-               status: :unprocessable_content
+        render turbo_stream: [
+          replace_view(Views::Guests::Form.dom_id(guest), form_view(guest)),
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html { redirect_to guests_path, alert: alert }
     end

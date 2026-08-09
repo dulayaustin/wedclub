@@ -21,7 +21,6 @@ class Views::Users::Registrations::New < Views::Base
         end
 
         div(class: "bg-card border border-border rounded-lg shadow-sm p-8") do
-          render_flash
           Form(action: user_registration_path, method: :post, class: "space-y-8", data: { turbo: "false" }) do
             input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
 

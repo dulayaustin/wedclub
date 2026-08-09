@@ -14,8 +14,6 @@ class Views::Collaborations::Show < Views::Base
         render_header
 
         div(class: "bg-card border border-border rounded-lg shadow-sm p-8") do
-          render_flash
-
           if @invite.nil? || !@invite.pending?
             render_invalid
           elsif @current_user

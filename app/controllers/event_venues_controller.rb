@@ -54,20 +54,25 @@ class EventVenuesController < ApplicationController
   end
 
   def respond_with_created(event_venue)
+    notice = "Venue added."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::EventVenues::EmptyRow.dom_id),
           append_view(Views::EventVenues::Index.table_body_dom_id,
             Views::EventVenues::Row.new(event_venue: event_venue)),
-          add_button_stream(current_event.event_venues.reload)
+          add_button_stream(current_event.event_venues.reload),
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to event_venues_path }
+      format.html { redirect_to event_venues_path, notice: notice }
     end
   end
 
   def respond_with_updated(event_venue)
+    notice = "Venue updated."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
@@ -76,10 +81,11 @@ class EventVenuesController < ApplicationController
           replace_view(Views::EventVenues::ShowHeader.dom_id(event_venue),
             Views::EventVenues::ShowHeader.new(event_venue: event_venue)),
           replace_view(Views::EventVenues::ShowContent.dom_id(event_venue),
-            Views::EventVenues::ShowContent.new(event_venue: event_venue))
+            Views::EventVenues::ShowContent.new(event_venue: event_venue)),
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to event_venues_path }
+      format.html { redirect_to event_venues_path, notice: notice }
     end
   end
 
@@ -102,8 +108,10 @@ class EventVenuesController < ApplicationController
   def respond_with_form_error(event_venue, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(Views::EventVenues::Form.dom_id(event_venue), form_view(event_venue)),
-               status: :unprocessable_content
+        render turbo_stream: [
+          replace_view(Views::EventVenues::Form.dom_id(event_venue), form_view(event_venue)),
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html { redirect_to event_venues_path, alert: alert }
     end

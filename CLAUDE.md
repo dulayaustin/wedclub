@@ -166,6 +166,30 @@ end
 
 **Strong params** stay at the bottom, one method per shape, using `params.expect`. Name them for the action when create and update permit different attributes (`create_item_params` / `update_item_params`). Params methods are the only place `params` is read for attributes — services receive pre-filtered hashes.
 
+**Toast feedback**
+
+Every create and update toasts; **deletes are silent**. `TurboStreamRendering#toast_stream(message, variant:)` builds a `<turbo-stream action="toast">` that the `ruby-ui--toaster` controller turns into a floating toast.
+
+Hoist the copy into a local so the stream and the HTML fallback can never drift:
+
+```ruby
+def respond_with_updated(guest_category)
+  notice = "Guest category updated."
+
+  respond_to do |format|
+    format.turbo_stream do
+      render turbo_stream: [ replace_view(...), toast_stream(notice) ]
+    end
+    format.html { redirect_to app_home, notice: notice }
+  end
+end
+```
+
+- `respond_with_form_error` appends `toast_stream(alert, variant: :error)` and keeps `status: :unprocessable_content`.
+- `respond_with_destroyed` gets no toast **and no `notice:`** on its HTML branch — a flash would toast on the redirect path.
+- When one responder serves create/update *and* destroy, give it `notice: nil` and push the toast conditionally (`streams << toast_stream(notice) if notice.present?`); the destroy call site passes nothing. Same trick for auto-submitting toggles that reuse `update` (see `ChecklistItemsController#done_toggle?`).
+- The `format.html` path needs no `toast_stream`: `Views::Layouts::Application` mounts `RubyUI::ToastRegion(flash: flash)`, which server-renders flash as toasts. There is no inline flash banner — `render_flash` is gone.
+
 Reference implementations: `app/controllers/guest_categories_controller.rb` (simple CRUD), `app/controllers/event_venues_controller.rb` (service + conditional streams), `app/controllers/accounts_controller.rb` (non-CRUD member action).
 
 ### Service objects for complex controller actions

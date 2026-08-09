@@ -20,18 +20,21 @@ class ProfilesController < ApplicationController
   end
 
   def respond_with_updated
+    notice = "Profile updated."
+
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [ profile_panel_stream, sidebar_user_stream ]
+        render turbo_stream: [ profile_panel_stream, sidebar_user_stream, toast_stream(notice) ]
       end
-      format.html { redirect_to app_home }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
   def respond_with_form_error(alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: profile_form_stream, status: :unprocessable_content
+        render turbo_stream: [ profile_form_stream, toast_stream(alert, variant: :error) ],
+               status: :unprocessable_content
       end
       format.html { redirect_to app_home, alert: alert }
     end

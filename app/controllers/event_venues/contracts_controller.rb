@@ -11,7 +11,7 @@ class EventVenues::ContractsController < ApplicationController
     ).call
 
     if result.success?
-      respond_with_refresh
+      respond_with_refresh(notice: "Contract saved.")
     else
       @event_venue.errors.add(:contracts, "Please choose a file to upload.")
       respond_with_form_error(alert: "Could not update contract.")
@@ -32,16 +32,23 @@ class EventVenues::ContractsController < ApplicationController
     redirect_to event_venues_path, alert: "Venue assignment not found." unless @event_venue
   end
 
-  def respond_with_refresh
+  def respond_with_refresh(notice: nil)
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: success_streams }
-      format.html { redirect_to event_venue_path(@event_venue) }
+      format.turbo_stream do
+        streams = success_streams
+        streams << toast_stream(notice) if notice.present?
+        render turbo_stream: streams
+      end
+      format.html { redirect_to event_venue_path(@event_venue), notice: notice }
     end
   end
 
   def respond_with_form_error(alert:)
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: form_error_stream, status: :unprocessable_content }
+      format.turbo_stream do
+        render turbo_stream: [ form_error_stream, toast_stream(alert, variant: :error) ],
+               status: :unprocessable_content
+      end
       format.html { redirect_to event_venue_path(@event_venue), alert: alert }
     end
   end

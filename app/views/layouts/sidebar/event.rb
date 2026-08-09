@@ -18,7 +18,6 @@ class Views::Layouts::Sidebar::Event < Views::Base
       end
       SidebarInset(class: "overflow-auto p-4 md:p-8") do
         render_topbar
-        render_flash
         yield
       end
     end

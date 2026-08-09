@@ -40,28 +40,36 @@ class GuestCategoriesController < ApplicationController
   end
 
   def respond_with_created(guest_category)
+    notice = "Guest category added."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::GuestCategories::EmptyRow.dom_id),
           append_view(Views::GuestCategories::Body.table_body_dom_id,
             Views::GuestCategories::Row.new(guest_category: guest_category)),
-          replace_view(Views::GuestCategories::Form.dom_id(GuestCategory.new), form_view(GuestCategory.new))
+          replace_view(Views::GuestCategories::Form.dom_id(GuestCategory.new), form_view(GuestCategory.new)),
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to app_home, notice: "Guest category added." }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
   def respond_with_updated(guest_category)
+    notice = "Guest category updated."
+
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(
-          Views::GuestCategories::Row.dom_id(guest_category),
-          Views::GuestCategories::Row.new(guest_category: guest_category)
-        )
+        render turbo_stream: [
+          replace_view(
+            Views::GuestCategories::Row.dom_id(guest_category),
+            Views::GuestCategories::Row.new(guest_category: guest_category)
+          ),
+          toast_stream(notice)
+        ]
       end
-      format.html { redirect_to app_home, notice: "Guest category updated." }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
@@ -74,15 +82,17 @@ class GuestCategoriesController < ApplicationController
         end
         render turbo_stream: streams
       end
-      format.html { redirect_to app_home, notice: "Guest category deleted." }
+      format.html { redirect_to app_home }
     end
   end
 
   def respond_with_form_error(guest_category, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(Views::GuestCategories::Form.dom_id(guest_category), form_view(guest_category)),
-               status: :unprocessable_content
+        render turbo_stream: [
+          replace_view(Views::GuestCategories::Form.dom_id(guest_category), form_view(guest_category)),
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html { redirect_to app_home, alert: alert }
     end
