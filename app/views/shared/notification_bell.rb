@@ -6,8 +6,10 @@
 class Views::Shared::NotificationBell < Views::Base
   DISPLAY_LIMIT = 10
 
+  def self.dom_id = "notification-bell"
+
   def view_template
-    div(id: "notification-bell", class: "shrink-0") do
+    div(id: self.class.dom_id, class: "shrink-0") do
       render_menu if current_account
     end
   end

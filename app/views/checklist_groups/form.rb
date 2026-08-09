@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class Views::ChecklistGroups::Form < Views::Base
+  def self.dom_id(checklist:, checklist_group:)
+    return "checklist-group-edit-form-#{checklist_group.id}" if checklist_group.persisted?
+
+    "checklist-group-form-#{checklist.id}"
+  end
+
   def initialize(checklist:, checklist_group:, sheet_mode: false, form_id: nil)
     @checklist = checklist
     @group = checklist_group

@@ -34,7 +34,7 @@ class Views::Events::ShowHeader < Views::Base
               render Views::Events::Form.new(
                 event:      @event,
                 sheet_mode: true,
-                form_id:    "event-edit-form-#{@event.id}"
+                form_id:    Views::Events::Form.dom_id(@event)
               )
             end
           end

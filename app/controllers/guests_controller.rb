@@ -23,76 +23,26 @@ class GuestsController < ApplicationController
   end
 
   def create
-    guest = current_event.guests.new(create_guest_params)
-    categories = current_event.guest_categories
+    @guest = current_event.guests.new(create_guest_params)
 
-    if guest.save
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.remove("guests-empty-row"),
-            turbo_stream.prepend("guests-table-body",
-              render_to_string(Views::Guests::Row.new(guest: guest), layout: false)),
-            turbo_stream.replace("guest-add-form",
-              render_to_string(Views::Guests::Form.new(guest: Guest.new, categories: categories,
-                sheet_mode: true, form_id: "guest-add-form"), layout: false)),
-            *count_streams
-          ]
-        end
-        format.html { redirect_to guests_path }
-      end
+    if @guest.save
+      respond_with_created(@guest)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("guest-add-form",
-            render_to_string(Views::Guests::Form.new(guest: guest, categories: categories,
-              sheet_mode: true, form_id: "guest-add-form"), layout: false)),
-            status: :unprocessable_content
-        end
-        format.html { redirect_to guests_path, alert: "Could not add guest." }
-      end
+      respond_with_form_error(@guest, alert: "Could not add guest.")
     end
   end
 
   def update
     if @guest.update(update_guest_params)
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.replace("guest-row-#{@guest.id}",
-              render_to_string(Views::Guests::Row.new(guest: @guest), layout: false)),
-            *count_streams
-          ]
-        end
-        format.html { redirect_to guests_path, notice: "Guest updated." }
-      end
+      respond_with_updated(@guest)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("guest-edit-form-#{@guest.id}",
-            render_to_string(Views::Guests::Form.new(guest: @guest, categories: current_event.guest_categories,
-              sheet_mode: true, form_id: "guest-edit-form-#{@guest.id}"), layout: false)),
-            status: :unprocessable_content
-        end
-        format.html { redirect_to guests_path, alert: "Could not update guest." }
-      end
+      respond_with_form_error(@guest, alert: "Could not update guest.")
     end
   end
 
   def destroy
     @guest.destroy
-    respond_to do |format|
-      format.turbo_stream do
-        streams = [ turbo_stream.remove("guest-row-#{@guest.id}") ]
-        if current_event.guests.empty?
-          streams << turbo_stream.append("guests-table-body",
-            render_to_string(Views::Guests::EmptyRow.new, layout: false))
-        end
-        streams.concat(count_streams)
-        render turbo_stream: streams
-      end
-      format.html { redirect_to guests_path, notice: "Guest deleted." }
-    end
+    respond_with_destroyed(@guest)
   end
 
   private
@@ -100,6 +50,64 @@ class GuestsController < ApplicationController
   def set_guest
     @guest = current_event.guests.find_by(id: params[:id])
     redirect_to guests_path, alert: "Guest not found." unless @guest
+  end
+
+  def respond_with_created(guest)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.remove(Views::Guests::EmptyRow.dom_id),
+          prepend_view(Views::Guests::Index.table_body_dom_id, Views::Guests::Row.new(guest: guest)),
+          replace_view(Views::Guests::Form.dom_id(Guest.new), form_view(Guest.new)),
+          *rsvp_count_streams
+        ]
+      end
+      format.html { redirect_to guests_path }
+    end
+  end
+
+  def respond_with_updated(guest)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          replace_view(Views::Guests::Row.dom_id(guest), Views::Guests::Row.new(guest: guest)),
+          *rsvp_count_streams
+        ]
+      end
+      format.html { redirect_to guests_path, notice: "Guest updated." }
+    end
+  end
+
+  def respond_with_destroyed(guest)
+    respond_to do |format|
+      format.turbo_stream do
+        streams = [ turbo_stream.remove(Views::Guests::Row.dom_id(guest)) ]
+        if current_event.guests.empty?
+          streams << append_view(Views::Guests::Index.table_body_dom_id, Views::Guests::EmptyRow.new)
+        end
+        render turbo_stream: streams.concat(rsvp_count_streams)
+      end
+      format.html { redirect_to guests_path, notice: "Guest deleted." }
+    end
+  end
+
+  def respond_with_form_error(guest, alert:)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: replace_view(Views::Guests::Form.dom_id(guest), form_view(guest)),
+               status: :unprocessable_content
+      end
+      format.html { redirect_to guests_path, alert: alert }
+    end
+  end
+
+  def form_view(guest)
+    Views::Guests::Form.new(
+      guest: guest,
+      categories: current_event.guest_categories,
+      sheet_mode: true,
+      form_id: Views::Guests::Form.dom_id(guest)
+    )
   end
 
   def rsvp_filter
@@ -119,10 +127,9 @@ class GuestsController < ApplicationController
 
   # Each count is replaced on its own so the active filter link keeps its styling —
   # an RSVP change carries no rsvp param to rebuild the bar from.
-  def count_streams
+  def rsvp_count_streams
     rsvp_counts.map do |filter, count|
-      turbo_stream.replace("guest-count-#{filter}",
-        render_to_string(Views::Guests::RsvpCount.new(filter: filter, count: count), layout: false))
+      replace_view(Views::Guests::RsvpCount.dom_id(filter), Views::Guests::RsvpCount.new(filter: filter, count: count))
     end
   end
 

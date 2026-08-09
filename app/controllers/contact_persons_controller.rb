@@ -57,12 +57,9 @@ class ContactPersonsController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
-          turbo_stream.replace(
+          replace_view(
             Views::Shared::ContactPersonsList.dom_id(scope),
-            render_to_string(
-              Views::Shared::ContactPersonsList.new(contactable: contactable, scope: scope),
-              layout: false
-            )
+            Views::Shared::ContactPersonsList.new(contactable: contactable, scope: scope)
           ),
           *event_resource_streams(contactable)
         ]
@@ -76,15 +73,12 @@ class ContactPersonsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
+        render turbo_stream: replace_view(
           Views::ContactPersons::Form.dom_id(scope: scope, contact_person: @contact_person),
-          render_to_string(
-            Views::ContactPersons::Form.new(
-              contact_person: @contact_person,
-              contactable:    contactable,
-              scope:          scope
-            ),
-            layout: false
+          Views::ContactPersons::Form.new(
+            contact_person: @contact_person,
+            contactable:    contactable,
+            scope:          scope
           )
         ), status: :unprocessable_content
       end

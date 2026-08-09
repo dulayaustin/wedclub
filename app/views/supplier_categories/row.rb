@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class Views::SupplierCategories::Row < Views::Base
+  def self.dom_id(supplier_category) = "supplier-category-row-#{supplier_category.id}"
+
   def initialize(supplier_category:)
     @supplier_category = supplier_category
   end
 
   def view_template
-    TableRow(id: "supplier-category-row-#{@supplier_category.id}") do
+    TableRow(id: self.class.dom_id(@supplier_category)) do
       TableCell { @supplier_category.name }
       TableCell { "#{suppliers_count} #{"supplier".pluralize(suppliers_count)}" }
       TableCell(class: "text-right") do
@@ -30,7 +32,7 @@ class Views::SupplierCategories::Row < Views::Base
                 render Views::SupplierCategories::Form.new(
                   supplier_category: @supplier_category,
                   sheet_mode: true,
-                  form_id: "supplier-category-edit-form-#{@supplier_category.id}"
+                  form_id: Views::SupplierCategories::Form.dom_id(@supplier_category)
                 )
               end
             end

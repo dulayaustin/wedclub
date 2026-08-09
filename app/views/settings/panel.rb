@@ -10,6 +10,8 @@ class Views::Settings::Panel < Views::Base
     { key: "switch_account",      label: "Switch Account",      icon: "arrows-right-left" }
   ].freeze
 
+  def self.account_name_dom_id = "settings-account-name"
+
   def initialize(panel:, body:, account:)
     @panel = panel
     @body = body
@@ -21,7 +23,7 @@ class Views::Settings::Panel < Views::Base
       div(class: "flex h-full min-h-0 flex-col") do
         DialogHeader(class: "shrink-0 border-b px-6 py-4 text-left") do
           DialogTitle { "Settings" }
-          DialogDescription(id: "settings-account-name") { @account.name }
+          DialogDescription(id: self.class.account_name_dom_id) { @account.name }
         end
 
         div(class: "flex min-h-0 flex-1 flex-col md:flex-row") do

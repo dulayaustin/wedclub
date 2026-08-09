@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Guests::Row < Views::Base
+  def self.dom_id(guest) = "guest-row-#{guest.id}"
+
   # label is the stable accessible name; the tooltip shows `action` when the option is
   # not the current answer and `state` when it is.
   Option = Data.define(:status, :icon, :label, :action, :state, :active_classes)
@@ -22,7 +24,7 @@ class Views::Guests::Row < Views::Base
   end
 
   def view_template
-    TableRow(id: "guest-row-#{@guest.id}") do
+    TableRow(id: self.class.dom_id(@guest)) do
       TableCell(class: "w-px align-top md:align-middle") { render_rsvp_control }
       TableCell(class: "align-top md:align-middle") do
         div(class: "font-medium md:font-normal") do
@@ -66,7 +68,7 @@ class Views::Guests::Row < Views::Base
                   guest: @guest,
                   categories: @guest.event.guest_categories,
                   sheet_mode: true,
-                  form_id: "guest-edit-form-#{@guest.id}"
+                  form_id: Views::Guests::Form.dom_id(@guest)
                 )
               end
             end

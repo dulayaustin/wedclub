@@ -41,10 +41,7 @@ class NotificationsController < ApplicationController
   def respond_with_bell
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
-          "notification-bell",
-          render_to_string(Views::Shared::NotificationBell.new, layout: false)
-        )
+        render turbo_stream: replace_view(Views::Shared::NotificationBell.dom_id, Views::Shared::NotificationBell.new)
       end
       format.html { redirect_back fallback_location: root_path }
     end

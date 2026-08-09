@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::EventVenues::AddButton < Views::Base
+  def self.dom_id = "event-venues-add-button"
+
   def initialize(event:, event_venues:, available_roles:)
     @event = event
     @event_venues = event_venues
@@ -8,7 +10,7 @@ class Views::EventVenues::AddButton < Views::Base
   end
 
   def view_template
-    div(id: "event-venues-add-button") do
+    div(id: self.class.dom_id) do
       next unless @event_venues.size < 2
 
       Sheet do
@@ -24,7 +26,7 @@ class Views::EventVenues::AddButton < Views::Base
               event_venue: @event.event_venues.build,
               available_roles: @available_roles,
               sheet_mode: true,
-              form_id: "event-venue-add-form"
+              form_id: Views::EventVenues::Form.dom_id(EventVenue.new)
             )
           end
         end

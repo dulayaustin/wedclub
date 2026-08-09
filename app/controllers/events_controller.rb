@@ -9,39 +9,48 @@ class EventsController < ApplicationController
 
   def update
     if @event.update(event_params)
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [
-            turbo_stream.replace(Views::Events::ShowHeader.dom_id(@event),
-              render_to_string(Views::Events::ShowHeader.new(event: @event), layout: false)),
-            turbo_stream.replace("event-show-content-#{@event.id}",
-              render_to_string(Views::Events::ShowContent.new(event: @event, overview: overview), layout: false))
-          ]
-        end
-        format.html { redirect_to event_path(@event), notice: "Event updated." }
-      end
+      respond_with_updated(@event)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("event-edit-form-#{@event.id}",
-            render_to_string(Views::Events::Form.new(event: @event,
-              sheet_mode: true, form_id: "event-edit-form-#{@event.id}"), layout: false)),
-            status: :unprocessable_content
-        end
-        format.html { render Views::Events::Show.new(event: @event, overview: overview), status: :unprocessable_content }
-      end
+      respond_with_form_error(@event)
     end
   end
 
   private
 
-  def overview
-    Events::Overview.new(event: @event).call
-  end
-
   def set_event
     @event = current_account.events.find(params[:id])
     set_event_session(@event)
+  end
+
+  def respond_with_updated(event)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          replace_view(Views::Events::ShowHeader.dom_id(event), Views::Events::ShowHeader.new(event: event)),
+          replace_view(Views::Events::ShowContent.dom_id(event),
+            Views::Events::ShowContent.new(event: event, overview: overview))
+        ]
+      end
+      format.html { redirect_to event_path(event), notice: "Event updated." }
+    end
+  end
+
+  def respond_with_form_error(event)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: replace_view(
+          Views::Events::Form.dom_id(event),
+          Views::Events::Form.new(event: event, sheet_mode: true, form_id: Views::Events::Form.dom_id(event))
+        ), status: :unprocessable_content
+      end
+      format.html do
+        render Views::Events::Show.new(event: event, overview: overview), status: :unprocessable_content
+      end
+    end
+  end
+
+  def overview
+    Events::Overview.new(event: @event).call
   end
 
   def event_params

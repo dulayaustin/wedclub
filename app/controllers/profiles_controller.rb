@@ -3,19 +3,9 @@ class ProfilesController < ApplicationController
     purge_avatar if remove_avatar?
 
     if current_user.update(profile_params)
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [ profile_panel_stream, sidebar_user_stream ]
-        end
-        format.html { redirect_to app_home }
-      end
+      respond_with_updated
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: profile_form_stream, status: :unprocessable_content
-        end
-        format.html { redirect_to app_home, alert: "Could not update profile." }
-      end
+      respond_with_form_error(alert: "Could not update profile.")
     end
   end
 
@@ -29,20 +19,43 @@ class ProfilesController < ApplicationController
     current_user.avatar.purge_later if current_user.avatar.attached?
   end
 
+  def respond_with_updated
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [ profile_panel_stream, sidebar_user_stream ]
+      end
+      format.html { redirect_to app_home }
+    end
+  end
+
+  def respond_with_form_error(alert:)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: profile_form_stream, status: :unprocessable_content
+      end
+      format.html { redirect_to app_home, alert: alert }
+    end
+  end
+
   def profile_panel_stream
-    turbo_stream.replace("profile-details",
-      render_to_string(Views::Settings::ProfilePanel.new(user: current_user), layout: false))
+    replace_view(
+      Views::Settings::ProfilePanel.dom_id,
+      Views::Settings::ProfilePanel.new(user: current_user)
+    )
   end
 
   def sidebar_user_stream
-    turbo_stream.replace("sidebar-user-chip",
-      render_to_string(Views::Layouts::Sidebar::UserChip.new(user: current_user), layout: false))
+    replace_view(
+      Views::Layouts::Sidebar::UserChip.dom_id,
+      Views::Layouts::Sidebar::UserChip.new(user: current_user)
+    )
   end
 
   def profile_form_stream
-    turbo_stream.replace("profile-settings-form",
-      render_to_string(Views::Users::Form.new(user: current_user,
-        form_id: "profile-settings-form"), layout: false))
+    replace_view(
+      Views::Users::Form.dom_id,
+      Views::Users::Form.new(user: current_user, form_id: Views::Users::Form.dom_id)
+    )
   end
 
   def profile_params

@@ -1,6 +1,21 @@
 # frozen_string_literal: true
 
 class Views::ChecklistItems::Form < Views::Base
+  ADD_ID_PREFIX   = "checklist-item-form"
+  GROUP_ID_PREFIX = "#{ADD_ID_PREFIX}-group-"
+
+  def self.dom_id(checklist:, checklist_item:)
+    return "checklist-item-edit-form-#{checklist_item.id}" if checklist_item.persisted?
+
+    "#{ADD_ID_PREFIX}-#{checklist.id}"
+  end
+
+  def self.group_dom_id(checklist_group) = "#{GROUP_ID_PREFIX}#{checklist_group.id}"
+
+  def self.group_scoped?(form_id) = form_id.start_with?(GROUP_ID_PREFIX)
+
+  def self.add_form_id?(form_id) = form_id.start_with?(ADD_ID_PREFIX)
+
   def initialize(checklist:, checklist_item:, sheet_mode: false, form_id: nil, hide_group: false)
     @checklist = checklist
     @item = checklist_item

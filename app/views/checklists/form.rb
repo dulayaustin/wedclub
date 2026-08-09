@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Checklists::Form < Views::Base
+  def self.dom_id(checklist) = checklist.persisted? ? "checklist-edit-form-#{checklist.id}" : "checklist-add-form"
+
   def initialize(checklist:, sheet_mode: false, form_id: nil)
     @checklist = checklist
     @sheet_mode = sheet_mode

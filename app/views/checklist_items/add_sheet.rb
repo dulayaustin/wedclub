@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class Views::ChecklistItems::AddSheet < Views::Base
+  def self.dom_id(checklist) = "checklist-add-item-sheet-#{checklist.id}"
+
   def initialize(checklist:)
     @checklist = checklist
   end
 
   def view_template
-    div(id: "checklist-add-item-sheet-#{@checklist.id}") do
+    div(id: self.class.dom_id(@checklist)) do
       Sheet do
         SheetTrigger do
           Button(variant: :primary) { "Add Item" }
@@ -20,7 +22,7 @@ class Views::ChecklistItems::AddSheet < Views::Base
               checklist: @checklist,
               checklist_item: ChecklistItem.new,
               sheet_mode: true,
-              form_id: "checklist-item-form-#{@checklist.id}"
+              form_id: Views::ChecklistItems::Form.dom_id(checklist: @checklist, checklist_item: ChecklistItem.new)
             )
           end
         end

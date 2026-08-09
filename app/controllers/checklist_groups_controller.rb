@@ -5,29 +5,12 @@ class ChecklistGroupsController < ApplicationController
   before_action :set_checklist_group, only: [ :update, :destroy ]
 
   def create
-    group = @checklist.checklist_groups.new(checklist_group_params)
+    @checklist_group = @checklist.checklist_groups.new(checklist_group_params)
 
-    if group.save
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [
-            replace_body(@checklist),
-            reset_group_form(@checklist),
-            reset_item_form(@checklist)
-          ]
-        end
-        format.html { redirect_to checklist_path(@checklist), notice: "Group added." }
-      end
+    if @checklist_group.save
+      respond_with_created(@checklist)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("checklist-group-form-#{@checklist.id}",
-            render_to_string(Views::ChecklistGroups::Form.new(checklist: @checklist, checklist_group: group,
-              sheet_mode: true, form_id: "checklist-group-form-#{@checklist.id}"), layout: false)),
-            status: :unprocessable_content
-        end
-        format.html { redirect_to checklist_path(@checklist), alert: "Could not add group." }
-      end
+      respond_with_form_error(@checklist, @checklist_group, alert: "Could not add group.")
     end
   end
 
@@ -35,53 +18,20 @@ class ChecklistGroupsController < ApplicationController
     checklist = @checklist_group.checklist
 
     if @checklist_group.update(checklist_group_params)
-      respond_to do |format|
-        format.turbo_stream { render turbo_stream: [ replace_body(checklist), reset_item_form(checklist) ] }
-        format.html { redirect_to checklist_path(checklist), notice: "Group updated." }
-      end
+      respond_with_refresh(checklist, notice: "Group updated.")
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("checklist-group-edit-form-#{@checklist_group.id}",
-            render_to_string(Views::ChecklistGroups::Form.new(checklist: checklist, checklist_group: @checklist_group,
-              sheet_mode: true, form_id: "checklist-group-edit-form-#{@checklist_group.id}"), layout: false)),
-            status: :unprocessable_content
-        end
-        format.html { redirect_to checklist_path(checklist), alert: "Could not update group." }
-      end
+      respond_with_form_error(checklist, @checklist_group, alert: "Could not update group.")
     end
   end
 
   def destroy
     checklist = @checklist_group.checklist
     @checklist_group.destroy
-    respond_to do |format|
-      format.turbo_stream { render turbo_stream: [ replace_body(checklist), reset_item_form(checklist) ] }
-      format.html { redirect_to checklist_path(checklist), notice: "Group deleted." }
-    end
+
+    respond_with_refresh(checklist, notice: "Group deleted.")
   end
 
   private
-
-  def replace_body(checklist)
-    turbo_stream.replace("checklist-body-#{checklist.id}",
-      render_to_string(Views::Checklists::Body.new(checklist: checklist), layout: false))
-  end
-
-  def reset_group_form(checklist)
-    turbo_stream.replace("checklist-group-form-#{checklist.id}",
-      render_to_string(Views::ChecklistGroups::Form.new(checklist: checklist, checklist_group: ChecklistGroup.new,
-        sheet_mode: true, form_id: "checklist-group-form-#{checklist.id}"), layout: false))
-  end
-
-  def reset_item_form(checklist)
-    turbo_stream.replace("checklist-add-item-sheet-#{checklist.id}",
-      render_to_string(Views::ChecklistItems::AddSheet.new(checklist: checklist), layout: false))
-  end
-
-  def checklist_group_params
-    params.expect(checklist_group: [ :name ])
-  end
 
   def set_checklist
     @checklist = current_event.checklists.find_by(id: params[:checklist_id])
@@ -91,5 +41,67 @@ class ChecklistGroupsController < ApplicationController
   def set_checklist_group
     @checklist_group = current_event.checklist_groups.find_by(id: params[:id])
     redirect_to checklists_path, alert: "Group not found." unless @checklist_group
+  end
+
+  def respond_with_created(checklist)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          replace_body(checklist),
+          reset_group_form(checklist),
+          reset_item_form(checklist)
+        ]
+      end
+      format.html { redirect_to checklist_path(checklist), notice: "Group added." }
+    end
+  end
+
+  def respond_with_refresh(checklist, notice:)
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: [ replace_body(checklist), reset_item_form(checklist) ] }
+      format.html { redirect_to checklist_path(checklist), notice: notice }
+    end
+  end
+
+  def respond_with_form_error(checklist, checklist_group, alert:)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: form_stream(checklist, checklist_group), status: :unprocessable_content
+      end
+      format.html { redirect_to checklist_path(checklist), alert: alert }
+    end
+  end
+
+  def replace_body(checklist)
+    replace_view(Views::Checklists::Body.dom_id(checklist), Views::Checklists::Body.new(checklist: checklist))
+  end
+
+  def reset_group_form(checklist)
+    form_stream(checklist, ChecklistGroup.new)
+  end
+
+  def reset_item_form(checklist)
+    replace_view(
+      Views::ChecklistItems::AddSheet.dom_id(checklist),
+      Views::ChecklistItems::AddSheet.new(checklist: checklist)
+    )
+  end
+
+  def form_stream(checklist, checklist_group)
+    form_id = Views::ChecklistGroups::Form.dom_id(checklist: checklist, checklist_group: checklist_group)
+
+    replace_view(
+      form_id,
+      Views::ChecklistGroups::Form.new(
+        checklist: checklist,
+        checklist_group: checklist_group,
+        sheet_mode: true,
+        form_id: form_id
+      )
+    )
+  end
+
+  def checklist_group_params
+    params.expect(checklist_group: [ :name ])
   end
 end

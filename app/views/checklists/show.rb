@@ -31,7 +31,7 @@ class Views::Checklists::Show < Views::Base
             checklist: @checklist,
             checklist_group: ChecklistGroup.new,
             sheet_mode: true,
-            form_id: "checklist-group-form-#{@checklist.id}"
+            form_id: Views::ChecklistGroups::Form.dom_id(checklist: @checklist, checklist_group: ChecklistGroup.new)
           )
         end
       end

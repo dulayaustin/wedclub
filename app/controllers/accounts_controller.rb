@@ -4,19 +4,9 @@ class AccountsController < ApplicationController
 
   def update
     if @account.update(account_params)
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: [ account_panel_stream, account_name_stream ]
-        end
-        format.html { redirect_to app_home }
-      end
+      respond_with_updated(@account)
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render turbo_stream: account_form_stream, status: :unprocessable_content
-        end
-        format.html { redirect_to app_home, alert: "Could not update account." }
-      end
+      respond_with_form_error(@account, alert: "Could not update account.")
     end
   end
 
@@ -24,18 +14,10 @@ class AccountsController < ApplicationController
     new_owner = User.find(params[:user_id])
     result = Accounts::TransferOwnership.new(account: @account, new_owner: new_owner).call
 
-    respond_to do |format|
-      if result.success?
-        format.turbo_stream do
-          render turbo_stream: turbo_stream.replace("account-members",
-            render_to_string(Views::Accounts::MembersList.new(account: @account,
-              current_user: current_user), layout: false))
-        end
-        format.html { redirect_to app_home, notice: "Ownership transferred to #{new_owner.full_name}." }
-      else
-        format.turbo_stream { redirect_to app_home, alert: result.error }
-        format.html { redirect_to app_home, alert: result.error }
-      end
+    if result.success?
+      respond_with_transferred(new_owner)
+    else
+      respond_with_transfer_error(alert: result.error)
     end
   end
 
@@ -45,22 +27,6 @@ class AccountsController < ApplicationController
     @account = current_user.accounts.find(params[:id])
   end
 
-  def account_panel_stream
-    turbo_stream.replace("account-details",
-      render_to_string(Views::Settings::AccountPanel.new(account: @account,
-        current_user: current_user), layout: false))
-  end
-
-  def account_name_stream
-    turbo_stream.update("settings-account-name", ERB::Util.html_escape(@account.name))
-  end
-
-  def account_form_stream
-    turbo_stream.replace("account-settings-form",
-      render_to_string(Views::Accounts::Form.new(account: @account,
-        form_id: "account-settings-form"), layout: false))
-  end
-
   def require_owner
     return if @account.owned_by?(current_user)
 
@@ -68,6 +34,63 @@ class AccountsController < ApplicationController
       format.turbo_stream { head :forbidden }
       format.html { redirect_to app_home, alert: "Only the owner can do that." }
     end
+  end
+
+  def respond_with_updated(account)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [ account_panel_stream(account), account_name_stream(account) ]
+      end
+      format.html { redirect_to app_home }
+    end
+  end
+
+  def respond_with_form_error(account, alert:)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: account_form_stream(account), status: :unprocessable_content
+      end
+      format.html { redirect_to app_home, alert: alert }
+    end
+  end
+
+  def respond_with_transferred(new_owner)
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: members_list_stream(@account) }
+      format.html { redirect_to app_home, notice: "Ownership transferred to #{new_owner.full_name}." }
+    end
+  end
+
+  def respond_with_transfer_error(alert:)
+    respond_to do |format|
+      format.turbo_stream { redirect_to app_home, alert: alert }
+      format.html         { redirect_to app_home, alert: alert }
+    end
+  end
+
+  def account_panel_stream(account)
+    replace_view(
+      Views::Settings::AccountPanel.dom_id,
+      Views::Settings::AccountPanel.new(account: account, current_user: current_user)
+    )
+  end
+
+  def account_name_stream(account)
+    turbo_stream.update(Views::Settings::Panel.account_name_dom_id, ERB::Util.html_escape(account.name))
+  end
+
+  def account_form_stream(account)
+    replace_view(
+      Views::Accounts::Form.dom_id,
+      Views::Accounts::Form.new(account: account, form_id: Views::Accounts::Form.dom_id)
+    )
+  end
+
+  def members_list_stream(account)
+    replace_view(
+      Views::Accounts::MembersList.dom_id,
+      Views::Accounts::MembersList.new(account: account, current_user: current_user)
+    )
   end
 
   def account_params

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::SupplierCategories::Body < Views::Base
+  def self.table_body_dom_id = "supplier-categories-table-body"
+
   def initialize(supplier_categories:)
     @supplier_categories = supplier_categories
   end
@@ -24,7 +26,7 @@ class Views::SupplierCategories::Body < Views::Base
             render Views::SupplierCategories::Form.new(
               supplier_category: SupplierCategory.new,
               sheet_mode: true,
-              form_id: "supplier-category-add-form"
+              form_id: Views::SupplierCategories::Form.dom_id(SupplierCategory.new)
             )
           end
         end
@@ -41,7 +43,7 @@ class Views::SupplierCategories::Body < Views::Base
           end
         end
       end
-      TableBody(id: "supplier-categories-table-body") do
+      TableBody(id: self.class.table_body_dom_id) do
         if @supplier_categories.any?
           @supplier_categories.each do |supplier_category|
             render Views::SupplierCategories::Row.new(supplier_category: supplier_category)

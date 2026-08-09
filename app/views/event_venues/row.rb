@@ -56,7 +56,7 @@ class Views::EventVenues::Row < Views::Base
                     event_venue: @event_venue,
                     available_roles: available_roles_for_edit,
                     sheet_mode: true,
-                    form_id: "event-venue-edit-form-#{@event_venue.id}"
+                    form_id: Views::EventVenues::Form.dom_id(@event_venue)
                   )
                 end
               end
@@ -84,7 +84,7 @@ class Views::EventVenues::Row < Views::Base
                     payable:      @event_venue,
                     parent_param: "event_venue",
                     form_url:     event_venue_contracts_path(@event_venue),
-                    form_id:      "event-venue-contract-form-#{@event_venue.id}"
+                    form_id:      Views::Shared::ContractForm.dom_id(@event_venue)
                   )
                 end
               end
@@ -111,7 +111,7 @@ class Views::EventVenues::Row < Views::Base
                   payable:      @event_venue,
                   parent_param: "event_venue",
                   form_url:     event_venue_packages_path(@event_venue),
-                  form_id:      "event-venue-packages-form-#{@event_venue.id}"
+                  form_id:      Views::Shared::PackagesForm.dom_id(@event_venue)
                 )
               end
             end

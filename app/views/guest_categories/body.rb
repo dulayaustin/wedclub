@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::GuestCategories::Body < Views::Base
+  def self.table_body_dom_id = "guest-categories-table-body"
+
   def initialize(guest_categories:)
     @guest_categories = guest_categories
   end
@@ -24,7 +26,7 @@ class Views::GuestCategories::Body < Views::Base
             render Views::GuestCategories::Form.new(
               guest_category: GuestCategory.new,
               sheet_mode: true,
-              form_id: "guest-category-add-form"
+              form_id: Views::GuestCategories::Form.dom_id(GuestCategory.new)
             )
           end
         end
@@ -41,7 +43,7 @@ class Views::GuestCategories::Body < Views::Base
           end
         end
       end
-      TableBody(id: "guest-categories-table-body") do
+      TableBody(id: self.class.table_body_dom_id) do
         if @guest_categories.any?
           @guest_categories.each do |category|
             render Views::GuestCategories::Row.new(guest_category: category)

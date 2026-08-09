@@ -3,13 +3,15 @@
 class Views::Events::ShowContent < Views::Base
   VENUE_ROLES = %w[ceremony reception].freeze
 
+  def self.dom_id(event) = "event-show-content-#{event.id}"
+
   def initialize(event:, overview:)
     @event    = event
     @overview = overview
   end
 
   def view_template
-    div(id: "event-show-content-#{@event.id}") do
+    div(id: self.class.dom_id(@event)) do
       div(class: "grid grid-cols-1 lg:grid-cols-3 gap-6") do
         div(class: "lg:col-span-2") do
           render_details_card

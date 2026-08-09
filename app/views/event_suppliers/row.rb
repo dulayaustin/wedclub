@@ -57,7 +57,7 @@ class Views::EventSuppliers::Row < Views::Base
                     event_supplier:      @event_supplier,
                     supplier_categories: supplier_categories_for_edit,
                     sheet_mode:          true,
-                    form_id:             "event-supplier-edit-form-#{@event_supplier.id}"
+                    form_id:             Views::EventSuppliers::Form.dom_id(@event_supplier)
                   )
                 end
               end
@@ -85,7 +85,7 @@ class Views::EventSuppliers::Row < Views::Base
                     payable:      @event_supplier,
                     parent_param: "event_supplier",
                     form_url:     event_supplier_contracts_path(@event_supplier),
-                    form_id:      "event-supplier-contract-form-#{@event_supplier.id}"
+                    form_id:      Views::Shared::ContractForm.dom_id(@event_supplier)
                   )
                 end
               end
@@ -112,7 +112,7 @@ class Views::EventSuppliers::Row < Views::Base
                   payable:      @event_supplier,
                   parent_param: "event_supplier",
                   form_url:     event_supplier_packages_path(@event_supplier),
-                  form_id:      "event-supplier-packages-form-#{@event_supplier.id}"
+                  form_id:      Views::Shared::PackagesForm.dom_id(@event_supplier)
                 )
               end
             end

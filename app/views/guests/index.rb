@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Guests::Index < Views::Base
+  def self.table_body_dom_id = "guests-table-body"
+
   FILTERS = [
     [ "all", "All" ],
     [ "attending", "Attending" ],
@@ -33,7 +35,7 @@ class Views::Guests::Index < Views::Base
             end
           end
         end
-        TableBody(id: "guests-table-body") do
+        TableBody(id: self.class.table_body_dom_id) do
           if @guests.any?
             @guests.each do |guest|
               render Views::Guests::Row.new(guest: guest)
@@ -62,7 +64,7 @@ class Views::Guests::Index < Views::Base
             guest: Guest.new,
             categories: @categories,
             sheet_mode: true,
-            form_id: "guest-add-form"
+            form_id: Views::Guests::Form.dom_id(Guest.new)
           )
         end
       end

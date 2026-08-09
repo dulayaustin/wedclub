@@ -82,19 +82,16 @@ class RemittancesController < ApplicationController
   def respond_with_form_error(payable:, payment_term:, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
+        render turbo_stream: replace_view(
           Views::Remittances::Form.dom_id(
             remittance:   @remittance,
             payable:      payable,
             payment_term: payment_term
           ),
-          render_to_string(
-            Views::Remittances::Form.new(
-              remittance:   @remittance,
-              payable:      payable,
-              payment_term: payment_term
-            ),
-            layout: false
+          Views::Remittances::Form.new(
+            remittance:   @remittance,
+            payable:      payable,
+            payment_term: payment_term
           )
         ), status: :unprocessable_content
       end
