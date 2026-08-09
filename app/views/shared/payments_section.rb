@@ -20,48 +20,34 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def render_summary
     total = @payable.payment_terms_total
-    Card(class: "p-4 space-y-3") do
-      div(class: "flex items-start justify-between gap-3") do
-        div do
-          p(class: "text-base font-semibold") { "Total Payments" }
-          div(class: "mt-1 flex items-center gap-2") do
-            p(class: "text-lg font-semibold") do
+    show_progress = total.present? && total.positive?
+
+    Card do
+      CardHeader(class: "flex-row items-start justify-between gap-3 space-y-0") do
+        div(class: "space-y-1.5") do
+          CardTitle(class: "text-base") { "Total Payments" }
+          div(class: "flex items-center gap-2") do
+            CardDescription(class: "text-lg font-semibold text-foreground") do
               plain "Paid #{format_currency(@payable.paid_amount, currency: @payable.currency)} of #{format_currency(total, currency: @payable.currency)}"
             end
             Badge(variant: status_variant(@payable.payment_status)) { @payable.payment_status.to_s.humanize }
           end
         end
-        if @manageable
-          Dialog do
-            DialogTrigger do
-              Button(variant: :outline, size: :sm, class: "gap-1.5") do
-                heroicon "plus", variant: :outline, options: { class: "size-4" }
-                plain "Record Payment"
-              end
-            end
-            DialogContent do
-              DialogHeader do
-                DialogTitle { "Record Payment" }
-              end
-              DialogMiddle do
-                render Views::Remittances::Form.new(
-                  remittance: Remittance.new,
-                  payable:    @payable
-                )
-              end
+        render_record_payment_dialog if @manageable
+      end
+
+      if show_progress || unallocated_payments.any?
+        CardContent(class: "space-y-3") do
+          if show_progress
+            Progress(value: @payable.paid_amount / total * 100, class: "h-2 #{progress_indicator_class(@payable.payment_status)}")
+          end
+
+          if unallocated_payments.any?
+            div(class: "border-t pt-3 space-y-2") do
+              p(class: "text-sm font-medium text-muted-foreground") { @terms.any? ? "Other Payments" : "Payment History" }
+              unallocated_payments.each { |payment| render_payment_row(payment) }
             end
           end
-        end
-      end
-
-      if total.present? && total.positive?
-        Progress(value: @payable.paid_amount / total * 100, class: "h-2 #{progress_indicator_class(@payable.payment_status)}")
-      end
-
-      if unallocated_payments.any?
-        div(class: "border-t pt-3 space-y-2") do
-          p(class: "text-sm font-medium text-muted-foreground") { @terms.any? ? "Other Payments" : "Payment History" }
-          unallocated_payments.each { |p| render_payment_row(p) }
         end
       end
     end
@@ -75,13 +61,16 @@ class Views::Shared::PaymentsSection < Views::Base
   end
 
   def render_term_card(term)
-    payments = @payments_by_term[term.id] || []
-    overdue  = term_overdue?(term)
-    Card(id: "payment-term-#{term.id}", class: "p-4 space-y-3") do
-      div(class: "flex items-start justify-between gap-3") do
+    payments      = @payments_by_term[term.id] || []
+    overdue       = term_overdue?(term)
+    total         = term.absolute_amount
+    show_progress = total.present? && total.positive?
+
+    Card(id: "payment-term-#{term.id}") do
+      CardHeader(class: "flex-row items-start justify-between gap-3 space-y-0") do
         div(class: "space-y-1") do
-          p(class: "text-base font-medium") { term.description.presence || "—" }
-          p(class: "text-sm #{overdue ? 'text-destructive font-medium' : 'text-muted-foreground'}") do
+          CardTitle(class: "text-base font-medium") { term.description.presence || "—" }
+          CardDescription(class: overdue ? "text-destructive font-medium" : "text-muted-foreground") do
             plain "Due #{format_event_date(term.due_date, zone: term.time_zone).presence || '—'}"
             plain " · Overdue" if overdue
           end
@@ -94,50 +83,59 @@ class Views::Shared::PaymentsSection < Views::Base
         end
       end
 
-      total = term.absolute_amount
-      if total.present? && total.positive?
-        indicator = overdue ? "[&>*]:bg-destructive" : progress_indicator_class(term.payment_status)
-        Progress(value: term.paid_amount / total * 100, class: "h-1.5 #{indicator}")
-      end
+      if show_progress || payments.any?
+        CardContent(class: "space-y-3") do
+          if show_progress
+            indicator = overdue ? "[&>*]:bg-destructive" : progress_indicator_class(term.payment_status)
+            Progress(value: term.paid_amount / total * 100, class: "h-1.5 #{indicator}")
+          end
 
-      if payments.any?
-        div(class: "border-t pt-3 space-y-2") do
-          payments.each { |p| render_payment_row(p) }
+          if payments.any?
+            div(class: "border-t pt-3 space-y-2") do
+              payments.each { |payment| render_payment_row(payment) }
+            end
+          end
         end
       end
 
       if @manageable && term.payment_status != :paid
-        div(class: "flex justify-center") do
-          Dialog do
-            DialogTrigger do
-              Button(variant: :outline, size: :sm, class: "gap-1.5") do
-                heroicon "plus", variant: :outline, options: { class: "size-4" }
-                plain "Record Payment"
-              end
-            end
-            DialogContent do
-              DialogHeader do
-                DialogTitle { "Record Payment" }
-              end
-              DialogMiddle do
-                render Views::Remittances::Form.new(
-                  remittance:   Remittance.new,
-                  payable:      @payable,
-                  payment_term: term
-                )
-              end
-            end
-          end
+        CardFooter(class: "flex justify-center") do
+          render_record_payment_dialog(payment_term: term)
         end
       end
     end
   end
 
   def render_unallocated_fallback
-    Card(class: "p-4 space-y-2") do
-      p(class: "text-base font-semibold") { "Payment History" }
-      div(class: "space-y-2") do
-        unallocated_payments.each { |p| render_payment_row(p) }
+    Card do
+      CardHeader do
+        CardTitle(class: "text-base") { "Payment History" }
+      end
+      CardContent(class: "space-y-2") do
+        unallocated_payments.each { |payment| render_payment_row(payment) }
+      end
+    end
+  end
+
+  def render_record_payment_dialog(payment_term: nil)
+    Dialog do
+      DialogTrigger do
+        Button(variant: :outline, size: :sm, class: "gap-1.5") do
+          heroicon "plus", variant: :outline, options: { class: "size-4" }
+          plain "Record Payment"
+        end
+      end
+      DialogContent do
+        DialogHeader do
+          DialogTitle { "Record Payment" }
+        end
+        DialogMiddle do
+          render Views::Remittances::Form.new(
+            remittance:   Remittance.new,
+            payable:      @payable,
+            payment_term: payment_term
+          )
+        end
       end
     end
   end
