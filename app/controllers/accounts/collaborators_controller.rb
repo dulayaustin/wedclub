@@ -23,7 +23,7 @@ class Accounts::CollaboratorsController < ApplicationController
           render turbo_stream: turbo_stream.replace("collaborator-add-form",
             render_to_string(Views::Accounts::CollaboratorForm.new(account: @account,
               invite: result.invite, form_id: "collaborator-add-form"), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to app_home, alert: result.error }
       end

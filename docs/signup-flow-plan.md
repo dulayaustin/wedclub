@@ -166,7 +166,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
       self.resource = result.user
       render Views::Users::Registrations::New.new(
         user: result.user, account: result.account, event: result.event
-      ), status: :unprocessable_entity
+      ), status: :unprocessable_content
     end
   end
 
@@ -210,7 +210,7 @@ class EventsController < ApplicationController
     if @event.update(event_params)
       redirect_to event_path(@event), notice: "Event updated."
     else
-      render Views::Events::Edit.new(event: @event), status: :unprocessable_entity
+      render Views::Events::Edit.new(event: @event), status: :unprocessable_content
     end
   end
 

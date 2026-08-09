@@ -12,7 +12,7 @@ class ProfilesController < ApplicationController
     else
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: profile_form_stream, status: :unprocessable_entity
+          render turbo_stream: profile_form_stream, status: :unprocessable_content
         end
         format.html { redirect_to app_home, alert: "Could not update profile." }
       end

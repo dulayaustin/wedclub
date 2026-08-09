@@ -72,7 +72,7 @@ class PaymentTermsController < ApplicationController
             Views::PaymentTerms::Form.new(payment_term: @payment_term, payable: payable),
             layout: false
           )
-        ), status: :unprocessable_entity
+        ), status: :unprocessable_content
       end
       format.html { redirect_to show_path_for(payable), alert: alert }
     end

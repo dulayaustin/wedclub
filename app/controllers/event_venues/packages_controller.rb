@@ -18,7 +18,7 @@ class EventVenues::PackagesController < ApplicationController
     else
       @event_venue.errors.add(:packages, "Please choose a file to upload.")
       respond_to do |format|
-        format.turbo_stream { render turbo_stream: form_error_stream, status: :unprocessable_entity }
+        format.turbo_stream { render turbo_stream: form_error_stream, status: :unprocessable_content }
         format.html { redirect_to event_venue_path(@event_venue), alert: "Could not update packages." }
       end
     end

@@ -26,7 +26,7 @@ class CollaborationsController < ApplicationController
     user = current_user || build_user
     if user.nil?
       return render Views::Collaborations::Show.new(invite: @invite, current_user: nil, user: @new_user),
-                    status: :unprocessable_entity
+                    status: :unprocessable_content
     end
 
     result = Accounts::AcceptCollaboratorInvite.new(invite: @invite, user: user).call

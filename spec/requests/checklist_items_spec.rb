@@ -47,7 +47,7 @@ RSpec.describe "ChecklistItems", type: :request do
       post checklist_checklist_items_path(checklist),
            params: { checklist_item: { content: "", checklist_group_id: group.id }, form_id: form_id },
            as: :turbo_stream
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include(form_id)
       # The group is fixed for a per-group form, so the Group select is hidden.
       expect(response.body).not_to match(/Select a group|>Group</)
@@ -117,7 +117,7 @@ RSpec.describe "ChecklistItems", type: :request do
             params: { checklist_group_id: create(:checklist_group).id, checklist_item_ids: [ first.id ] },
             headers: { "Accept" => "text/vnd.turbo-stream.html" }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(first.reload.checklist_group_id).to be_nil
     end
   end

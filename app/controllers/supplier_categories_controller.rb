@@ -42,7 +42,7 @@ class SupplierCategoriesController < ApplicationController
               ),
               layout: false
             )),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to app_home, alert: "Could not add supplier category." }
       end
@@ -75,7 +75,7 @@ class SupplierCategoriesController < ApplicationController
               ),
               layout: false
             )),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to app_home, alert: "Could not update supplier category." }
       end

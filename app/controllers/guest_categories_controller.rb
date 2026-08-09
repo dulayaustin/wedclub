@@ -27,7 +27,7 @@ class GuestCategoriesController < ApplicationController
           render turbo_stream: turbo_stream.replace("guest-category-add-form",
             render_to_string(Views::GuestCategories::Form.new(guest_category: guest_category,
               sheet_mode: true, form_id: "guest-category-add-form"), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to app_home, alert: "Could not add guest category." }
       end
@@ -49,7 +49,7 @@ class GuestCategoriesController < ApplicationController
           render turbo_stream: turbo_stream.replace("guest-category-edit-form-#{@guest_category.id}",
             render_to_string(Views::GuestCategories::Form.new(guest_category: @guest_category,
               sheet_mode: true, form_id: "guest-category-edit-form-#{@guest_category.id}"), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to app_home, alert: "Could not update guest category." }
       end

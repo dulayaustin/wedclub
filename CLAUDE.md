@@ -71,7 +71,7 @@ Create/edit forms are embedded in RubyUI `Sheet` components on the index page ra
 
 2. The Stimulus controller (`turbo_sheet_controller.js`) handles close-on-success by walking up to the `ruby-ui--sheet-content` element and removing it.
 
-3. On success the controller responds with `turbo_stream` actions to update the table in place (append new row, replace updated row, remove deleted row). On failure it replaces the form element to show server-side validation errors **and must return `status: :unprocessable_entity`** so Turbo's `turbo:submit-end` fires with `detail.success = false` and the sheet stays open.
+3. On success the controller responds with `turbo_stream` actions to update the table in place (append new row, replace updated row, remove deleted row). On failure it replaces the form element to show server-side validation errors **and must return `status: :unprocessable_content`** so Turbo's `turbo:submit-end` fires with `detail.success = false` and the sheet stays open.
 
 4. `FormFieldError` must **always** be rendered (not conditionally) for every form field, even when there are no errors. RubyUI's `form-field` Stimulus controller needs the error target element present in the DOM to display client-side HTML5 validation messages. The component has `empty:hidden` so it's invisible when there's no message.
 

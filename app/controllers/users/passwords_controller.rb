@@ -13,7 +13,7 @@ class Users::PasswordsController < Devise::PasswordsController
     if successfully_sent?(resource)
       redirect_to new_user_session_path, notice: "Password reset instructions sent to your email."
     else
-      render Views::Users::Passwords::New.new(user: self.resource), status: :unprocessable_entity
+      render Views::Users::Passwords::New.new(user: self.resource), status: :unprocessable_content
     end
   end
 
@@ -31,7 +31,7 @@ class Users::PasswordsController < Devise::PasswordsController
       redirect_to new_user_session_path, notice: "Your password has been changed successfully. Please sign in."
     else
       resource.reset_password_token = resource_params[:reset_password_token]
-      render Views::Users::Passwords::Edit.new(user: self.resource), status: :unprocessable_entity
+      render Views::Users::Passwords::Edit.new(user: self.resource), status: :unprocessable_content
     end
   end
 end

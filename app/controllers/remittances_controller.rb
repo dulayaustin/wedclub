@@ -96,7 +96,7 @@ class RemittancesController < ApplicationController
             ),
             layout: false
           )
-        ), status: :unprocessable_entity
+        ), status: :unprocessable_content
       end
       format.html { redirect_to show_path_for(payable), alert: alert }
     end

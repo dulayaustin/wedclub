@@ -48,7 +48,7 @@ class EventSuppliersController < ApplicationController
               sheet_mode:          true,
               form_id:             "event-supplier-add-form"
             ), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to event_suppliers_path, alert: "Could not add supplier." }
       end
@@ -81,7 +81,7 @@ class EventSuppliersController < ApplicationController
               sheet_mode:          true,
               form_id:             "event-supplier-edit-form-#{@event_supplier.id}"
             ), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to event_supplier_path(@event_supplier), alert: "Could not update supplier." }
       end

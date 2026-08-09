@@ -88,7 +88,7 @@ RSpec.describe "Profiles", type: :request do
             params: { user: { first_name: "", last_name: "Lovelace" } },
             as: :turbo_stream
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include('target="profile-settings-form"')
       expect(user.reload.first_name).to eq("Ada")
     end
@@ -98,7 +98,7 @@ RSpec.describe "Profiles", type: :request do
             params: { user: { first_name: "Ada", last_name: "Lovelace", avatar: upload(content_type: "application/pdf") } },
             as: :turbo_stream
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("must be an image")
       expect(user.reload.avatar).not_to be_attached
     end

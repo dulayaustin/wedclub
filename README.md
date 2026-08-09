@@ -269,7 +269,7 @@ available everywhere.
 Create/edit forms are rendered inside a RubyUI **Sheet** on the index page — **not** on
 separate `new`/`edit` routes. Controllers only implement `index`, `create`, `update`,
 `destroy`. On success the controller returns `turbo_stream` actions to mutate the table row in
-place; on failure it re-renders the form with `status: :unprocessable_entity` so the sheet
+place; on failure it re-renders the form with `status: :unprocessable_content` so the sheet
 stays open. (See the "Sheet forms with Turbo" section of `CLAUDE.md` for the must-follow
 details — including always rendering `FormFieldError`.)
 

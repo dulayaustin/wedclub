@@ -34,7 +34,7 @@ class ChecklistsController < ApplicationController
           render turbo_stream: turbo_stream.replace("checklist-add-form",
             render_to_string(Views::Checklists::Form.new(checklist: checklist,
               sheet_mode: true, form_id: "checklist-add-form"), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to checklists_path, alert: "Could not add checklist." }
       end
@@ -56,7 +56,7 @@ class ChecklistsController < ApplicationController
           render turbo_stream: turbo_stream.replace("checklist-edit-form-#{@checklist.id}",
             render_to_string(Views::Checklists::Form.new(checklist: @checklist,
               sheet_mode: true, form_id: "checklist-edit-form-#{@checklist.id}"), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to checklists_path, alert: "Could not update checklist." }
       end

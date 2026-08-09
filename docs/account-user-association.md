@@ -78,7 +78,7 @@ def create
     @account.account_users.create!(user: current_user)
     redirect_to accounts_path
   else
-    render Views::Accounts::New.new(account: @account), status: :unprocessable_entity
+    render Views::Accounts::New.new(account: @account), status: :unprocessable_content
   end
 end
 ```

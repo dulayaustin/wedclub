@@ -164,7 +164,7 @@ The three nested `create` actions can be three thin controllers under matching n
 New file `app/controllers/payments_controller.rb`:
 
 - `before_action :require_account, :require_event`
-- `create`: locate the parent (supplier, venue, or payment term) from whichever param is present, verify it scopes to `current_event`, build payment via `parent_scope.payments.new(payment_params)` (which auto-sets `payable` for the supplier/venue case; for the term case, `before_validation :sync_payable_from_term` handles it). Save, respond with Turbo Streams that replace the affected DOM regions. On failure, replace the payment form with errors and `status: :unprocessable_entity`.
+- `create`: locate the parent (supplier, venue, or payment term) from whichever param is present, verify it scopes to `current_event`, build payment via `parent_scope.payments.new(payment_params)` (which auto-sets `payable` for the supplier/venue case; for the term case, `before_validation :sync_payable_from_term` handles it). Save, respond with Turbo Streams that replace the affected DOM regions. On failure, replace the payment form with errors and `status: :unprocessable_content`.
 - `update`/`destroy`: load `Payment` then verify `payment.payable.event_id == current_event.id`. Same Turbo Stream pattern.
 
 Sketch:
@@ -176,7 +176,7 @@ def create
   if @payment.save
     # Turbo Streams: replace the payments section + (if term) the affected term card
   else
-    # Replace the form with status: :unprocessable_entity
+    # Replace the form with status: :unprocessable_content
   end
 end
 
@@ -221,7 +221,7 @@ No service object — the create is a single `payment.save` with no orchestratio
 - Fields: `amount` (number, step 0.01), `paid_at` (date), `payment_method` (text input, optional, placeholder "e.g. Bank transfer"), `paid_by` (text input, optional, placeholder "e.g. Bride's parents"), `reference` (text input, optional, placeholder "Transaction ID, receipt #, etc."), `notes` (textarea, optional), `receipt` (file input, `accept: "image/*,application/pdf"`).
 - Shows existing receipt (link + filename) on edit, with "replace below" hint — exact pattern from `app/views/event_suppliers/form.rb:140-157`.
 - `FormFieldError` rendered for every field (CLAUDE.md rule).
-- On failure, controller returns `status: :unprocessable_entity` and the sheet stays open.
+- On failure, controller returns `status: :unprocessable_content` and the sheet stays open.
 
 **Small additions to `row.rb` views** (optional but useful): under the cost cell on `app/views/event_suppliers/row.rb` and `app/views/event_venues/row.rb`, show a compact "Paid X / Y" badge. Skip if it bloats the row.
 

@@ -24,7 +24,7 @@ class ChecklistGroupsController < ApplicationController
           render turbo_stream: turbo_stream.replace("checklist-group-form-#{@checklist.id}",
             render_to_string(Views::ChecklistGroups::Form.new(checklist: @checklist, checklist_group: group,
               sheet_mode: true, form_id: "checklist-group-form-#{@checklist.id}"), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to checklist_path(@checklist), alert: "Could not add group." }
       end
@@ -45,7 +45,7 @@ class ChecklistGroupsController < ApplicationController
           render turbo_stream: turbo_stream.replace("checklist-group-edit-form-#{@checklist_group.id}",
             render_to_string(Views::ChecklistGroups::Form.new(checklist: checklist, checklist_group: @checklist_group,
               sheet_mode: true, form_id: "checklist-group-edit-form-#{@checklist_group.id}"), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to checklist_path(checklist), alert: "Could not update group." }
       end

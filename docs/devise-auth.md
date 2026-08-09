@@ -50,7 +50,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
       sign_up(resource_name, resource)
       redirect_to accounts_path, notice: "Account created successfully."
     else
-      render Views::Users::Registrations::New.new(user: self.resource), status: :unprocessable_entity
+      render Views::Users::Registrations::New.new(user: self.resource), status: :unprocessable_content
     end
   end
 
@@ -76,7 +76,7 @@ class Users::PasswordsController < Devise::PasswordsController
     if successfully_sent?(resource)
       redirect_to new_user_session_path, notice: "Password reset instructions sent to your email."
     else
-      render Views::Users::Passwords::New.new(user: self.resource), status: :unprocessable_entity
+      render Views::Users::Passwords::New.new(user: self.resource), status: :unprocessable_content
     end
   end
 end

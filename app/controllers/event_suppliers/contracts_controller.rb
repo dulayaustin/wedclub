@@ -18,7 +18,7 @@ class EventSuppliers::ContractsController < ApplicationController
     else
       @event_supplier.errors.add(:contracts, "Please choose a file to upload.")
       respond_to do |format|
-        format.turbo_stream { render turbo_stream: form_error_stream, status: :unprocessable_entity }
+        format.turbo_stream { render turbo_stream: form_error_stream, status: :unprocessable_content }
         format.html { redirect_to event_supplier_path(@event_supplier), alert: "Could not update contract." }
       end
     end

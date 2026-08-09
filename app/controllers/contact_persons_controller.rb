@@ -86,7 +86,7 @@ class ContactPersonsController < ApplicationController
             ),
             layout: false
           )
-        ), status: :unprocessable_entity
+        ), status: :unprocessable_content
       end
       format.html { redirect_to show_path_for(contactable), alert: alert }
     end

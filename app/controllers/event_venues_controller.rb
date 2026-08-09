@@ -53,7 +53,7 @@ class EventVenuesController < ApplicationController
               sheet_mode: true,
               form_id: "event-venue-add-form",
               return_to_show: scoped), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to event_venues_path, alert: "Could not add venue." }
       end
@@ -83,7 +83,7 @@ class EventVenuesController < ApplicationController
               available_roles: available_roles_for_edit,
               sheet_mode: true,
               form_id: "event-venue-edit-form-#{@event_venue.id}"), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
         format.html { redirect_to event_venues_path, alert: "Could not update venue." }
       end

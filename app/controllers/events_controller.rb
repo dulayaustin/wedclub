@@ -26,9 +26,9 @@ class EventsController < ApplicationController
           render turbo_stream: turbo_stream.replace("event-edit-form-#{@event.id}",
             render_to_string(Views::Events::Form.new(event: @event,
               sheet_mode: true, form_id: "event-edit-form-#{@event.id}"), layout: false)),
-            status: :unprocessable_entity
+            status: :unprocessable_content
         end
-        format.html { render Views::Events::Show.new(event: @event, overview: overview), status: :unprocessable_entity }
+        format.html { render Views::Events::Show.new(event: @event, overview: overview), status: :unprocessable_content }
       end
     end
   end
