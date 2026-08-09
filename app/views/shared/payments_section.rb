@@ -45,7 +45,7 @@ class Views::Shared::PaymentsSection < Views::Base
           if unallocated_payments.any?
             div(class: "border-t pt-3 space-y-2") do
               p(class: "text-sm font-medium text-muted-foreground") { @terms.any? ? "Other Payments" : "Payment History" }
-              unallocated_payments.each { |payment| render_payment_row(payment) }
+              render_payment_list(unallocated_payments)
             end
           end
         end
@@ -91,8 +91,8 @@ class Views::Shared::PaymentsSection < Views::Base
           end
 
           if payments.any?
-            div(class: "border-t pt-3 space-y-2") do
-              payments.each { |payment| render_payment_row(payment) }
+            div(class: "border-t pt-3") do
+              render_payment_list(payments)
             end
           end
         end
@@ -111,8 +111,8 @@ class Views::Shared::PaymentsSection < Views::Base
       CardHeader do
         CardTitle(class: "text-base") { "Payment History" }
       end
-      CardContent(class: "space-y-2") do
-        unallocated_payments.each { |payment| render_payment_row(payment) }
+      CardContent do
+        render_payment_list(unallocated_payments)
       end
     end
   end
@@ -140,16 +140,21 @@ class Views::Shared::PaymentsSection < Views::Base
     end
   end
 
+  def render_payment_list(payments)
+    div(class: "divide-y") do
+      payments.each { |payment| render_payment_row(payment) }
+    end
+  end
+
   def render_payment_row(payment)
-    div(id: "remittance-row-#{payment.id}", class: "flex items-start justify-between gap-3 text-sm") do
-      div(class: "space-y-0.5") do
+    div(id: "remittance-row-#{payment.id}", class: "flex items-start justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0") do
+      div(class: "min-w-0 space-y-0.5") do
         div(class: "flex items-center gap-2") do
           span(class: "font-medium") { format_currency(payment.amount, currency: payment.currency) }
           span(class: "text-muted-foreground") { format_event_date(payment.paid_at, zone: payment.time_zone) }
         end
         subtitle = payment_subtitle(payment)
         p(class: "text-xs text-muted-foreground") { subtitle } if subtitle.present?
-        p(class: "text-xs text-muted-foreground") { payment.notes.to_s.truncate(80) } if payment.notes.present?
         if payment.receipt.attached?
           a(
             href:   rails_blob_path(payment.receipt, disposition: :attachment),
@@ -158,63 +163,72 @@ class Views::Shared::PaymentsSection < Views::Base
           ) { payment.receipt.filename.to_s }
         end
       end
-      if @manageable
-        div(class: "flex items-center gap-1") do
-          Dialog do
-            DialogTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Edit" }) do
-                    heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
-                  end
-                end
-                TooltipContent { "Edit" }
+      if @manageable || payment.notes.present?
+        div(class: "flex min-w-0 flex-col items-end gap-1") do
+          render_payment_actions(payment) if @manageable
+          if payment.notes.present?
+            p(class: "text-right text-xs text-muted-foreground whitespace-pre-line break-words") { payment.notes }
+          end
+        end
+      end
+    end
+  end
+
+  def render_payment_actions(payment)
+    div(class: "flex items-center gap-1") do
+      Dialog do
+        DialogTrigger do
+          Tooltip do
+            TooltipTrigger do
+              Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Edit" }) do
+                heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
               end
             end
-            DialogContent do
-              DialogHeader do
-                DialogTitle { "Edit Payment" }
+            TooltipContent { "Edit" }
+          end
+        end
+        DialogContent do
+          DialogHeader do
+            DialogTitle { "Edit Payment" }
+          end
+          DialogMiddle do
+            render Views::Remittances::Form.new(
+              remittance:   payment,
+              payable:      @payable,
+              payment_term: payment.payment_term
+            )
+          end
+        end
+      end
+
+      AlertDialog do
+        AlertDialogTrigger do
+          Tooltip do
+            TooltipTrigger do
+              Button(variant: :ghost, size: :sm, icon: true, class: "text-destructive hover:text-destructive", aria: { label: "Delete" }) do
+                heroicon "trash", variant: :outline, options: { class: "size-4" }
               end
-              DialogMiddle do
-                render Views::Remittances::Form.new(
-                  remittance:   payment,
-                  payable:      @payable,
-                  payment_term: payment.payment_term
-                )
-              end
+            end
+            TooltipContent { "Delete" }
+          end
+        end
+        AlertDialogContent do
+          AlertDialogHeader do
+            AlertDialogTitle { "Delete payment?" }
+            AlertDialogDescription do
+              plain "This will permanently delete the #{format_currency(payment.amount, currency: payment.currency)} payment on #{format_event_date(payment.paid_at, zone: payment.time_zone)}."
             end
           end
-
-          AlertDialog do
-            AlertDialogTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "text-destructive hover:text-destructive", aria: { label: "Delete" }) do
-                    heroicon "trash", variant: :outline, options: { class: "size-4" }
-                  end
-                end
-                TooltipContent { "Delete" }
-              end
-            end
-            AlertDialogContent do
-              AlertDialogHeader do
-                AlertDialogTitle { "Delete payment?" }
-                AlertDialogDescription do
-                  plain "This will permanently delete the #{format_currency(payment.amount, currency: payment.currency)} payment on #{format_event_date(payment.paid_at, zone: payment.time_zone)}."
-                end
-              end
-              AlertDialogFooter do
-                AlertDialogCancel(size: :sm) { "Cancel" }
-                Form(
-                  action: remittance_path(payment),
-                  method: :post,
-                  data:   { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }
-                ) do
-                  input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-                  input(type: :hidden, name: "_method", value: "delete")
-                  Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
-                end
-              end
+          AlertDialogFooter do
+            AlertDialogCancel(size: :sm) { "Cancel" }
+            Form(
+              action: remittance_path(payment),
+              method: :post,
+              data:   { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }
+            ) do
+              input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+              input(type: :hidden, name: "_method", value: "delete")
+              Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
             end
           end
         end

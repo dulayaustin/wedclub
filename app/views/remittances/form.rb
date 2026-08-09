@@ -22,8 +22,8 @@ class Views::Remittances::Form < Views::Base
       id:      @form_id,
       class:   "space-y-4",
       data:    {
-        controller: "turbo-dialog",
-        action:     "turbo:submit-end->turbo-dialog#closeOnSuccess"
+        controller: "turbo-dialog attachment-form",
+        action:     "submit->attachment-form#submit attachment-form:success->turbo-dialog#closeOnSuccess"
       }
     ) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
@@ -147,7 +147,12 @@ class Views::Remittances::Form < Views::Base
         FormFieldError { @remittance.errors[:receipt].first }
       end
 
-      Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
+      div(data: { attachment_form_target: "progress" }, class: "hidden space-y-1") do
+        Progress(value: 0, class: "bg-blue-500/20 [&>*]:bg-blue-500", data: { attachment_form_target: "bar" })
+        div(class: "text-right text-xs text-muted-foreground", data: { attachment_form_target: "percent" }) { "0%" }
+      end
+
+      Button(type: :submit, variant: :primary, class: "w-full", data: { attachment_form_target: "submit" }) { submit_label }
     end
   end
 

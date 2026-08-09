@@ -6,6 +6,10 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["toast", "submit", "progress", "bar", "percent"]
 
+  connect() {
+    if (this.hasSubmitTarget) this.submitLabel = this.submitTarget.textContent
+  }
+
   submit(event) {
     event.preventDefault()
     event.stopPropagation() // keep Turbo from also handling this submission
@@ -40,18 +44,21 @@ export default class extends Controller {
     // Success streams update the row/content/attachment region (form stays);
     // a 422 response replaces the form with validation errors.
     if (xhr.responseText) window.Turbo.renderStreamMessage(xhr.responseText)
-    if (success) {
-      this.#resetFileInput()
-      this.#showToast()
-    }
     this.#reset()
+    if (!success) return
+
+    this.#resetFileInput()
+    this.#showToast()
+    // XHR bypasses Turbo, so turbo:submit-end never fires. Hosts that need to
+    // react to a successful save (closing a dialog) listen for this instead.
+    this.dispatch("success", { detail: { success: true } })
   }
 
   #reset() {
     if (this.hasSubmitTarget) {
       this.submitTarget.disabled = false
       this.submitTarget.classList.remove("cursor-progress")
-      this.submitTarget.textContent = "Save"
+      this.submitTarget.textContent = this.submitLabel
     }
     this.#toggleProgress(false)
   }
