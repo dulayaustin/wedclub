@@ -77,6 +77,97 @@ Create/edit forms are embedded in RubyUI `Sheet` components on the index page ra
 
 5. Row views that embed an edit sheet should fetch their own categories (or related data) via the model association (e.g. `guest.event.guest_categories`) rather than accepting them as constructor arguments passed down from the index view.
 
+### Controller structure
+
+Controller actions stay **thin and flat**: resolve the record, call one thing, branch once on success/failure, and delegate the response to a private `respond_with_*` method. No `respond_to` blocks, no `render turbo_stream:` arrays, and no view construction inline in a public action.
+
+**Action shape**
+
+```ruby
+def create
+  @guest_category = current_event.guest_categories.new(guest_category_params)
+
+  if @guest_category.save
+    respond_with_created(@guest_category)
+  else
+    respond_with_form_error(@guest_category, alert: "Could not add guest category.")
+  end
+end
+```
+
+When the work is more than "build, save, respond", call a service (see below) and branch on `result.success?` — the action body keeps the same shape.
+
+**Ordering within the class**
+
+1. `before_action` filters — `require_account`, `require_event`, then `set_<resource>` scoped with `only:`.
+2. Public actions in REST order (`index`, `show`, `create`, `update`, `destroy`, then any member/collection extras).
+3. `private`, then in this order:
+   - `set_<resource>` finders,
+   - authorization guards (`require_owner`),
+   - `respond_with_*` responders,
+   - `*_stream` / `*_view` builders,
+   - `*_params` methods last.
+
+**Finders**
+
+Always scope through the current account/event association and use `find_by` + a redirect guard, never a bare `find` that raises:
+
+```ruby
+def set_guest_category
+  @guest_category = current_event.guest_categories.find_by(id: params[:id])
+  redirect_to app_home, alert: "Guest category not found." unless @guest_category
+end
+```
+
+If the action is reachable over Turbo Stream, respond `head :not_found` for `format.turbo_stream` and redirect for `format.html`.
+
+**Responders**
+
+One private method per outcome, named `respond_with_<outcome>` — `respond_with_created`, `respond_with_updated`, `respond_with_destroyed`, `respond_with_refresh`, `respond_with_form_error`. Each owns a single `respond_to` block handling **both** `turbo_stream` and `html`:
+
+```ruby
+def respond_with_updated(guest_category)
+  respond_to do |format|
+    format.turbo_stream do
+      render turbo_stream: replace_view(
+        Views::GuestCategories::Row.dom_id(guest_category),
+        Views::GuestCategories::Row.new(guest_category: guest_category)
+      )
+    end
+    format.html { redirect_to app_home, notice: "Guest category updated." }
+  end
+end
+```
+
+Responders take the record (and any `notice:`/`alert:` copy) as arguments rather than reading ivars, so they read the same whether the record came from a `before_action` or a service result. `respond_with_form_error` **must** render `status: :unprocessable_content` (see "Sheet forms with Turbo").
+
+**Turbo Stream rendering**
+
+Never call `render_to_string` in a controller. `TurboStreamRendering` (included in `ApplicationController`) provides `replace_view`, `append_view`, and `prepend_view`, each taking a DOM id and a Phlex view instance. DOM ids come from the view class itself — `Views::GuestCategories::Row.dom_id(guest_category)`, `Views::GuestCategories::Body.table_body_dom_id` — never string-interpolated in the controller.
+
+When a responder needs more than one or two streams, or the same stream set is reused across responders, extract a `*_stream` builder (`add_button_stream`, `members_list_stream`) or a `*_view` builder (`form_view`) rather than inlining it. Stream sets shared across controllers belong in a concern — see `EventResourceScoped#event_resource_streams`.
+
+**Conditional streams** (empty-state rows, counters) are built by pushing onto a local `streams` array inside the responder:
+
+```ruby
+def respond_with_destroyed(guest_category)
+  respond_to do |format|
+    format.turbo_stream do
+      streams = [ turbo_stream.remove(Views::GuestCategories::Row.dom_id(guest_category)) ]
+      if current_event.guest_categories.empty?
+        streams << append_view(Views::GuestCategories::Body.table_body_dom_id, Views::GuestCategories::EmptyRow.new)
+      end
+      render turbo_stream: streams
+    end
+    format.html { redirect_to app_home, notice: "Guest category deleted." }
+  end
+end
+```
+
+**Strong params** stay at the bottom, one method per shape, using `params.expect`. Name them for the action when create and update permit different attributes (`create_item_params` / `update_item_params`). Params methods are the only place `params` is read for attributes — services receive pre-filtered hashes.
+
+Reference implementations: `app/controllers/guest_categories_controller.rb` (simple CRUD), `app/controllers/event_venues_controller.rb` (service + conditional streams), `app/controllers/accounts_controller.rb` (non-CRUD member action).
+
 ### Service objects for complex controller actions
 
 When a controller action grows complex — multiple conditional branches, early returns, nested saves, or business logic that doesn't belong in a model — extract that logic into a service object under `app/services/<resource>/<verb>.rb`. Common triggers: creating more than one model, orchestrating conditional side effects, or any action where the controller is doing more than "call save, respond". Use the `Result = Data.define(:success, ...)` pattern with a `success?` helper so the controller only branches on success/failure.
