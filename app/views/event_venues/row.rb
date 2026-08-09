@@ -147,12 +147,12 @@ class Views::EventVenues::Row < Views::Base
                 input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
                 input(type: :hidden, name: "_method", value: "patch")
                 input(type: :hidden, name: "event_venue[status]", value: "booked")
-                Button(type: :submit, size: :sm, class: "bg-green-600 text-white shadow hover:bg-green-700") { "Book" }
+                Button(type: :submit, variant: :success, size: :sm) { "Book" }
               end
             else
               Tooltip do
                 TooltipTrigger(class: "cursor-not-allowed") do
-                  Button(type: :button, size: :sm, disabled: true, class: "bg-green-600 text-white shadow") { "Book" }
+                  Button(variant: :success, size: :sm, disabled: true) { "Book" }
                 end
                 TooltipContent { "Add an Actual Cost before booking" }
               end

@@ -59,6 +59,15 @@ module RubyUI
       ]
     end
 
+    def success_classes
+      [
+        BASE_CLASSES,
+        size_classes,
+        "bg-success text-success-foreground shadow",
+        "hover:bg-success/90"
+      ]
+    end
+
     def secondary_classes
       [
         BASE_CLASSES,
@@ -99,6 +108,7 @@ module RubyUI
       case @variant
       when :primary then primary_classes
       when :link then link_classes
+      when :success then success_classes
       when :secondary then secondary_classes
       when :destructive then destructive_classes
       when :outline then outline_classes

@@ -116,7 +116,7 @@ class Views::Accounts::MembersList < Views::Base
                data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
             input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
             input(type: :hidden, name: "_method", value: "delete")
-            Button(type: :submit, size: :sm) { "Revoke" }
+            Button(type: :submit, variant: :destructive, size: :sm) { "Revoke" }
           end
         end
       end

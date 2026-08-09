@@ -36,10 +36,11 @@ class Views::Shared::AttachmentList < Views::Base
   def render_preview_dialog(attachment)
     Dialog(class: "block min-w-0 flex-1") do
       DialogTrigger(class: "block w-full min-w-0") do
-        button(
-          type:  "button",
-          title: attachment.filename.to_s,
-          class: "block w-full truncate text-left underline text-muted-foreground hover:text-foreground cursor-pointer"
+        Button(
+          type:    :button,
+          variant: :link,
+          title:   attachment.filename.to_s,
+          class:   "block h-auto w-full truncate p-0 text-left underline text-muted-foreground hover:text-foreground"
         ) { attachment.filename.to_s }
       end
       DialogContent(size: :lg) do
