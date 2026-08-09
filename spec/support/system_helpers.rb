@@ -26,6 +26,16 @@ module SystemHelpers
   def select_account(account)
     visit account_session_path(account_id: account.id)
   end
+
+  # Chromium reads files under the bind-mounted project path as zero bytes and
+  # then stalls the renderer mid-upload, so `attach_file` has to be pointed at a
+  # copy outside the workspace.
+  def browser_readable_fixture(fixture_name)
+    destination = File.join(Dir.tmpdir, "capybara-uploads", fixture_name)
+    FileUtils.mkdir_p(File.dirname(destination))
+    FileUtils.cp(file_fixture(fixture_name), destination)
+    destination
+  end
 end
 
 RSpec.configure do |config|
