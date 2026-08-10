@@ -69,6 +69,12 @@ env:
     # Public hostname, used for host authorization and mailer URLs.
     APP_HOST: app.wedclub.ph
 
+    # --- Active Storage (AWS S3, Singapore region) ---
+    # Non-secret; the access keys live in the encrypted production credentials
+    # under `aws:` (see config/storage.yml).
+    AWS_REGION: ap-southeast-1
+    S3_BUCKET: wedclub-production
+
     # "From" address for all outgoing mail (Devise + ApplicationMailer). Defaults
     # to this same value in code; set here so it's overridable without a deploy.
     MAILER_FROM: wedclub <no-reply@mail.wedclub.ph>
@@ -94,8 +100,9 @@ aliases:
   logs: app logs -f
   dbc: app exec --interactive --reuse "bin/rails dbconsole"
 
-# Persistent volume for local Active Storage files (config.active_storage.service
-# is :local). Move this to S3-compatible storage before scaling past one server.
+# Active Storage now writes to S3, so this volume only holds files uploaded before
+# the switch. Keep it mounted until `bin/rails storage:migrate_to_amazon` has copied
+# them across (see the task in lib/tasks/storage.rake), then delete both lines.
 volumes:
   - "wedclub_storage:/rails/storage"
 

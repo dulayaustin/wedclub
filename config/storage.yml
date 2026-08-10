@@ -6,19 +6,25 @@ local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
 
-# S3 (or any S3-compatible store: AWS S3, DigitalOcean Spaces, Backblaze B2, etc.)
-# To switch production off the local disk volume:
-#   1. Set config.active_storage.service = :amazon in config/environments/production.rb
-#   2. Add S3_* env vars to config/deploy.yml (clear) and the secret keys to .kamal/secrets
-#   3. For a non-AWS provider, also set `endpoint:` below (e.g. DO Spaces SGP1).
-# Region note: use ap-southeast-1 (Singapore) to stay close to the PH user base.
-# amazon:
-#   service: S3
-#   access_key_id: <%= ENV["S3_ACCESS_KEY_ID"] %>
-#   secret_access_key: <%= ENV["S3_SECRET_ACCESS_KEY"] %>
-#   region: <%= ENV.fetch("S3_REGION", "ap-southeast-1") %>
-#   bucket: <%= ENV.fetch("S3_BUCKET", "wedclub-#{Rails.env}") %>
-#   # endpoint: <%= ENV["S3_ENDPOINT"] %>   # only for S3-compatible (non-AWS) providers
+# AWS S3, region ap-southeast-1 (Singapore) to stay close to the PH user base
+# and to the Hetzner/DigitalOcean Singapore infrastructure.
+#
+# Credentials resolve from the encrypted credentials first (production, where only
+# RAILS_MASTER_KEY is injected), falling back to env vars so a workstation can point
+# at the development bucket without the production key. Bucket and region are not
+# secret and come from config/deploy.yml's `clear` env.
+#
+# Uploads are server-side (no direct upload), so the bucket needs no CORS rules.
+amazon:
+  service: S3
+  access_key_id: <%= Rails.application.credentials.dig(:aws, :access_key_id) || ENV["AWS_ACCESS_KEY_ID"] %>
+  secret_access_key: <%= Rails.application.credentials.dig(:aws, :secret_access_key) || ENV["AWS_SECRET_ACCESS_KEY"] %>
+  region: <%= ENV.fetch("AWS_REGION", "ap-southeast-1") %>
+  bucket: <%= ENV.fetch("S3_BUCKET", "wedclub-#{Rails.env}") %>
+<% if ENV["S3_ENDPOINT"].present? %>
+  endpoint: <%= ENV["S3_ENDPOINT"] %>
+  force_path_style: true
+<% end %>
 
 # Remember not to checkin your GCS keyfile to a repository
 # google:

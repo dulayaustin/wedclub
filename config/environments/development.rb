@@ -29,7 +29,9 @@ Rails.application.configure do
   config.cache_store = :memory_store
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  # Set ACTIVE_STORAGE_SERVICE=amazon (plus AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY)
+  # to exercise the real S3 path against the wedclub-development bucket.
+  config.active_storage.service = ENV.fetch("ACTIVE_STORAGE_SERVICE", "local").to_sym
 
   # Don't care if the mailer can't send.
   config.action_mailer.raise_delivery_errors = false
