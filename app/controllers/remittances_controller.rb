@@ -11,7 +11,7 @@ class RemittancesController < ApplicationController
     @remittance = parent.remittances.new(remittance_params)
 
     if @remittance.save
-      respond_with_refresh(@remittance.payable)
+      respond_with_refresh(@remittance.payable, notice: "Payment recorded.")
     else
       respond_with_form_error(
         payable:      payable_for(parent),
@@ -26,7 +26,7 @@ class RemittancesController < ApplicationController
     return redirect_to(event_path(current_event), alert: "Payment not found.") if @remittance.nil?
 
     if @remittance.update(remittance_params.except(:amount))
-      respond_with_refresh(@remittance.payable)
+      respond_with_refresh(@remittance.payable, notice: "Payment updated.")
     else
       respond_with_form_error(
         payable:      @remittance.payable,
@@ -43,7 +43,7 @@ class RemittancesController < ApplicationController
     payable = @remittance.payable
     @remittance.destroy
 
-    respond_with_refresh(payable)
+    respond_with_refresh(payable, notice: "Payment deleted.")
   end
 
   private
@@ -70,30 +70,37 @@ class RemittancesController < ApplicationController
     parent.is_a?(PaymentTerm) ? parent : @remittance.payment_term
   end
 
-  def respond_with_refresh(payable)
+  def respond_with_refresh(payable, notice: nil)
     payable.reload
 
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: event_resource_streams(payable) }
-      format.html         { redirect_to show_path_for(payable) }
+      format.turbo_stream do
+        streams = event_resource_streams(payable)
+        streams << toast_stream(notice) if notice.present?
+        render turbo_stream: streams
+      end
+      format.html { redirect_to show_path_for(payable), notice: notice }
     end
   end
 
   def respond_with_form_error(payable:, payment_term:, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(
-          Views::Remittances::Form.dom_id(
-            remittance:   @remittance,
-            payable:      payable,
-            payment_term: payment_term
+        render turbo_stream: [
+          replace_view(
+            Views::Remittances::Form.dom_id(
+              remittance:   @remittance,
+              payable:      payable,
+              payment_term: payment_term
+            ),
+            Views::Remittances::Form.new(
+              remittance:   @remittance,
+              payable:      payable,
+              payment_term: payment_term
+            )
           ),
-          Views::Remittances::Form.new(
-            remittance:   @remittance,
-            payable:      payable,
-            payment_term: payment_term
-          )
-        ), status: :unprocessable_content
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html { redirect_to show_path_for(payable), alert: alert }
     end

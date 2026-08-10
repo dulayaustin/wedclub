@@ -11,7 +11,7 @@ class ContactPersonsController < ApplicationController
     @contact_person = contactable.contact_persons.new(contact_person_params)
 
     if @contact_person.save
-      respond_with_refresh(contactable)
+      respond_with_refresh(contactable, notice: "Contact added.")
     else
       respond_with_form_error(contactable, alert: "Could not add contact.")
     end
@@ -22,7 +22,7 @@ class ContactPersonsController < ApplicationController
     return redirect_to(event_path(current_event), alert: "Contact not found.") if @contact_person.nil?
 
     if @contact_person.update(contact_person_params)
-      respond_with_refresh(@contact_person.contactable)
+      respond_with_refresh(@contact_person.contactable, notice: "Contact updated.")
     else
       respond_with_form_error(@contact_person.contactable, alert: "Could not update contact.")
     end
@@ -35,7 +35,7 @@ class ContactPersonsController < ApplicationController
     contactable = @contact_person.contactable
     @contact_person.destroy
 
-    respond_with_refresh(contactable)
+    respond_with_refresh(contactable, notice: "Contact deleted.")
   end
 
   private
@@ -50,21 +50,23 @@ class ContactPersonsController < ApplicationController
     Views::Shared::ContactPersonsList.scope_for(contactable, params[:scope])
   end
 
-  def respond_with_refresh(contactable)
+  def respond_with_refresh(contactable, notice: nil)
     contactable.reload
     scope = scope_for(contactable)
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [
+        streams = [
           replace_view(
             Views::Shared::ContactPersonsList.dom_id(scope),
             Views::Shared::ContactPersonsList.new(contactable: contactable, scope: scope)
           ),
           *event_resource_streams(contactable)
         ]
+        streams << toast_stream(notice) if notice.present?
+        render turbo_stream: streams
       end
-      format.html { redirect_to show_path_for(contactable) }
+      format.html { redirect_to show_path_for(contactable), notice: notice }
     end
   end
 
@@ -73,14 +75,17 @@ class ContactPersonsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(
-          Views::ContactPersons::Form.dom_id(scope: scope, contact_person: @contact_person),
-          Views::ContactPersons::Form.new(
-            contact_person: @contact_person,
-            contactable:    contactable,
-            scope:          scope
-          )
-        ), status: :unprocessable_content
+        render turbo_stream: [
+          replace_view(
+            Views::ContactPersons::Form.dom_id(scope: scope, contact_person: @contact_person),
+            Views::ContactPersons::Form.new(
+              contact_person: @contact_person,
+              contactable:    contactable,
+              scope:          scope
+            )
+          ),
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html { redirect_to show_path_for(contactable), alert: alert }
     end

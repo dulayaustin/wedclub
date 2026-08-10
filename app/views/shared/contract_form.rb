@@ -19,7 +19,6 @@ class Views::Shared::ContractForm < Views::Base
         parent_param:    @parent_param,
         attachment_name: :contracts,
         label:           "Contract Files",
-        saved_message:   "Contract saved",
         form_url:        @form_url,
         form_id:         @form_id
       )

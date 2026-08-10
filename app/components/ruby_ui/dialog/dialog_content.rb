@@ -18,7 +18,7 @@ module RubyUI
 
     def view_template
       template(data: { ruby_ui__dialog_target: "content" }) do
-        div(data_controller: "ruby-ui--dialog") do
+        div(data: { controller: "ruby-ui--dialog", turbo_temporary: "" }) do
           backdrop
           div(**attrs) do
             yield
@@ -43,7 +43,7 @@ module RubyUI
     def close_button
       button(
         type: "button",
-        class: "absolute end-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground cursor-pointer",
+        class: "absolute end-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground cursor-pointer after:absolute after:-inset-3 after:md:hidden",
         data_action: "click->ruby-ui--dialog#dismiss"
       ) do
         svg(
@@ -52,7 +52,7 @@ module RubyUI
           viewbox: "0 0 15 15",
           fill: "none",
           xmlns: "http://www.w3.org/2000/svg",
-          class: "h-4 w-4"
+          class: "size-5 md:size-4"
         ) do |s|
           s.path(
             d:

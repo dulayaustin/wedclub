@@ -11,7 +11,7 @@ class EventSuppliers::PackagesController < ApplicationController
     ).call
 
     if result.success?
-      respond_with_refresh
+      respond_with_refresh(notice: "Packages saved.")
     else
       @event_supplier.errors.add(:packages, "Please choose a file to upload.")
       respond_with_form_error(alert: "Could not update packages.")
@@ -22,7 +22,7 @@ class EventSuppliers::PackagesController < ApplicationController
     @event_supplier.packages.attachments.find(params[:id]).purge
     @event_supplier.reload
 
-    respond_with_refresh
+    respond_with_refresh(notice: "Package deleted.")
   end
 
   private
@@ -32,16 +32,23 @@ class EventSuppliers::PackagesController < ApplicationController
     redirect_to event_suppliers_path, alert: "Supplier not found." unless @event_supplier
   end
 
-  def respond_with_refresh
+  def respond_with_refresh(notice: nil)
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: success_streams }
-      format.html { redirect_to event_supplier_path(@event_supplier) }
+      format.turbo_stream do
+        streams = success_streams
+        streams << toast_stream(notice) if notice.present?
+        render turbo_stream: streams
+      end
+      format.html { redirect_to event_supplier_path(@event_supplier), notice: notice }
     end
   end
 
   def respond_with_form_error(alert:)
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: form_error_stream, status: :unprocessable_content }
+      format.turbo_stream do
+        render turbo_stream: [ form_error_stream, toast_stream(alert, variant: :error) ],
+               status: :unprocessable_content
+      end
       format.html { redirect_to event_supplier_path(@event_supplier), alert: alert }
     end
   end

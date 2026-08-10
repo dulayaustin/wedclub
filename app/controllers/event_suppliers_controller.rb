@@ -48,20 +48,25 @@ class EventSuppliersController < ApplicationController
   end
 
   def respond_with_created(event_supplier)
+    notice = "Supplier added."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::EventSuppliers::EmptyRow.dom_id),
           append_view(Views::EventSuppliers::Index.table_body_dom_id,
             Views::EventSuppliers::Row.new(event_supplier: event_supplier)),
-          replace_view(Views::EventSuppliers::Form.dom_id(EventSupplier.new), form_view(EventSupplier.new))
+          replace_view(Views::EventSuppliers::Form.dom_id(EventSupplier.new), form_view(EventSupplier.new)),
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to event_suppliers_path }
+      format.html { redirect_to event_suppliers_path, notice: notice }
     end
   end
 
   def respond_with_updated(event_supplier)
+    notice = "Supplier updated."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
@@ -70,33 +75,40 @@ class EventSuppliersController < ApplicationController
           replace_view(Views::EventSuppliers::ShowHeader.dom_id(event_supplier),
             Views::EventSuppliers::ShowHeader.new(event_supplier: event_supplier)),
           replace_view(Views::EventSuppliers::ShowContent.dom_id(event_supplier),
-            Views::EventSuppliers::ShowContent.new(event_supplier: event_supplier))
+            Views::EventSuppliers::ShowContent.new(event_supplier: event_supplier)),
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to event_supplier_path(event_supplier) }
+      format.html { redirect_to event_supplier_path(event_supplier), notice: notice }
     end
   end
 
   def respond_with_destroyed(event_supplier)
+    notice = "Supplier deleted."
+
     respond_to do |format|
       format.turbo_stream do
         streams = [ turbo_stream.remove(Views::EventSuppliers::Row.dom_id(event_supplier)) ]
         if current_event.event_suppliers.empty?
           streams << append_view(Views::EventSuppliers::Index.table_body_dom_id, Views::EventSuppliers::EmptyRow.new)
         end
+        streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to event_suppliers_path }
+      format.html { redirect_to event_suppliers_path, notice: notice }
     end
   end
 
   def respond_with_form_error(event_supplier, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(
-          Views::EventSuppliers::Form.dom_id(event_supplier),
-          form_view(event_supplier)
-        ), status: :unprocessable_content
+        render turbo_stream: [
+          replace_view(
+            Views::EventSuppliers::Form.dom_id(event_supplier),
+            form_view(event_supplier)
+          ),
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html { redirect_to failure_path_for(event_supplier), alert: alert }
     end

@@ -2,9 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 
 // Submits an attachment upload form via XHR so we can show a real upload progress
 // bar (Turbo's fetch submission doesn't expose upload progress). The turbo_stream
-// response is handed back to Turbo to update the page, then we show the toast.
+// response is handed back to Turbo, which updates the page and fires the toast.
 export default class extends Controller {
-  static targets = ["toast", "submit", "progress", "bar", "percent"]
+  static targets = ["submit", "progress", "bar", "percent"]
 
   connect() {
     if (this.hasSubmitTarget) this.submitLabel = this.submitTarget.textContent
@@ -48,7 +48,6 @@ export default class extends Controller {
     if (!success) return
 
     this.#resetFileInput()
-    this.#showToast()
     // XHR bypasses Turbo, so turbo:submit-end never fires. Hosts that need to
     // react to a successful save (closing a dialog) listen for this instead.
     this.dispatch("success", { detail: { success: true } })
@@ -89,16 +88,5 @@ export default class extends Controller {
 
   #fileInput() {
     return this.element.querySelector("input[type=file]")
-  }
-
-  #showToast() {
-    if (!this.hasToastTarget) return
-    const toast = this.toastTarget.content.firstElementChild.cloneNode(true)
-    document.body.appendChild(toast)
-    requestAnimationFrame(() => toast.classList.remove("opacity-0", "translate-y-2")) // enter
-    setTimeout(() => {
-      toast.classList.add("opacity-0", "translate-y-2") // exit
-      toast.addEventListener("transitionend", () => toast.remove(), { once: true })
-    }, 3000)
   }
 }

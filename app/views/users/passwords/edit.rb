@@ -11,7 +11,6 @@ class Views::Users::Passwords::Edit < Views::Base
         Heading(level: 1) { "Change Password" }
       end
 
-      render_flash
       Form(action: user_password_path, method: :put, class: "space-y-4") do
         input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
         input(type: :hidden, name: "user[reset_password_token]", value: @user.reset_password_token)

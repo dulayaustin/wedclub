@@ -37,25 +37,34 @@ class Accounts::CollaboratorsController < ApplicationController
   end
 
   def respond_with_created(invite)
+    notice = "Invite sent to #{invite.email}."
+
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [ members_list_stream, collaborator_form_stream(AccountCollaboratorInvite.new) ]
+        render turbo_stream: [
+          members_list_stream,
+          collaborator_form_stream(AccountCollaboratorInvite.new),
+          toast_stream(notice)
+        ]
       end
-      format.html { redirect_to app_home, notice: "Invite sent to #{invite.email}." }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
   def respond_with_destroyed
+    notice = "Invite deleted."
+
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: members_list_stream }
-      format.html { redirect_to app_home, notice: "Invite revoked." }
+      format.turbo_stream { render turbo_stream: [ members_list_stream, toast_stream(notice) ] }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
   def respond_with_form_error(invite, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: collaborator_form_stream(invite), status: :unprocessable_content
+        render turbo_stream: [ collaborator_form_stream(invite), toast_stream(alert, variant: :error) ],
+               status: :unprocessable_content
       end
       format.html { redirect_to app_home, alert: alert }
     end

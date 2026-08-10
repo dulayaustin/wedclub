@@ -18,7 +18,7 @@ class ChecklistGroupsController < ApplicationController
     checklist = @checklist_group.checklist
 
     if @checklist_group.update(checklist_group_params)
-      respond_with_refresh(checklist, notice: "Group updated.")
+      respond_with_updated(checklist)
     else
       respond_with_form_error(checklist, @checklist_group, alert: "Could not update group.")
     end
@@ -28,7 +28,7 @@ class ChecklistGroupsController < ApplicationController
     checklist = @checklist_group.checklist
     @checklist_group.destroy
 
-    respond_with_refresh(checklist, notice: "Group deleted.")
+    respond_with_destroyed(checklist)
   end
 
   private
@@ -44,21 +44,39 @@ class ChecklistGroupsController < ApplicationController
   end
 
   def respond_with_created(checklist)
+    notice = "Group added."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           replace_body(checklist),
           reset_group_form(checklist),
-          reset_item_form(checklist)
+          reset_item_form(checklist),
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to checklist_path(checklist), notice: "Group added." }
+      format.html { redirect_to checklist_path(checklist), notice: notice }
     end
   end
 
-  def respond_with_refresh(checklist, notice:)
+  def respond_with_updated(checklist)
+    notice = "Group updated."
+
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: [ replace_body(checklist), reset_item_form(checklist) ] }
+      format.turbo_stream do
+        render turbo_stream: [ replace_body(checklist), reset_item_form(checklist), toast_stream(notice) ]
+      end
+      format.html { redirect_to checklist_path(checklist), notice: notice }
+    end
+  end
+
+  def respond_with_destroyed(checklist)
+    notice = "Group deleted."
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [ replace_body(checklist), reset_item_form(checklist), toast_stream(notice) ]
+      end
       format.html { redirect_to checklist_path(checklist), notice: notice }
     end
   end
@@ -66,7 +84,8 @@ class ChecklistGroupsController < ApplicationController
   def respond_with_form_error(checklist, checklist_group, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: form_stream(checklist, checklist_group), status: :unprocessable_content
+        render turbo_stream: [ form_stream(checklist, checklist_group), toast_stream(alert, variant: :error) ],
+               status: :unprocessable_content
       end
       format.html { redirect_to checklist_path(checklist), alert: alert }
     end

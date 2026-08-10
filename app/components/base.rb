@@ -26,19 +26,6 @@ class Components::Base < Phlex::HTML
     raw Heroicons::Icon.render(name: name, variant: variant, options: options, path_options: {}).to_s.html_safe
   end
 
-  def render_flash
-    if flash[:notice].present?
-      Alert(variant: :success, class: "mb-6") do
-        AlertDescription { flash[:notice] }
-      end
-    end
-    if flash[:alert].present?
-      Alert(variant: :destructive, class: "mb-6") do
-        AlertDescription { flash[:alert] }
-      end
-    end
-  end
-
   if Rails.env.development?
     def before_template
       comment { "Before #{self.class.name}" }

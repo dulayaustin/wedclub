@@ -12,13 +12,15 @@ class Views::Layouts::Sidebar::Event < Views::Base
     SidebarWrapper(class: "h-svh") do
       Sidebar(collapsible: :icon, open: sidebar_open?) do
         SidebarHeader { render_logo }
-        SidebarContent(class: "group-data-[collapsible=icon]:overflow-visible") { render_nav }
+        SidebarContent(data: {
+          controller: "sidebar-tooltip",
+          action: "mouseover->sidebar-tooltip#anchor focusin->sidebar-tooltip#anchor"
+        }) { render_nav }
         SidebarFooter { render_footer }
         SidebarRail()
       end
       SidebarInset(class: "overflow-auto p-4 md:p-8") do
         render_topbar
-        render_flash
         yield
       end
     end
@@ -192,7 +194,8 @@ class Views::Layouts::Sidebar::Event < Views::Base
 
   def sidebar_tooltip(label)
     span(aria_hidden: "true",
-      class: "pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 " \
+      data: { sidebar: "menu-tooltip" },
+      class: "pointer-events-none fixed z-50 hidden -translate-y-1/2 " \
              "whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md " \
              "group-data-[collapsible=icon]:peer-hover/menu-button:block " \
              "group-data-[collapsible=icon]:peer-focus-visible/menu-button:block") { label }

@@ -42,48 +42,61 @@ class ChecklistsController < ApplicationController
   end
 
   def respond_with_created(checklist)
+    notice = "Checklist added."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::Checklists::EmptyRow.dom_id),
           append_view(Views::Checklists::Index.table_body_dom_id, Views::Checklists::Row.new(checklist: checklist)),
-          replace_view(Views::Checklists::Form.dom_id(Checklist.new), form_view(Checklist.new))
+          replace_view(Views::Checklists::Form.dom_id(Checklist.new), form_view(Checklist.new)),
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to checklists_path, notice: "Checklist added." }
+      format.html { redirect_to checklists_path, notice: notice }
     end
   end
 
   def respond_with_updated(checklist)
+    notice = "Checklist updated."
+
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(
-          Views::Checklists::Row.dom_id(checklist),
-          Views::Checklists::Row.new(checklist: checklist)
-        )
+        render turbo_stream: [
+          replace_view(
+            Views::Checklists::Row.dom_id(checklist),
+            Views::Checklists::Row.new(checklist: checklist)
+          ),
+          toast_stream(notice)
+        ]
       end
-      format.html { redirect_to checklists_path, notice: "Checklist updated." }
+      format.html { redirect_to checklists_path, notice: notice }
     end
   end
 
   def respond_with_destroyed(checklist)
+    notice = "Checklist deleted."
+
     respond_to do |format|
       format.turbo_stream do
         streams = [ turbo_stream.remove(Views::Checklists::Row.dom_id(checklist)) ]
         if current_event.checklists.empty?
           streams << append_view(Views::Checklists::Index.table_body_dom_id, Views::Checklists::EmptyRow.new)
         end
+        streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to checklists_path, notice: "Checklist deleted." }
+      format.html { redirect_to checklists_path, notice: notice }
     end
   end
 
   def respond_with_form_error(checklist, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(Views::Checklists::Form.dom_id(checklist), form_view(checklist)),
-               status: :unprocessable_content
+        render turbo_stream: [
+          replace_view(Views::Checklists::Form.dom_id(checklist), form_view(checklist)),
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html { redirect_to checklists_path, alert: alert }
     end

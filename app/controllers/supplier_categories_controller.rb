@@ -40,32 +40,42 @@ class SupplierCategoriesController < ApplicationController
   end
 
   def respond_with_created(supplier_category)
+    notice = "Supplier category added."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::SupplierCategories::EmptyRow.dom_id),
           append_view(Views::SupplierCategories::Body.table_body_dom_id,
             Views::SupplierCategories::Row.new(supplier_category: supplier_category)),
-          replace_view(Views::SupplierCategories::Form.dom_id(SupplierCategory.new), form_view(SupplierCategory.new))
+          replace_view(Views::SupplierCategories::Form.dom_id(SupplierCategory.new), form_view(SupplierCategory.new)),
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to app_home, notice: "Supplier category added." }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
   def respond_with_updated(supplier_category)
+    notice = "Supplier category updated."
+
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(
-          Views::SupplierCategories::Row.dom_id(supplier_category),
-          Views::SupplierCategories::Row.new(supplier_category: supplier_category)
-        )
+        render turbo_stream: [
+          replace_view(
+            Views::SupplierCategories::Row.dom_id(supplier_category),
+            Views::SupplierCategories::Row.new(supplier_category: supplier_category)
+          ),
+          toast_stream(notice)
+        ]
       end
-      format.html { redirect_to app_home, notice: "Supplier category updated." }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
   def respond_with_destroyed(supplier_category)
+    notice = "Supplier category deleted."
+
     respond_to do |format|
       format.turbo_stream do
         streams = [ turbo_stream.remove(Views::SupplierCategories::Row.dom_id(supplier_category)) ]
@@ -73,19 +83,23 @@ class SupplierCategoriesController < ApplicationController
           streams << append_view(Views::SupplierCategories::Body.table_body_dom_id,
             Views::SupplierCategories::EmptyRow.new)
         end
+        streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to app_home, notice: "Supplier category deleted." }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
   def respond_with_form_error(supplier_category, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: replace_view(
-          Views::SupplierCategories::Form.dom_id(supplier_category),
-          form_view(supplier_category)
-        ), status: :unprocessable_content
+        render turbo_stream: [
+          replace_view(
+            Views::SupplierCategories::Form.dom_id(supplier_category),
+            form_view(supplier_category)
+          ),
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html { redirect_to app_home, alert: alert }
     end

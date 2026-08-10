@@ -37,27 +37,32 @@ class AccountsController < ApplicationController
   end
 
   def respond_with_updated(account)
+    notice = "Account updated."
+
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [ account_panel_stream(account), account_name_stream(account) ]
+        render turbo_stream: [ account_panel_stream(account), account_name_stream(account), toast_stream(notice) ]
       end
-      format.html { redirect_to app_home }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
   def respond_with_form_error(account, alert:)
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: account_form_stream(account), status: :unprocessable_content
+        render turbo_stream: [ account_form_stream(account), toast_stream(alert, variant: :error) ],
+               status: :unprocessable_content
       end
       format.html { redirect_to app_home, alert: alert }
     end
   end
 
   def respond_with_transferred(new_owner)
+    notice = "Ownership transferred to #{new_owner.full_name}."
+
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: members_list_stream(@account) }
-      format.html { redirect_to app_home, notice: "Ownership transferred to #{new_owner.full_name}." }
+      format.turbo_stream { render turbo_stream: [ members_list_stream(@account), toast_stream(notice) ] }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
