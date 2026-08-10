@@ -1,6 +1,8 @@
 module Payable
   extend ActiveSupport::Concern
 
+  MAX_ATTACHMENTS = 5
+
   included do
     has_many :payment_terms,
              -> { order(:position) },
@@ -12,6 +14,20 @@ module Payable
 
   def time_zone
     event&.time_zone
+  end
+
+  def persisted_attachments(attachment_name)
+    public_send(attachment_name).attachments.select do |attachment|
+      attachment.persisted? && attachment.blob&.persisted?
+    end
+  end
+
+  def remaining_attachment_slots(attachment_name)
+    MAX_ATTACHMENTS - persisted_attachments(attachment_name).size
+  end
+
+  def attachment_limit_reached?(attachment_name)
+    remaining_attachment_slots(attachment_name) <= 0
   end
 
   def currency

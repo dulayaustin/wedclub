@@ -21,12 +21,9 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Store uploaded files on the local file system (see config/storage.yml for options).
-  # Backed by the `wedclub_storage` volume in config/deploy.yml. Switch to :amazon
-  # (see the commented S3 stanza in config/storage.yml) before scaling past one
-  # web server, since the local volume is not shared across hosts.
-  config.active_storage.service = :local
-  # config.active_storage.service = :amazon
+  # Store uploaded files on S3 (see config/storage.yml). Not the local disk volume,
+  # which is not shared across hosts and so caps us at one web server.
+  config.active_storage.service = :amazon
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy (kamal-proxy).
   config.assume_ssl = true

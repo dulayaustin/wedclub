@@ -13,7 +13,7 @@ class EventVenues::ContractsController < ApplicationController
     if result.success?
       respond_with_refresh(notice: "Contract saved.")
     else
-      @event_venue.errors.add(:contracts, "Please choose a file to upload.")
+      @event_venue.errors.add(:contracts, result.error)
       respond_with_form_error(alert: "Could not update contract.")
     end
   end
@@ -64,8 +64,8 @@ class EventVenues::ContractsController < ApplicationController
     ]
     if form_id.present?
       streams << replace_view(
-        Views::Shared::AttachmentList.dom_id(form_id),
-        Views::Shared::AttachmentList.new(payable: @event_venue, parent_param: "event_venue",
+        Views::Shared::AttachmentFields.dom_id(form_id),
+        Views::Shared::AttachmentFields.new(payable: @event_venue, parent_param: "event_venue",
           attachment_name: :contracts, form_id: form_id)
       )
     end

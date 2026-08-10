@@ -186,4 +186,40 @@ RSpec.describe "EventVenues", type: :system do
       expect(page).not_to have_css("td", exact_text: "Grand Ballroom")
     end
   end
+
+  describe "contract upload limit", js: true do
+    let!(:event_venue) { create(:event_venue, :booked, event: event, name: "Grand Ballroom", role: :ceremony) }
+    let(:form_id) { Views::Shared::ContractForm.dom_id(event_venue) }
+    let(:limit_hint) { "Limit reached — remove a file to upload another." }
+
+    before do
+      4.times do |index|
+        event_venue.contracts.attach(io: StringIO.new("bytes"), filename: "existing-#{index}.png", content_type: "image/png")
+      end
+
+      visit event_venues_path
+      within("#event-venue-row-#{event_venue.id}") { click_button "Contract & Payment Terms" }
+      expect(page).to have_css("h3", text: "Contract & Payment Terms")
+    end
+
+    it "disables the upload input once the fifth file lands and re-enables it after a removal" do
+      expect(page).to have_no_text(limit_hint)
+
+      within("form##{form_id}") do
+        attach_file("event_venue_contracts", browser_readable_fixture("receipt.png"))
+        click_button "Save"
+      end
+
+      expect(page).to have_text(limit_hint)
+      expect(page).to have_css("form##{form_id} input#event_venue_contracts[disabled]", visible: :all)
+      expect(event_venue.reload.contracts.count).to eq(5)
+
+      within("form##{form_id}") { first("button[aria-label='Remove file']").click }
+      click_button "Remove"
+
+      expect(page).to have_no_text(limit_hint)
+      expect(page).to have_css("form##{form_id} input#event_venue_contracts:not([disabled])", visible: :all)
+      expect(event_venue.reload.contracts.count).to eq(4)
+    end
+  end
 end

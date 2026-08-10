@@ -221,4 +221,41 @@ RSpec.describe EventVenue, type: :model do
       end
     end
   end
+
+  describe "attachment limits" do
+    let(:event_venue) { create(:event_venue, :booked) }
+
+    def attach_contracts(count)
+      count.times do |index|
+        event_venue.contracts.attach(io: StringIO.new("bytes"), filename: "f#{index}.png", content_type: "image/png")
+      end
+    end
+
+    it "reports every slot as free when nothing is attached" do
+      expect(event_venue.remaining_attachment_slots(:contracts)).to eq(Payable::MAX_ATTACHMENTS)
+      expect(event_venue).not_to be_attachment_limit_reached(:contracts)
+    end
+
+    it "counts persisted attachments against the limit" do
+      attach_contracts(3)
+
+      expect(event_venue.persisted_attachments(:contracts).size).to eq(3)
+      expect(event_venue.remaining_attachment_slots(:contracts)).to eq(2)
+      expect(event_venue).not_to be_attachment_limit_reached(:contracts)
+    end
+
+    it "reports the limit as reached at the maximum" do
+      attach_contracts(Payable::MAX_ATTACHMENTS)
+
+      expect(event_venue.remaining_attachment_slots(:contracts)).to eq(0)
+      expect(event_venue).to be_attachment_limit_reached(:contracts)
+    end
+
+    it "tracks each collection independently" do
+      attach_contracts(Payable::MAX_ATTACHMENTS)
+
+      expect(event_venue).to be_attachment_limit_reached(:contracts)
+      expect(event_venue).not_to be_attachment_limit_reached(:packages)
+    end
+  end
 end

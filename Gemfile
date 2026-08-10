@@ -43,6 +43,9 @@ gem "thruster", require: false
 gem "image_processing", "~> 2.0"
 gem "ruby-vips", "~> 2.2"
 
+# S3 backend for Active Storage (see config/storage.yml).
+gem "aws-sdk-s3", require: false
+
 # Address dropdown data. `countries` supplies the offline ISO country list;
 # `psgc-rb` supplies official Philippine Standard Geographic Code data (regions,
 # provinces, cities/municipalities) for the structured PH cascade. See

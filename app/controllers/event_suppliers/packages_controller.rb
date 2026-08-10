@@ -13,7 +13,7 @@ class EventSuppliers::PackagesController < ApplicationController
     if result.success?
       respond_with_refresh(notice: "Packages saved.")
     else
-      @event_supplier.errors.add(:packages, "Please choose a file to upload.")
+      @event_supplier.errors.add(:packages, result.error)
       respond_with_form_error(alert: "Could not update packages.")
     end
   end
@@ -64,8 +64,8 @@ class EventSuppliers::PackagesController < ApplicationController
     ]
     if form_id.present?
       streams << replace_view(
-        Views::Shared::AttachmentList.dom_id(form_id),
-        Views::Shared::AttachmentList.new(payable: @event_supplier, parent_param: "event_supplier",
+        Views::Shared::AttachmentFields.dom_id(form_id),
+        Views::Shared::AttachmentFields.new(payable: @event_supplier, parent_param: "event_supplier",
           attachment_name: :packages, form_id: form_id)
       )
     end

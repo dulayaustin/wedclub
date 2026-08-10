@@ -20,7 +20,6 @@ class Views::Shared::PackagesForm < Views::Base
         payable:         @payable,
         parent_param:    @parent_param,
         attachment_name: :packages,
-        label:           "",
         form_url:        @form_url,
         form_id:         @form_id
       )

@@ -18,7 +18,6 @@ class Views::Shared::ContractForm < Views::Base
         payable:         @payable,
         parent_param:    @parent_param,
         attachment_name: :contracts,
-        label:           "Contract Files",
         form_url:        @form_url,
         form_id:         @form_id
       )

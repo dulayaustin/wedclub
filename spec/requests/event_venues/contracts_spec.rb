@@ -50,6 +50,20 @@ RSpec.describe "EventVenues::Contracts", type: :request do
       expect(event_venue.reload.contracts).not_to be_attached
       expect(response.body).to include("Please choose a file to upload.")
     end
+
+    it "rejects an upload that would exceed the 5-file limit" do
+      5.times do |index|
+        event_venue.contracts.attach(io: StringIO.new("bytes"), filename: "f#{index}.png", content_type: "image/png")
+      end
+
+      post event_venue_contracts_path(event_venue),
+        params:  { event_venue: { contracts: [ upload("sixth.png") ] }, form_id: "f1" },
+        headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(event_venue.reload.contracts.count).to eq(5)
+      expect(response.body).to include("You can upload up to 5 files")
+    end
   end
 
   describe "DELETE /event_venues/:event_venue_id/contracts/:id" do

@@ -53,7 +53,8 @@ class Views::Home::Landing < Views::Base
           "Plan unforgettable weddings, effortlessly"
         end
         Text(class: "text-lg text-muted-foreground mb-8") do
-          "With wedclub, wedding planners get one home for guests, venues, suppliers, and payments — so you can focus on the celebration, not the spreadsheets."
+          "With wedclub, wedding planners get one home for guests, venues, suppliers, and payments \n
+          So you can focus on the celebration, not the spreadsheets."
         end
         div(class: "flex items-center justify-center gap-3") do
           if current_user.present?
