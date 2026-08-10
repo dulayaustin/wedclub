@@ -88,6 +88,45 @@ RSpec.describe "Event sidebar", type: :system do
       end
     end
 
+    it "scrolls the menu when it outgrows a short viewport" do
+      page.driver.resize(844, 390)
+      visit event_path(event)
+      collapse_sidebar
+
+      content = find("[data-sidebar=content]", visible: :all)
+      expect(content.evaluate_script("this.scrollHeight > this.clientHeight")).to be(true)
+
+      expect(content.evaluate_script("getComputedStyle(this).overflowY")).to eq("auto")
+      expect(content.evaluate_script("this.scrollTop = this.scrollHeight; this.scrollTop")).to be > 0
+    end
+
+    it "anchors a collapsed tooltip past the edge of the scrolling rail" do
+      page.driver.resize(844, 390)
+      visit event_path(event)
+      collapse_sidebar
+
+      button_for("Guests").hover
+
+      tooltip = tooltip_for("Guests")
+      expect(style_of(tooltip, "position")).to eq("fixed")
+
+      placement = tooltip.evaluate_script(<<~JS)
+        (() => {
+          const rail = document.querySelector("[data-sidebar=content]").getBoundingClientRect()
+          const button = this.previousElementSibling.getBoundingClientRect()
+          return {
+            left: parseFloat(this.style.left),
+            top: parseFloat(this.style.top),
+            railRight: rail.right,
+            buttonMiddle: button.top + button.height / 2
+          }
+        })()
+      JS
+
+      expect(placement["left"]).to be >= placement["railRight"]
+      expect(placement["top"]).to be_within(1).of(placement["buttonMiddle"])
+    end
+
     it "keeps Sign Out reachable" do
       collapse_sidebar
 
