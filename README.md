@@ -40,7 +40,7 @@ ground up.
 | Background jobs | **Solid Queue** (Postgres-backed)                                    |
 | Cache           | **Solid Cache** (Postgres-backed)                                    |
 | WebSockets      | **Solid Cable** (Postgres-backed)                                    |
-| File storage    | **Active Storage** (contracts, packages, receipts)                   |
+| File storage    | **Active Storage** (contracts, packages, receipts) — S3 in production, local disk in development |
 | Asset pipeline  | **Propshaft**                                                        |
 | Web server      | **Puma**, fronted by **Thruster** in production                      |
 | Deployment      | **Kamal** (Docker)                                                   |
@@ -336,6 +336,11 @@ bin/importmap audit   # known CVEs in JS deps
 
 Deployment is **Kamal** (Docker). The full, step-by-step runbook — including SSH key setup and
 disk-space tips — is in `[DEPLOY.md](DEPLOY.md)`. Config lives in `config/deploy.yml`.
+
+Supporting runbooks live in `docs/`:
+[Hetzner server setup](docs/hetzner-server-setup.md),
+[AWS S3 setup](docs/aws-s3-setup.md),
+[freeing disk space](docs/freeing-disk-space.md).
 
 ```bash
 bin/kamal deploy

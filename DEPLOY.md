@@ -190,9 +190,11 @@ check `printenv KAMAL_REGISTRY_PASSWORD` is empty (`unset` it if not) so
 excluded from the SSL redirect and host check so health checks pass.
 - **Background jobs**: Solid Queue runs inside Puma (`SOLID_QUEUE_IN_PUMA: true`).
 Split to a dedicated `job` role/host only when one server isn't enough.
-- **Active Storage** is `:local`, backed by the `wedclub_storage` volume — and is
-**not** part of the DB backups. Move to S3-compatible storage (DO Spaces, SGP1;
-stanza ready in `config/storage.yml`) before scaling past one web server.
+- **Active Storage** is `:amazon` (AWS S3, `ap-southeast-1`) — see
+[docs/aws-s3-setup.md](docs/aws-s3-setup.md). Uploaded files are **not** part of the
+DB backups; bucket versioning is the safety net. `bin/rails storage:check` verifies
+the bucket from inside the container. The `wedclub_storage` volume only holds files
+predating the switch and can be dropped once `storage:migrate_to_amazon` has run.
 - **Rate limiting**: if you add Rack::Attack, exclude `/up` or deploys will fail
 the health check.
 
