@@ -75,15 +75,18 @@ class ChecklistsController < ApplicationController
   end
 
   def respond_with_destroyed(checklist)
+    notice = "Checklist deleted."
+
     respond_to do |format|
       format.turbo_stream do
         streams = [ turbo_stream.remove(Views::Checklists::Row.dom_id(checklist)) ]
         if current_event.checklists.empty?
           streams << append_view(Views::Checklists::Index.table_body_dom_id, Views::Checklists::EmptyRow.new)
         end
+        streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to checklists_path }
+      format.html { redirect_to checklists_path, notice: notice }
     end
   end
 

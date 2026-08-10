@@ -56,7 +56,7 @@ RSpec.describe "Toasts", type: :system, js: true do
       expect(page).to have_field("checklist_name")
     end
 
-    it "does not toast on delete" do
+    it "toasts on a successful delete" do
       guest = event.guests.create!(first_name: "Alice", last_name: "Smith")
       visit guests_path
 
@@ -64,7 +64,8 @@ RSpec.describe "Toasts", type: :system, js: true do
       find("[role='alertdialog'] button", text: "Delete").trigger("click")
 
       expect(page).not_to have_css("td", text: "Alice")
-      expect(toaster).not_to have_css("li")
+      expect(toaster).to have_text("Guest deleted.")
+      expect(toaster).to have_css("[data-variant=success]")
     end
   end
 end

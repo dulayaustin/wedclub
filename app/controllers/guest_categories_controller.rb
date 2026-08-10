@@ -74,15 +74,18 @@ class GuestCategoriesController < ApplicationController
   end
 
   def respond_with_destroyed(guest_category)
+    notice = "Guest category deleted."
+
     respond_to do |format|
       format.turbo_stream do
         streams = [ turbo_stream.remove(Views::GuestCategories::Row.dom_id(guest_category)) ]
         if current_event.guest_categories.empty?
           streams << append_view(Views::GuestCategories::Body.table_body_dom_id, Views::GuestCategories::EmptyRow.new)
         end
+        streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to app_home }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 

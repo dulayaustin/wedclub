@@ -91,6 +91,7 @@ class EventVenuesController < ApplicationController
 
   def respond_with_destroyed(event_venue)
     remaining = current_event.event_venues.includes(:address).order(:role)
+    notice = "Venue deleted."
 
     respond_to do |format|
       format.turbo_stream do
@@ -99,9 +100,10 @@ class EventVenuesController < ApplicationController
           streams << append_view(Views::EventVenues::Index.table_body_dom_id, Views::EventVenues::EmptyRow.new)
         end
         streams << add_button_stream(remaining)
+        streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to event_venues_path }
+      format.html { redirect_to event_venues_path, notice: notice }
     end
   end
 

@@ -74,6 +74,8 @@ class SupplierCategoriesController < ApplicationController
   end
 
   def respond_with_destroyed(supplier_category)
+    notice = "Supplier category deleted."
+
     respond_to do |format|
       format.turbo_stream do
         streams = [ turbo_stream.remove(Views::SupplierCategories::Row.dom_id(supplier_category)) ]
@@ -81,9 +83,10 @@ class SupplierCategoriesController < ApplicationController
           streams << append_view(Views::SupplierCategories::Body.table_body_dom_id,
             Views::SupplierCategories::EmptyRow.new)
         end
+        streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to app_home }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 

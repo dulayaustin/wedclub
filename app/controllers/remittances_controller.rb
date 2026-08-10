@@ -43,7 +43,7 @@ class RemittancesController < ApplicationController
     payable = @remittance.payable
     @remittance.destroy
 
-    respond_with_refresh(payable)
+    respond_with_refresh(payable, notice: "Payment deleted.")
   end
 
   private

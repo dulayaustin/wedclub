@@ -35,7 +35,7 @@ class PaymentTermsController < ApplicationController
     payable = @payment_term.payable
     @payment_term.destroy
 
-    respond_with_refresh(payable)
+    respond_with_refresh(payable, notice: "Payment term deleted.")
   end
 
   private

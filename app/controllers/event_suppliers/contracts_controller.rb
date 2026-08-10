@@ -22,7 +22,7 @@ class EventSuppliers::ContractsController < ApplicationController
     @event_supplier.contracts.attachments.find(params[:id]).purge
     @event_supplier.reload
 
-    respond_with_refresh
+    respond_with_refresh(notice: "Contract deleted.")
   end
 
   private

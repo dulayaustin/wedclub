@@ -35,7 +35,7 @@ class ContactPersonsController < ApplicationController
     contactable = @contact_person.contactable
     @contact_person.destroy
 
-    respond_with_refresh(contactable)
+    respond_with_refresh(contactable, notice: "Contact deleted.")
   end
 
   private

@@ -22,7 +22,7 @@ class EventVenues::PackagesController < ApplicationController
     @event_venue.packages.attachments.find(params[:id]).purge
     @event_venue.reload
 
-    respond_with_refresh
+    respond_with_refresh(notice: "Package deleted.")
   end
 
   private

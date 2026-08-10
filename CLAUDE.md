@@ -151,15 +151,18 @@ When a responder needs more than one or two streams, or the same stream set is r
 
 ```ruby
 def respond_with_destroyed(guest_category)
+  notice = "Guest category deleted."
+
   respond_to do |format|
     format.turbo_stream do
       streams = [ turbo_stream.remove(Views::GuestCategories::Row.dom_id(guest_category)) ]
       if current_event.guest_categories.empty?
         streams << append_view(Views::GuestCategories::Body.table_body_dom_id, Views::GuestCategories::EmptyRow.new)
       end
+      streams << toast_stream(notice)
       render turbo_stream: streams
     end
-    format.html { redirect_to app_home, notice: "Guest category deleted." }
+    format.html { redirect_to app_home, notice: notice }
   end
 end
 ```
@@ -168,7 +171,7 @@ end
 
 **Toast feedback**
 
-Every create and update toasts; **deletes are silent**. `TurboStreamRendering#toast_stream(message, variant:)` builds a `<turbo-stream action="toast">` that the `ruby-ui--toaster` controller turns into a floating toast.
+**Every create, update, and destroy toasts.** `TurboStreamRendering#toast_stream(message, variant:)` builds a `<turbo-stream action="toast">` that the `ruby-ui--toaster` controller turns into a floating toast.
 
 Hoist the copy into a local so the stream and the HTML fallback can never drift:
 
@@ -186,8 +189,9 @@ end
 ```
 
 - `respond_with_form_error` appends `toast_stream(alert, variant: :error)` and keeps `status: :unprocessable_content`.
-- `respond_with_destroyed` gets no toast **and no `notice:`** on its HTML branch — a flash would toast on the redirect path.
-- When one responder serves create/update *and* destroy, give it `notice: nil` and push the toast conditionally (`streams << toast_stream(notice) if notice.present?`); the destroy call site passes nothing. Same trick for auto-submitting toggles that reuse `update` (see `ChecklistItemsController#done_toggle?`).
+- `respond_with_destroyed` hoists its copy into a `notice` local exactly like create/update, pushes `toast_stream(notice)` as the last stream, and passes `notice: notice` on its HTML branch. Deletion copy reads `"<Resource> deleted."` — past tense, no confirmation phrasing.
+- When one responder serves create/update *and* destroy, keep the `notice: nil` signature and push the toast conditionally (`streams << toast_stream(notice) if notice.present?`) — but every call site, destroy included, passes its own copy.
+- The `notice: nil` default is now reserved for the genuinely silent paths: auto-submitting toggles that reuse `update` (see `ChecklistItemsController#done_toggle?`) and notification dismissal (`NotificationsController#destroy`), where a toast per click would be noise rather than feedback.
 - The `format.html` path needs no `toast_stream`: `Views::Layouts::Application` mounts `RubyUI::ToastRegion(flash: flash)`, which server-renders flash as toasts. There is no inline flash banner — `render_flash` is gone.
 
 Reference implementations: `app/controllers/guest_categories_controller.rb` (simple CRUD), `app/controllers/event_venues_controller.rb` (service + conditional streams), `app/controllers/accounts_controller.rb` (non-CRUD member action).

@@ -71,9 +71,13 @@ class ChecklistGroupsController < ApplicationController
   end
 
   def respond_with_destroyed(checklist)
+    notice = "Group deleted."
+
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: [ replace_body(checklist), reset_item_form(checklist) ] }
-      format.html { redirect_to checklist_path(checklist) }
+      format.turbo_stream do
+        render turbo_stream: [ replace_body(checklist), reset_item_form(checklist), toast_stream(notice) ]
+      end
+      format.html { redirect_to checklist_path(checklist), notice: notice }
     end
   end
 

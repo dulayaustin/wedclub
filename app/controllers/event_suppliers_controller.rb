@@ -84,15 +84,18 @@ class EventSuppliersController < ApplicationController
   end
 
   def respond_with_destroyed(event_supplier)
+    notice = "Supplier deleted."
+
     respond_to do |format|
       format.turbo_stream do
         streams = [ turbo_stream.remove(Views::EventSuppliers::Row.dom_id(event_supplier)) ]
         if current_event.event_suppliers.empty?
           streams << append_view(Views::EventSuppliers::Index.table_body_dom_id, Views::EventSuppliers::EmptyRow.new)
         end
+        streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to event_suppliers_path }
+      format.html { redirect_to event_suppliers_path, notice: notice }
     end
   end
 

@@ -52,9 +52,11 @@ class Accounts::CollaboratorsController < ApplicationController
   end
 
   def respond_with_destroyed
+    notice = "Invite deleted."
+
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: members_list_stream }
-      format.html { redirect_to app_home }
+      format.turbo_stream { render turbo_stream: [ members_list_stream, toast_stream(notice) ] }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 

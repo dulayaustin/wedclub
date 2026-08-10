@@ -28,7 +28,7 @@ class ChecklistItemsController < ApplicationController
     checklist = @checklist_item.checklist
     @checklist_item.destroy
 
-    respond_with_refresh(checklist)
+    respond_with_refresh(checklist, notice: "Item deleted.")
   end
 
   def reorder
