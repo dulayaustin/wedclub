@@ -18,7 +18,10 @@ export default class extends Controller {
 
   open(e) {
     e?.preventDefault();
+    if (this.injectedContent?.isConnected) return
+
     document.body.insertAdjacentHTML('beforeend', this.contentTarget.innerHTML)
+    this.injectedContent = document.body.lastElementChild
     // prevent scroll on body
     document.body.classList.add('overflow-hidden')
   }

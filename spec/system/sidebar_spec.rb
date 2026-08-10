@@ -121,6 +121,18 @@ RSpec.describe "Event sidebar", type: :system do
 
       expect(page).to have_css("[data-mobile=true]", visible: true)
     end
+
+    it "drops the open drawer before Turbo caches the page, so no preview render replays it" do
+      page.driver.resize(500, 800)
+      visit event_path(event)
+
+      trigger.click
+      expect(page).to have_css("[data-mobile=true]", visible: true)
+
+      page.execute_script("window.dispatchEvent(new CustomEvent('turbo:before-cache'))")
+
+      expect(page).to have_no_css("[data-mobile=true]", visible: :all)
+    end
   end
 
   describe "expanded mode" do

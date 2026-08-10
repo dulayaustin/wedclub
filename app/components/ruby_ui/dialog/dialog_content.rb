@@ -18,7 +18,7 @@ module RubyUI
 
     def view_template
       template(data: { ruby_ui__dialog_target: "content" }) do
-        div(data_controller: "ruby-ui--dialog") do
+        div(data: { controller: "ruby-ui--dialog", turbo_temporary: "" }) do
           backdrop
           div(**attrs) do
             yield
