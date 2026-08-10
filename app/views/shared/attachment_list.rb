@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class Views::Shared::AttachmentList < Views::Base
-  def self.dom_id(form_id) = "#{form_id}-attachment"
-
   def initialize(payable:, parent_param:, attachment_name:, form_id:)
     @payable         = payable
     @parent_param    = parent_param
@@ -11,27 +9,19 @@ class Views::Shared::AttachmentList < Views::Base
   end
 
   def view_template
-    div(id: self.class.dom_id(@form_id)) do
-      next unless @payable.persisted? && attachments.attached?
+    return unless @payable.persisted? && @payable.public_send(@attachment_name).attached?
 
-      ul(class: "mb-2 space-y-1") do
-        attachments.attachments.each do |attachment|
-          next unless attachment.blob&.persisted?
-
-          li(class: "flex items-center gap-2 text-sm text-muted-foreground") do
-            render_preview_dialog(attachment)
-            render_remove_dialog(attachment)
-          end
+    ul(class: "mb-2 space-y-1") do
+      @payable.persisted_attachments(@attachment_name).each do |attachment|
+        li(class: "flex items-center gap-2 text-sm text-muted-foreground") do
+          render_preview_dialog(attachment)
+          render_remove_dialog(attachment)
         end
       end
     end
   end
 
   private
-
-  def attachments
-    @payable.public_send(@attachment_name)
-  end
 
   def render_preview_dialog(attachment)
     Dialog(class: "block min-w-0 flex-1") do
