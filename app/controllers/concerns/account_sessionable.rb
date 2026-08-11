@@ -3,10 +3,12 @@ module AccountSessionable
 
   def set_account_session(account)
     session[:account_id] = account.id
+    session.delete(:account_selection_cleared)
   end
 
   def clear_account_session
     session.delete(:account_id)
+    session[:account_selection_cleared] = true
   end
 
   def current_account
@@ -14,7 +16,19 @@ module AccountSessionable
   end
 
   def require_account
-    redirect_to root_path, alert: "Select an account to continue." unless current_account
+    return if current_account
+
+    account = first_account unless session[:account_selection_cleared]
+    if account
+      set_account_session(account)
+      @current_account = account
+    else
+      redirect_to root_path, alert: "Select an account to continue."
+    end
+  end
+
+  def first_account
+    current_user&.accounts&.order(:created_at)&.first
   end
 
   def app_home

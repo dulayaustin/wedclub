@@ -69,6 +69,11 @@ env:
     # Public hostname, used for host authorization and mailer URLs.
     APP_HOST: app.wedclub.ph
 
+    # Registrable domain for the session and Devise remember-me cookies, so a
+    # login on www.wedclub.ph is still recognized on app.wedclub.ph. The leading
+    # dot is required. Left unset in dev/test, where cookies stay host-only.
+    COOKIE_DOMAIN: .wedclub.ph
+
     # --- Active Storage (AWS S3, Singapore region) ---
     # Non-secret; the access keys live in the encrypted production credentials
     # under `aws:` (see config/storage.yml).

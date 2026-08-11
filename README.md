@@ -232,6 +232,34 @@ After login, `[ApplicationController#after_sign_in_path_for](app/controllers/app
 auto-selects the account/wedding when there's only one (the common case for a couple),
 otherwise routes to a picker (`accounts_path` / `events_path`).
 
+### Session lifetime
+
+**There is no idle timeout.** Devise's `:timeoutable` is deliberately left out of the `devise`
+module list on `[User](app/models/user.rb)`, and `config.timeout_in` stays commented out. Sitting
+idle never signs anyone out. Don't reintroduce either.
+
+What *does* end a session is closing the browser — and only for users who didn't opt out of it:
+
+- **Without "Remember me":** `[config/initializers/session_store.rb](config/initializers/session_store.rb)`
+  deliberately sets **no `expire_after`**, so `_wedclub_session` is a browser-session cookie. Quit
+  the browser (or reboot) and the next visit needs a fresh login.
+- **With "Remember me":** `config.remember_for = 30.days` and
+  `config.extend_remember_period = true` in `[config/initializers/devise.rb](config/initializers/devise.rb)`
+  — a sliding 30-day window, refreshed on every cookie-based sign-in, so an active user is never
+  asked to log in again. `config.expire_all_remember_me_on_sign_out = true` means an explicit
+  sign-out still kills the token.
+
+`domain: ENV["COOKIE_DOMAIN"]` in the session store is `.wedclub.ph` in production (set in
+`[config/deploy.yml](config/deploy.yml)`), unset in dev/test. Devise reads `:path`/`:domain`/
+`:secure` for the remember-me cookie from these **global** session options, so this is what keeps
+`remember_user_token` valid across the `www` → `app` hop — without it, a remember-me cookie written
+at login on `www` is never sent to `app`. `SubdomainHost` additionally sets the domain per-request,
+which covers `lvh.me` in local subdomain dev.
+
+Because a remembered user arrives with an empty session, `require_account` self-heals by selecting
+the user's first account (the same way `require_event` selects their first event) instead of
+bouncing them to the landing page.
+
 ### Collaborators & ownership
 
 An account can have more than one member. Membership is an `AccountUser` with a `role`
