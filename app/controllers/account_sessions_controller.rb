@@ -21,8 +21,4 @@ class AccountSessionsController < ApplicationController
 
     current_user.accounts.find_by(id: params[:account_id])
   end
-
-  def first_account
-    current_user.accounts.order(:created_at).first
-  end
 end
