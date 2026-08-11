@@ -2,13 +2,14 @@
 #
 # Table name: events
 #
-#  id         :bigint           not null, primary key
-#  event_date :datetime
-#  theme      :string
-#  title      :string           not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  account_id :bigint           not null
+#  id           :bigint           not null, primary key
+#  event_date   :datetime
+#  theme        :string
+#  title        :string           not null
+#  total_budget :decimal(10, 2)
+#  created_at   :datetime         not null
+#  updated_at   :datetime         not null
+#  account_id   :bigint           not null
 #
 # Indexes
 #
@@ -29,11 +30,13 @@ class Event < ApplicationRecord
   has_many :supplier_categories, dependent: :destroy
   has_many :event_venues, dependent: :destroy
   has_many :event_suppliers, dependent: :destroy
+  has_many :budget_items, -> { order(:position) }, dependent: :destroy
   has_many :checklists, dependent: :destroy
   has_many :checklist_groups, through: :checklists
   has_many :checklist_items, through: :checklists
 
   validates :title, presence: true
+  validates :total_budget, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
 
   delegate :currency, :time_zone, :in_zone, to: :account, allow_nil: true
 

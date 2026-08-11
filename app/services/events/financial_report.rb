@@ -1,11 +1,6 @@
 module Events
   class FinancialReport
-    CANCELLED_STATUS = "cancelled"
-
-    STATUSES = (EventVenue.statuses.keys & EventSupplier.statuses.keys)
-                 .excluding(CANCELLED_STATUS)
-                 .sort_by(&:to_s)
-                 .freeze
+    include PayableStatusFilter
 
     Line = Data.define(
       :payable,
@@ -63,10 +58,6 @@ module Events
 
     private
 
-    def statuses
-      @status ? [ @status ] : STATUSES
-    end
-
     def venue_lines
       @event.event_venues
             .where(status: statuses)
@@ -81,14 +72,6 @@ module Events
             .includes(:remittances, :supplier_category)
             .order(status: :desc, name: :asc)
             .map { |supplier| build_line(supplier, subtitle: supplier.supplier_category&.name) }
-    end
-
-    def status_counts
-      tallies = Hash.new(0)
-      [ @event.event_venues, @event.event_suppliers ].each do |scope|
-        scope.where(status: STATUSES).group(:status).count.each { |status, count| tallies[status] += count }
-      end
-      STATUSES.index_with { |status| tallies[status] }.merge("all" => STATUSES.sum { |status| tallies[status] })
     end
 
     def build_line(payable, subtitle:)

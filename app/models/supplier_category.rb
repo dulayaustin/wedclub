@@ -19,10 +19,10 @@
 #
 class SupplierCategory < ApplicationRecord
   DEFAULT_CATEGORIES = [
-    "Accommodation",
+    "Accommodation / Prep Location",
     "Accessories",
     "Bar Service",
-    "Bridal Wear",
+    "Bridal Gown",
     "Catering",
     "Coordinator",
     "Decoration & Styling",
@@ -31,7 +31,7 @@ class SupplierCategory < ApplicationRecord
     "Florist",
     "Gifts & Favors",
     "Grazing Table",
-    "Groom Wear",
+    "Groom Attire",
     "Guest Shuttle",
     "Hair & Makeup",
     "Host / Emcee",
@@ -52,6 +52,7 @@ class SupplierCategory < ApplicationRecord
 
   belongs_to :event
   has_many :event_suppliers, dependent: :nullify
+  has_one :budget_item, dependent: :destroy
 
   validates :name, presence: true, uniqueness: { scope: :event_id }
 end
