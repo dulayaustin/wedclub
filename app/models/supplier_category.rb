@@ -28,6 +28,7 @@ class SupplierCategory < ApplicationRecord
     "Decoration & Styling",
     "DJ",
     "Entertainment",
+    "Entourage Attire",
     "Florist",
     "Gifts & Favors",
     "Grazing Table",
