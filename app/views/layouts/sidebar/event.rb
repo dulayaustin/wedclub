@@ -82,6 +82,13 @@ class Views::Layouts::Sidebar::Event < Views::Base
             end
           end
           SidebarMenuItem do
+            SidebarMenuButton(as: :a, href: budget_plan_path, active: active_link?(budget_plan_path)) do
+              heroicon "calculator", variant: :outline, options: { class: "size-4" }
+              span { "Budget" }
+            end
+            sidebar_tooltip "Budget"
+          end
+          SidebarMenuItem do
             SidebarMenuButton(as: :a, href: event_suppliers_path, active: active_link?(event_suppliers_path)) do
               heroicon "briefcase", variant: :outline, options: { class: "size-4" }
               span { "Suppliers" }

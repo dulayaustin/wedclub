@@ -7,7 +7,11 @@ class Views::FinancialReports::Show < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new(title: "Financial Report", actions: method(:render_filter)) do
+    render Views::Layouts::Sidebar::Event.new(
+      title: "Financial Report",
+      subtitle: "Track payments against actual costs and see what's still outstanding",
+      actions: method(:render_filter)
+    ) do
       div(class: "space-y-6") do
         render Views::FinancialReports::Summary.new(report: @report)
 
@@ -32,7 +36,7 @@ class Views::FinancialReports::Show < Views::Base
   def render_filter
     DropdownMenu do
       DropdownMenuTrigger do
-        Button(variant: :outline, size: :sm, class: "gap-1.5") do
+        Button(variant: :outline, class: "gap-1.5") do
           heroicon "funnel", variant: :outline, options: { class: "size-4" }
           plain active_label
           Badge(variant: :outline, size: :sm) { count_for(@status_filter).to_s }

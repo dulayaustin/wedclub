@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_07_152412) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_11_090100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -114,6 +114,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_152412) do
     t.index ["addressable_type", "addressable_id"], name: "index_addresses_on_addressable", unique: true
   end
 
+  create_table "budget_items", force: :cascade do |t|
+    t.decimal "allocated_cost", precision: 10, scale: 2, null: false
+    t.datetime "created_at", null: false
+    t.bigint "event_id", null: false
+    t.text "notes"
+    t.integer "position", default: 0, null: false
+    t.bigint "supplier_category_id"
+    t.datetime "updated_at", null: false
+    t.integer "venue_role"
+    t.index ["event_id", "position"], name: "index_budget_items_on_event_id_and_position"
+    t.index ["event_id", "supplier_category_id"], name: "index_budget_items_on_event_id_and_supplier_category_id", unique: true, where: "(supplier_category_id IS NOT NULL)"
+    t.index ["event_id", "venue_role"], name: "index_budget_items_on_event_id_and_venue_role", unique: true, where: "(venue_role IS NOT NULL)"
+    t.index ["event_id"], name: "index_budget_items_on_event_id"
+    t.index ["supplier_category_id"], name: "index_budget_items_on_supplier_category_id"
+  end
+
   create_table "checklist_groups", force: :cascade do |t|
     t.bigint "checklist_id", null: false
     t.datetime "created_at", null: false
@@ -213,6 +229,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_152412) do
     t.datetime "event_date"
     t.string "theme"
     t.string "title", null: false
+    t.decimal "total_budget", precision: 10, scale: 2
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_events_on_account_id"
   end
@@ -328,6 +345,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_07_152412) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "activities", "accounts"
   add_foreign_key "activities", "users", column: "actor_id"
+  add_foreign_key "budget_items", "events"
+  add_foreign_key "budget_items", "supplier_categories"
   add_foreign_key "checklist_groups", "checklists"
   add_foreign_key "checklist_items", "checklist_groups"
   add_foreign_key "checklist_items", "checklists"

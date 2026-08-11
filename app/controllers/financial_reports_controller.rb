@@ -1,7 +1,7 @@
 class FinancialReportsController < ApplicationController
-  ALL_STATUSES  = "all"
-  DEFAULT_STATUS = "booked"
-  STATUS_FILTERS = [ ALL_STATUSES, *Events::FinancialReport::STATUSES ].freeze
+  ALL_STATUSES   = Events::PayableStatusFilter::ALL_STATUSES
+  DEFAULT_STATUS = Events::PayableStatusFilter::DEFAULT_STATUS
+  STATUS_FILTERS = Events::PayableStatusFilter::STATUS_FILTERS
 
   before_action :require_account
   before_action :require_event
