@@ -78,7 +78,7 @@ group :development do
   gem "cuprite"
   gem "shoulda-matchers"
 
-  gem "ruby_ui", "~> 1.4", require: false
+  gem "ruby_ui", "~> 1.6", require: false
   gem "annotaterb"
 end
 
