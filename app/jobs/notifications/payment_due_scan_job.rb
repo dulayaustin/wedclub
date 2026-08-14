@@ -3,8 +3,11 @@ module Notifications
   # per-user digest email. Scheduled from config/recurring.yml.
   #
   # Idempotent: the unique index on (account, subject, kind) means a milestone
-  # fires once, and only rows created by this run are emailed — so re-running
-  # never resends the digest.
+  # fires once, and a notification is stamped `emailed_at` once it has been sent
+  # — so re-running never resends the digest.
+  #
+  # An overdue milestone reaches the bell the day after its due date, but is held
+  # back from the digest until OVERDUE_EMAIL_GRACE_DAYS have passed.
   class PaymentDueScanJob < ApplicationJob
     include CurrencyFormatting
     include DatetimeFormatting
@@ -16,6 +19,8 @@ module Notifications
       payment_overdue:   "Overdue payment"
     }.freeze
 
+    OVERDUE_EMAIL_GRACE_DAYS = 7
+
     queue_as :default
 
     def perform
@@ -26,26 +31,53 @@ module Notifications
 
     def process_account(account)
       account.in_zone do
-        hits = PaymentTerms::DueScan.new(account: account).call.hits
-        return if hits.empty?
-
-        users = account.users.to_a
-        delivered = Hash.new { |hash, user| hash[user] = [] }
-
-        hits.each do |hit|
-          activity = create_activity(account, hit)
-          next if activity.nil?
-
-          activity.notify!(users).each { |notification| delivered[notification.user] << notification }
-        end
-
-        delivered.each do |user, notifications|
-          PaymentReminderMailer
-            .with(user: user, account: account, notifications: notifications)
-            .due_digest
-            .deliver_later
-        end
+        record_milestones(account)
+        deliver_digests(account)
       end
+    end
+
+    def record_milestones(account)
+      hits = PaymentTerms::DueScan.new(account: account).call.hits
+      return if hits.empty?
+
+      users = account.users.to_a
+
+      hits.each do |hit|
+        activity = create_activity(account, hit)
+        next if activity.nil?
+
+        activity.notify!(users)
+      end
+    end
+
+    def deliver_digests(account)
+      notifications = mailable_notifications(account)
+      return if notifications.empty?
+
+      notifications.group_by(&:user).each do |user, user_notifications|
+        PaymentReminderMailer
+          .with(user: user, account: account, notifications: user_notifications)
+          .due_digest
+          .deliver_later
+      end
+
+      Notification.where(id: notifications.map(&:id)).update_all(emailed_at: Time.current)
+    end
+
+    def mailable_notifications(account)
+      account.notifications
+             .pending_email
+             .joins(:activity)
+             .merge(Activity.payment_milestones)
+             .includes(:user, :activity)
+             .select { |notification| ready_to_email?(notification) }
+    end
+
+    def ready_to_email?(notification)
+      return true unless notification.kind_payment_overdue?
+
+      notification.reference_date.present? &&
+        notification.reference_date <= Time.zone.today - OVERDUE_EMAIL_GRACE_DAYS
     end
 
     def create_activity(account, hit)
@@ -57,13 +89,17 @@ module Notifications
         actor:          nil, # time-driven, no actor
         subject:        term,
         kind:           hit.kind,
-        title:          "#{KIND_TITLES.fetch(hit.kind)}: #{payable.name}",
+        title:          title_for(payable, hit),
         body:           body_for(term, hit, account),
         url:            path_for(payable),
         reference_date: hit.due_date
       )
     rescue ActiveRecord::RecordNotUnique
       nil # already fired for this term on an earlier run
+    end
+
+    def title_for(payable, hit)
+      "#{KIND_TITLES.fetch(hit.kind)}: #{payable.name} (#{payable.event.title})"
     end
 
     def body_for(term, hit, account)

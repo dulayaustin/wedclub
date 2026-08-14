@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_11_090100) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_14_093000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -261,10 +261,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_090100) do
     t.bigint "account_id", null: false
     t.bigint "activity_id", null: false
     t.datetime "created_at", null: false
+    t.datetime "emailed_at"
     t.datetime "read_at"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["account_id"], name: "index_notifications_on_account_id"
+    t.index ["account_id"], name: "index_notifications_on_account_id_pending_email", where: "(emailed_at IS NULL)"
     t.index ["activity_id"], name: "index_notifications_on_activity_id"
     t.index ["user_id", "account_id", "read_at"], name: "index_notifications_on_user_id_and_account_id_and_read_at"
     t.index ["user_id", "activity_id"], name: "index_notifications_on_user_id_and_activity_id", unique: true

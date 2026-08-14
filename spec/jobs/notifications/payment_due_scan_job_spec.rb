@@ -2,11 +2,12 @@ require "rails_helper"
 
 RSpec.describe Notifications::PaymentDueScanJob, type: :job do
   include ActiveJob::TestHelper
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:account)      { create(:account, name: "Smith Wedding", currency: "PHP") }
   let(:owner)        { create(:user) }
   let(:collaborator) { create(:user) }
-  let(:event)        { create(:event, account: account) }
+  let(:event)        { create(:event, account: account, title: "Smith & Cruz Wedding") }
   let(:supplier)     { create(:event_supplier, event: event, name: "Blooms Florist") }
 
   before do
@@ -14,9 +15,15 @@ RSpec.describe Notifications::PaymentDueScanJob, type: :job do
     account.account_users.create!(user: collaborator)
   end
 
+  def today = account.in_zone { Time.zone.today }
+
   def add_term_due_today
     create(:payment_term, :fixed, payable: supplier,
-           description: "Reservation", due_date: account.in_zone { Time.zone.today })
+           description: "Reservation", due_date: today)
+  end
+
+  def add_term_due_on(date)
+    create(:payment_term, :fixed, payable: supplier, description: "Reservation", due_date: date)
   end
 
   describe "#perform" do
@@ -42,7 +49,7 @@ RSpec.describe Notifications::PaymentDueScanJob, type: :job do
       described_class.perform_now
 
       activity = Activity.sole
-      expect(activity.title).to eq("Payment due today: Blooms Florist")
+      expect(activity.title).to eq("Payment due today: Blooms Florist (Smith & Cruz Wedding)")
       expect(activity.body).to include("Reservation")
       expect(activity.body).to include("due")
       expect(activity.url).to eq("/event_suppliers/#{supplier.id}")
@@ -84,6 +91,70 @@ RSpec.describe Notifications::PaymentDueScanJob, type: :job do
       described_class.perform_now
 
       expect(Notification.where(user: outsider)).to be_empty
+    end
+
+    it "stamps emailed_at on every notification it sends" do
+      add_term_due_today
+      described_class.perform_now
+
+      expect(Notification.pending_email).to be_empty
+    end
+  end
+
+  describe "overdue email grace period" do
+    let(:grace_days) { described_class::OVERDUE_EMAIL_GRACE_DAYS }
+
+    it "notifies in-app the day after the due date without emailing" do
+      add_term_due_on(today - 1)
+
+      expect { described_class.perform_now }.to change(Notification, :count).by(2)
+
+      expect(Activity.sole).to be_kind_payment_overdue
+      expect(Notification.pending_email.count).to eq(2)
+      expect(ActionMailer::MailDeliveryJob).not_to have_been_enqueued
+    end
+
+    it "holds the digest back for the whole grace period" do
+      add_term_due_on(today - grace_days + 1)
+
+      expect { described_class.perform_now }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
+    end
+
+    it "emails a notification recorded earlier once the grace period elapses" do
+      add_term_due_on(today - 1)
+      described_class.perform_now
+      expect(Notification.pending_email.count).to eq(2)
+
+      travel_to((grace_days - 1).days.from_now) do
+        expect { described_class.perform_now }
+          .to have_enqueued_job(ActionMailer::MailDeliveryJob).twice
+      end
+
+      expect(Notification.pending_email).to be_empty
+      expect(Activity.count).to eq(1)
+    end
+
+    it "emails straight away when the term is already past the grace period" do
+      add_term_due_on(today - grace_days)
+
+      expect { described_class.perform_now }
+        .to have_enqueued_job(ActionMailer::MailDeliveryJob).twice
+    end
+
+    it "does not resend once emailed" do
+      add_term_due_on(today - grace_days)
+      described_class.perform_now
+
+      expect { described_class.perform_now }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
+    end
+
+    it "sends an overdue subject line" do
+      add_term_due_on(today - grace_days)
+
+      perform_enqueued_jobs(only: ActionMailer::MailDeliveryJob) { described_class.perform_now }
+
+      expect(ActionMailer::Base.deliveries.map(&:subject).uniq)
+        .to eq([ "Overdue payments for Smith Wedding" ])
     end
   end
 end

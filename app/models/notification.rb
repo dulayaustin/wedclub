@@ -3,6 +3,7 @@
 # Table name: notifications
 #
 #  id          :bigint           not null, primary key
+#  emailed_at  :datetime
 #  read_at     :datetime
 #  created_at  :datetime         not null
 #  updated_at  :datetime         not null
@@ -13,6 +14,7 @@
 # Indexes
 #
 #  index_notifications_on_account_id                          (account_id)
+#  index_notifications_on_account_id_pending_email            (account_id) WHERE (emailed_at IS NULL)
 #  index_notifications_on_activity_id                         (activity_id)
 #  index_notifications_on_user_id                             (user_id)
 #  index_notifications_on_user_id_and_account_id_and_read_at  (user_id,account_id,read_at)
@@ -32,10 +34,11 @@ class Notification < ApplicationRecord
   belongs_to :account
   belongs_to :activity
 
-  delegate :title, :body, :url, :kind, :actor, :subject, :reference_date, :data,
-           to: :activity
+  delegate :title, :body, :url, :kind, :kind_payment_overdue?, :actor, :subject,
+           :reference_date, :data, to: :activity
 
-  scope :unread, -> { where(read_at: nil) }
+  scope :unread,        -> { where(read_at: nil) }
+  scope :pending_email, -> { where(emailed_at: nil) }
   scope :recent, -> { joins(:activity).merge(Activity.recent) }
   scope :with_content, -> { includes(activity: :actor) }
 

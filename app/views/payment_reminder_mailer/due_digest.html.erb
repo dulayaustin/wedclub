@@ -1,4 +1,4 @@
-<h1>Payments coming up</h1>
+<h1><%= @includes_overdue ? "Payments past due" : "Payments coming up" %></h1>
 
 <p>Hi <%= @user.first_name %>,</p>
 
