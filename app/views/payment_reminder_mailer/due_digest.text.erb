@@ -1,5 +1,6 @@
-Payments coming up
-==================
+<% heading = @includes_overdue ? "Payments past due" : "Payments coming up" -%>
+<%= heading %>
+<%= "=" * heading.length %>
 
 Hi <%= @user.first_name %>,
 
