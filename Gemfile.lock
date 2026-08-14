@@ -421,7 +421,7 @@ GEM
     ruby-vips (2.3.0)
       ffi (~> 1.12)
       logger
-    ruby_ui (1.4.0)
+    ruby_ui (1.6.0)
     securerandom (0.4.1)
     shoulda-matchers (8.0.1)
       activesupport (>= 7.2)
@@ -539,7 +539,7 @@ DEPENDENCIES
   rspec-rails
   rubocop-rails-omakase
   ruby-vips (~> 2.2)
-  ruby_ui (~> 1.4)
+  ruby_ui (~> 1.6)
   shoulda-matchers
   solid_cable
   solid_cache
