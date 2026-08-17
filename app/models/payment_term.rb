@@ -60,6 +60,11 @@ class PaymentTerm < ApplicationRecord
     self[:due_date].present?
   end
 
+  def due_date_sort_key
+    date = due_date&.to_date
+    [ date ? 0 : 1, date || Date.new(0), position ]
+  end
+
   def absolute_amount
     if amount_type_percentage?
       total = payable&.payment_terms_total

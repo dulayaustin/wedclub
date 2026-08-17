@@ -51,6 +51,29 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
     expect(reservation.absolute_amount).to eq(5000) # 50% of 10,000
   end
 
+  it "lists payment terms by due date rather than insertion order" do
+    supplier = create(:event_supplier, :booked, event: event, name: "Chronology Cakes", actual_cost: 10000)
+    create(:payment_term, payable: supplier, description: "Balance", amount_type: :fixed, amount_value: 5000,
+                          offset_value: 7, offset_unit: :days, offset_direction: :after, anchor: :event_date)
+    create(:payment_term, payable: supplier, description: "Reservation", amount_type: :fixed, amount_value: 3000,
+                          offset_value: 6, offset_unit: :months, offset_direction: :before, anchor: :event_date)
+    create(:payment_term, payable: supplier, description: "Second", amount_type: :fixed, amount_value: 2000,
+                          due_date: Date.new(2026, 11, 1))
+
+    open_contract_sheet(supplier)
+
+    within("#payment-terms-list-supplier-#{supplier.id}") do
+      expect(page.text).to match(/Reservation.*Second.*Balance/m)
+    end
+
+    close_contract_sheet
+    visit event_supplier_path(supplier)
+
+    within("#event-supplier-show-content-#{supplier.id}") do
+      expect(page.text).to match(/Reservation.*Second.*Balance/m)
+    end
+  end
+
   it "edits a persisted payment term through the modal" do
     supplier = create(:event_supplier, :booked, event: event, name: "Catering Co", actual_cost: 5000)
     term = create(:payment_term, payable: supplier, description: "Deposit",

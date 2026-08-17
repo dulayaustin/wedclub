@@ -4,7 +4,7 @@ class Views::Shared::PaymentsSection < Views::Base
   def initialize(payable:, manageable: true)
     @payable = payable
     @manageable = manageable
-    @terms   = @payable.payment_terms.includes(:remittances).to_a
+    @terms   = @payable.payment_terms.includes(:remittances).sort_by(&:due_date_sort_key)
     @payments_by_term = @payable.remittances.includes(:payment_term).order(:paid_at, :id).group_by(&:payment_term_id)
   end
 

@@ -5,7 +5,7 @@ class Views::Shared::PaymentTermsList < Views::Base
 
   def initialize(payable:)
     @payable = payable
-    @terms   = @payable.payment_terms.to_a
+    @terms   = @payable.payment_terms.sort_by(&:due_date_sort_key)
   end
 
   def view_template
