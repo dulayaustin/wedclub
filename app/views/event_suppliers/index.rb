@@ -3,9 +3,10 @@
 class Views::EventSuppliers::Index < Views::Base
   def self.table_body_dom_id = "event-suppliers-table-body"
 
-  def initialize(event_suppliers:, supplier_categories:)
+  def initialize(event_suppliers:, supplier_categories:, sort:)
     @event_suppliers     = event_suppliers
     @supplier_categories = supplier_categories
+    @sort                = sort
   end
 
   def view_template
@@ -13,10 +14,10 @@ class Views::EventSuppliers::Index < Views::Base
       Table do
         TableHeader(class: "hidden md:table-header-group") do
           TableRow do
-            TableHead { "Name" }
-            TableHead { "Category" }
-            TableHead { "Status" }
-            TableHead { "Cost" }
+            sortable_head("Name", "name")
+            sortable_head("Category", "category")
+            sortable_head("Status", "status")
+            sortable_head("Cost", "cost")
             TableHead(class: "w-px") do
               span(class: "sr-only") { "Actions" }
             end
@@ -36,6 +37,19 @@ class Views::EventSuppliers::Index < Views::Base
   end
 
   private
+
+  def sortable_head(label, column)
+    render Views::Shared::SortableTableHead.new(
+      label:  label,
+      column: column,
+      sort:   @sort,
+      href:   sort_path(column)
+    )
+  end
+
+  def sort_path(column)
+    event_suppliers_path(sort: column, direction: @sort.next_direction_for(column))
+  end
 
   def render_add_sheet
     Sheet do

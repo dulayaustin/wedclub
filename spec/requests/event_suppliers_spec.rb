@@ -27,6 +27,97 @@ RSpec.describe "EventSuppliers", type: :request do
     end
   end
 
+  describe "GET /event_suppliers — sorting" do
+    let!(:cakes)   { create(:supplier_category, event: event, name: "Cakes") }
+    let!(:apparel) { create(:supplier_category, event: event, name: "Apparel") }
+
+    let!(:oldest) do
+      create(:event_supplier, event: event, name: "Zenith Cakes",
+                              supplier_category: cakes, actual_cost: 5_000,
+                              status: :cancelled, created_at: 3.days.ago)
+    end
+    let!(:middle) do
+      create(:event_supplier, event: event, name: "Apex Gowns",
+                              supplier_category: apparel, actual_cost: 90_000,
+                              status: :booked, booked_at: 2.days.ago, created_at: 2.days.ago)
+    end
+    let!(:newest) do
+      create(:event_supplier, event: event, name: "Midway Lights",
+                              supplier_category: nil, actual_cost: nil,
+                              status: :prospective, created_at: 1.day.ago)
+    end
+
+    before { event_supplier.destroy }
+
+    def order_of(*names)
+      names.map { |name| response.body.index(name) }
+    end
+
+    def expect_order(*names)
+      positions = order_of(*names)
+      expect(positions).to all(be_present)
+      expect(positions).to eq(positions.sort)
+    end
+
+    it "defaults to newest first" do
+      get event_suppliers_path
+      expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
+    end
+
+    it "sorts by name ascending" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+      expect_order("Apex Gowns", "Midway Lights", "Zenith Cakes")
+    end
+
+    it "sorts by name descending" do
+      get event_suppliers_path(sort: "name", direction: "desc")
+      expect_order("Zenith Cakes", "Midway Lights", "Apex Gowns")
+    end
+
+    it "sorts by cost descending with blank costs last" do
+      get event_suppliers_path(sort: "cost", direction: "desc")
+      expect_order("Apex Gowns", "Zenith Cakes", "Midway Lights")
+    end
+
+    it "sorts by cost ascending with blank costs still last" do
+      get event_suppliers_path(sort: "cost", direction: "asc")
+      expect_order("Zenith Cakes", "Apex Gowns", "Midway Lights")
+    end
+
+    it "sorts by category name with uncategorised suppliers last" do
+      get event_suppliers_path(sort: "category", direction: "asc")
+      expect_order("Apex Gowns", "Zenith Cakes", "Midway Lights")
+    end
+
+    it "sorts by status in lifecycle order" do
+      get event_suppliers_path(sort: "status", direction: "asc")
+      expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
+    end
+
+    it "marks only the active column with aria-sort and offers the opposite direction" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+
+      expect(response.body.scan('aria-sort="ascending"').size).to eq(1)
+      expect(response.body.scan('aria-sort="none"').size).to eq(3)
+      expect(response.body).to include(%(href="#{event_suppliers_path(sort: "name", direction: "desc")}"))
+      expect(response.body).to include(%(href="#{event_suppliers_path(sort: "cost", direction: "asc")}"))
+    end
+
+    it "ignores an unpermitted sort column and falls back to newest first" do
+      get event_suppliers_path(sort: "notes; DROP TABLE event_suppliers", direction: "asc")
+
+      expect(response).to have_http_status(:success)
+      expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
+    end
+
+    it "ignores an unpermitted direction" do
+      get event_suppliers_path(sort: "name", direction: "asc; DROP TABLE event_suppliers")
+
+      expect(response).to have_http_status(:success)
+      expect_order("Zenith Cakes", "Midway Lights", "Apex Gowns")
+    end
+  end
+
   describe "GET /event_suppliers/:id — attachment previews" do
     def attach_contract(filename:, content_type:)
       event_supplier.contracts.attach(

@@ -1,12 +1,17 @@
 class EventSuppliersController < ApplicationController
+  include TableSortable
+
+  DEFAULT_SORT_COLUMN = "created_at"
+
   before_action :require_account
   before_action :require_event
   before_action :set_event_supplier, only: [ :show, :update, :destroy ]
 
   def index
     render Views::EventSuppliers::Index.new(
-      event_suppliers:     current_event.event_suppliers.includes(:supplier_category).order(:name),
-      supplier_categories: supplier_categories
+      event_suppliers:     sorted_event_suppliers,
+      supplier_categories: supplier_categories,
+      sort:                event_supplier_sort
     )
   end
 
@@ -44,7 +49,7 @@ class EventSuppliersController < ApplicationController
 
   def set_event_supplier
     @event_supplier = current_event.event_suppliers.find_by(id: params[:id])
-    redirect_to event_suppliers_path, alert: "Supplier not found." unless @event_supplier
+    redirect_to index_path, alert: "Supplier not found." unless @event_supplier
   end
 
   def respond_with_created(event_supplier)
@@ -54,13 +59,13 @@ class EventSuppliersController < ApplicationController
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::EventSuppliers::EmptyRow.dom_id),
-          append_view(Views::EventSuppliers::Index.table_body_dom_id,
+          prepend_view(Views::EventSuppliers::Index.table_body_dom_id,
             Views::EventSuppliers::Row.new(event_supplier: event_supplier)),
           replace_view(Views::EventSuppliers::Form.dom_id(EventSupplier.new), form_view(EventSupplier.new)),
           toast_stream(notice)
         ]
       end
-      format.html { redirect_to event_suppliers_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
@@ -95,7 +100,7 @@ class EventSuppliersController < ApplicationController
         streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to event_suppliers_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
@@ -115,7 +120,42 @@ class EventSuppliersController < ApplicationController
   end
 
   def failure_path_for(event_supplier)
-    event_supplier.persisted? ? event_supplier_path(event_supplier) : event_suppliers_path
+    event_supplier.persisted? ? event_supplier_path(event_supplier) : index_path
+  end
+
+  def index_path
+    event_suppliers_path(event_supplier_sort.to_query_params)
+  end
+
+  def event_supplier_sort
+    @event_supplier_sort ||= resolve_sort(
+      permitted:      sort_attributes.keys,
+      default_column: DEFAULT_SORT_COLUMN
+    )
+  end
+
+  def sort_attributes
+    {
+      "created_at" => EventSupplier.arel_table[:created_at],
+      "name"       => EventSupplier.arel_table[:name],
+      "category"   => SupplierCategory.arel_table[:name],
+      "status"     => EventSupplier.arel_table[:status],
+      "cost"       => EventSupplier.arel_table[:actual_cost]
+    }
+  end
+
+  def sorted_event_suppliers
+    current_event.event_suppliers
+      .left_joins(:supplier_category)
+      .preload(:supplier_category)
+      .order(sort_clause, id: :desc)
+  end
+
+  def sort_clause
+    attribute = sort_attributes.fetch(event_supplier_sort.column)
+    ordering  = event_supplier_sort.ascending? ? attribute.asc : attribute.desc
+
+    ordering.nulls_last
   end
 
   def form_view(event_supplier)
