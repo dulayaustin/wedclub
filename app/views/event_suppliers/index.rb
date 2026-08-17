@@ -48,7 +48,7 @@ class Views::EventSuppliers::Index < Views::Base
   end
 
   def sort_path(column)
-    event_suppliers_path(sort: column, direction: @sort.next_direction_for(column))
+    event_suppliers_path(@sort.next_query_params_for(column))
   end
 
   def render_add_sheet

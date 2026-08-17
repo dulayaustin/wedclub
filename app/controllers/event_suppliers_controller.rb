@@ -130,7 +130,8 @@ class EventSuppliersController < ApplicationController
   def event_supplier_sort
     @event_supplier_sort ||= resolve_sort(
       permitted:      sort_attributes.keys,
-      default_column: DEFAULT_SORT_COLUMN
+      default_column: DEFAULT_SORT_COLUMN,
+      remember_as:    controller_name
     )
   end
 

@@ -110,6 +110,111 @@ RSpec.describe "EventSuppliers", type: :request do
       expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
     end
 
+    it "remembers the chosen sort on a later visit without params" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+      expect_order("Apex Gowns", "Midway Lights", "Zenith Cakes")
+
+      get event_suppliers_path
+
+      expect_order("Apex Gowns", "Midway Lights", "Zenith Cakes")
+      expect(response.body).to include('aria-sort="ascending"')
+    end
+
+    it "replaces the remembered sort when another column is chosen" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+      get event_suppliers_path(sort: "cost", direction: "desc")
+
+      get event_suppliers_path
+
+      expect_order("Apex Gowns", "Zenith Cakes", "Midway Lights")
+    end
+
+    it "persists the sort on the user and survives a new session" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+
+      expect(user.reload.sort_preference("event_suppliers"))
+        .to eq({ "column" => "name", "direction" => "asc" })
+
+      reset!
+      sign_in user
+      post account_session_path, params: { account_id: account.id }
+      get event_suppliers_path
+
+      expect_order("Apex Gowns", "Midway Lights", "Zenith Cakes")
+    end
+
+    it "does not leak one user's sort preference to another" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+
+      other_user = create(:user)
+      account.account_users.create!(user: other_user)
+      reset!
+      sign_in other_user
+      post account_session_path, params: { account_id: account.id }
+      get event_suppliers_path
+
+      expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
+      expect(other_user.reload.sort_preferences).to eq({})
+    end
+
+    it "clears the saved preference when the reset link is followed" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+      expect(user.reload.sort_preferences).to be_present
+
+      get event_suppliers_path(sort: "none")
+
+      expect(user.reload.sort_preferences).to eq({})
+      expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
+      expect(response.body.scan('aria-sort="none"').size).to eq(4)
+    end
+
+    it "offers the reset link once the active column is descending" do
+      get event_suppliers_path(sort: "name", direction: "desc")
+
+      expect(response.body).to include(%(href="#{event_suppliers_path(sort: "none")}"))
+    end
+
+    it "does not let a speculative prefetch overwrite the saved sort" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+      expect(user.reload.sort_preference("event_suppliers"))
+        .to eq({ "column" => "name", "direction" => "asc" })
+
+      get event_suppliers_path(sort: "name", direction: "desc"),
+          headers: { "X-Sec-Purpose" => "prefetch" }
+
+      expect(response).to have_http_status(:success)
+      expect(user.reload.sort_preference("event_suppliers"))
+        .to eq({ "column" => "name", "direction" => "asc" })
+    end
+
+    it "does not let a speculative prefetch clear the saved sort" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+
+      get event_suppliers_path(sort: "none"), headers: { "X-Sec-Purpose" => "prefetch" }
+
+      expect(user.reload.sort_preference("event_suppliers"))
+        .to eq({ "column" => "name", "direction" => "asc" })
+    end
+
+    it "still renders the requested sort for a prefetch request" do
+      get event_suppliers_path(sort: "name", direction: "asc"),
+          headers: { "X-Sec-Purpose" => "prefetch" }
+
+      expect_order("Apex Gowns", "Midway Lights", "Zenith Cakes")
+    end
+
+    it "opts the sort headings out of turbo prefetching" do
+      get event_suppliers_path
+
+      expect(response.body.scan('data-turbo-prefetch="false"').size).to eq(4)
+    end
+
+    it "does not save a preference for a visit with no sort params" do
+      get event_suppliers_path
+
+      expect(user.reload.sort_preferences).to eq({})
+    end
+
     it "ignores an unpermitted direction" do
       get event_suppliers_path(sort: "name", direction: "asc; DROP TABLE event_suppliers")
 

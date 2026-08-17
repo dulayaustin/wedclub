@@ -88,4 +88,53 @@ RSpec.describe User, type: :model do
       }.to have_enqueued_mail(Devise::Mailer, :confirmation_instructions)
     end
   end
+
+  describe 'sort preferences' do
+    let(:user) { create(:user) }
+
+    it 'defaults to an empty hash' do
+      expect(user.sort_preferences).to eq({})
+      expect(user.sort_preference('event_suppliers')).to be_nil
+    end
+
+    it 'stores a preference per resource' do
+      user.remember_sort_preference('event_suppliers', column: 'name', direction: 'asc')
+      user.remember_sort_preference('guests', column: 'last_name', direction: 'desc')
+
+      expect(user.reload.sort_preference('event_suppliers'))
+        .to eq({ 'column' => 'name', 'direction' => 'asc' })
+      expect(user.sort_preference('guests'))
+        .to eq({ 'column' => 'last_name', 'direction' => 'desc' })
+    end
+
+    it 'overwrites the preference for the same resource' do
+      user.remember_sort_preference('event_suppliers', column: 'name', direction: 'asc')
+      user.remember_sort_preference('event_suppliers', column: 'cost', direction: 'desc')
+
+      expect(user.reload.sort_preferences.keys).to eq([ 'event_suppliers' ])
+      expect(user.sort_preference('event_suppliers'))
+        .to eq({ 'column' => 'cost', 'direction' => 'desc' })
+    end
+
+    it 'skips the write when the preference is unchanged' do
+      user.remember_sort_preference('event_suppliers', column: 'name', direction: 'asc')
+
+      expect(user).not_to receive(:update_column)
+      user.remember_sort_preference('event_suppliers', column: 'name', direction: 'asc')
+    end
+
+    it 'forgets only the named resource' do
+      user.remember_sort_preference('event_suppliers', column: 'name', direction: 'asc')
+      user.remember_sort_preference('guests', column: 'last_name', direction: 'desc')
+
+      user.forget_sort_preference('event_suppliers')
+
+      expect(user.reload.sort_preferences.keys).to eq([ 'guests' ])
+    end
+
+    it 'is a no-op when forgetting a resource with no preference' do
+      expect { user.forget_sort_preference('event_suppliers') }
+        .not_to change { user.reload.sort_preferences }
+    end
+  end
 end

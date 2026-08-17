@@ -238,6 +238,29 @@ RSpec.describe "EventSuppliers", type: :system do
       expect(page).to have_css('th[aria-sort="ascending"]', text: "Cost")
     end
 
+    it "keeps the chosen sort when returning to the index" do
+      click_link "Name"
+      expect(first_supplier_name).to include("Apex Catering")
+
+      visit event_supplier_path(zenith)
+      visit event_suppliers_path
+
+      expect(first_supplier_name).to include("Apex Catering")
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "Name")
+    end
+
+    it "clears the sort on the third click of the same heading" do
+      click_link "Name"
+      click_link "Name"
+      expect(page).to have_css('th[aria-sort="descending"]', text: "Name")
+
+      click_link "Name"
+
+      expect(page).to have_css('th[aria-sort="none"]', count: 4)
+      expect(first_supplier_name).to include("Zenith Blooms")
+      expect(user.reload.sort_preferences).to eq({})
+    end
+
     it "keeps suppliers without a category last in both directions" do
       click_link "Category"
       expect(page.all("tbody tr td:first-child").last.text).to include("Apex Catering")

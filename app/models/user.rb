@@ -14,6 +14,7 @@
 #  remember_created_at    :datetime
 #  reset_password_sent_at :datetime
 #  reset_password_token   :string
+#  sort_preferences       :jsonb            not null
 #  unconfirmed_email      :string
 #  created_at             :datetime         not null
 #  updated_at             :datetime         not null
@@ -56,6 +57,23 @@ class User < ApplicationRecord
 
   def full_name
     "#{first_name} #{last_name}"
+  end
+
+  def sort_preference(resource)
+    sort_preferences[resource.to_s]
+  end
+
+  def remember_sort_preference(resource, column:, direction:)
+    preference = { "column" => column, "direction" => direction }
+    return if sort_preference(resource) == preference
+
+    update_column(:sort_preferences, sort_preferences.merge(resource.to_s => preference))
+  end
+
+  def forget_sort_preference(resource)
+    return unless sort_preferences.key?(resource.to_s)
+
+    update_column(:sort_preferences, sort_preferences.except(resource.to_s))
   end
 
   def initials

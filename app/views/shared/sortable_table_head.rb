@@ -17,7 +17,7 @@ class Views::Shared::SortableTableHead < Views::Base
 
   def view_template
     TableHead(aria: { sort: aria_sort }, **@attrs) do
-      a(href: @href, class: LINK_CLASSES) do
+      a(href: @href, class: LINK_CLASSES, data: { turbo_prefetch: "false" }) do
         plain @label
         span(class: indicator_classes) { arrow_icon }
         span(class: "sr-only") { sort_announcement }
