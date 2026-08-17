@@ -14,7 +14,7 @@ class Views::Shared::AttachmentList < Views::Base
     ul(class: "mb-2 space-y-1") do
       @payable.persisted_attachments(@attachment_name).each do |attachment|
         li(class: "flex items-center gap-2 text-sm text-muted-foreground") do
-          render_preview_dialog(attachment)
+          render Views::Shared::AttachmentDialog.new(attachment: attachment, wrapper_class: "block min-w-0 flex-1")
           render_remove_dialog(attachment)
         end
       end
@@ -22,26 +22,6 @@ class Views::Shared::AttachmentList < Views::Base
   end
 
   private
-
-  def render_preview_dialog(attachment)
-    Dialog(class: "block min-w-0 flex-1") do
-      DialogTrigger(class: "block w-full min-w-0") do
-        Button(
-          type:    :button,
-          variant: :link,
-          title:   attachment.filename.to_s,
-          class:   "block h-auto w-full truncate p-0 text-left underline text-muted-foreground hover:text-foreground"
-        ) { attachment.filename.to_s }
-      end
-      DialogContent(size: :lg) do
-        DialogHeader { DialogTitle(class: "truncate", title: attachment.filename.to_s) { attachment.filename.to_s } }
-        DialogMiddle { render Views::Shared::AttachmentPreview.new(attachment: attachment) }
-        DialogFooter do
-          Button(variant: :outline, size: :sm, data: { action: "click->ruby-ui--dialog#dismiss" }) { "Close" }
-        end
-      end
-    end
-  end
 
   def render_remove_dialog(attachment)
     AlertDialog do

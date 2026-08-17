@@ -4,7 +4,7 @@ class Views::Shared::PaymentsSection < Views::Base
   def initialize(payable:, manageable: true)
     @payable = payable
     @manageable = manageable
-    @terms   = @payable.payment_terms.includes(:remittances).to_a
+    @terms   = @payable.payment_terms.includes(:remittances).sort_by(&:due_date_sort_key)
     @payments_by_term = @payable.remittances.includes(:payment_term).order(:paid_at, :id).group_by(&:payment_term_id)
   end
 
@@ -151,16 +151,15 @@ class Views::Shared::PaymentsSection < Views::Base
       div(class: "min-w-0 space-y-0.5") do
         div(class: "flex items-center gap-2") do
           span(class: "font-medium") { format_currency(payment.amount, currency: payment.currency) }
-          span(class: "text-muted-foreground") { format_event_date(payment.paid_at, zone: payment.time_zone) }
+          render_paid_on(payment)
         end
         subtitle = payment_subtitle(payment)
         p(class: "text-xs text-muted-foreground") { subtitle } if subtitle.present?
         if payment.receipt.attached?
-          a(
-            href:   rails_blob_path(payment.receipt, disposition: :attachment),
-            target: "_blank",
-            class:  "text-xs underline hover:text-foreground"
-          ) { payment.receipt.filename.to_s }
+          render Views::Shared::AttachmentDialog.new(
+            attachment:    payment.receipt,
+            trigger_class: "text-xs"
+          )
         end
       end
       if @manageable || payment.notes.present?
@@ -171,6 +170,18 @@ class Views::Shared::PaymentsSection < Views::Base
           end
         end
       end
+    end
+  end
+
+  def render_paid_on(payment)
+    label = "Paid at #{format_event_date(payment.paid_at, zone: payment.time_zone)}"
+
+    Tooltip do
+      TooltipTrigger(class: "flex items-center cursor-help", tabindex: "0") do
+        heroicon "banknotes", variant: :outline, options: { class: "size-4 shrink-0 text-success" }
+        span(class: "sr-only") { label }
+      end
+      TooltipContent { label }
     end
   end
 

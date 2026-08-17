@@ -162,6 +162,53 @@ RSpec.describe PaymentTerm, type: :model do
     end
   end
 
+  describe "#due_date_sort_key" do
+    let(:event_date) { Date.new(2026, 12, 1) }
+    let(:event)      { create(:event, event_date: event_date) }
+    let(:supplier)   { create(:event_supplier, :booked, event: event) }
+
+    it "orders terms chronologically regardless of insertion order" do
+      balance     = create(:payment_term, payable: supplier, description: "Balance", offset_value: 7,
+                                          offset_unit: :days, offset_direction: :after, anchor: :event_date)
+      reservation = create(:payment_term, payable: supplier, description: "Reservation", offset_value: 6,
+                                          offset_unit: :months, offset_direction: :before, anchor: :event_date)
+      override    = create(:payment_term, payable: supplier, description: "Second", due_date: Date.new(2026, 11, 1))
+
+      sorted = [ balance, reservation, override ].sort_by(&:due_date_sort_key)
+
+      expect(sorted.map(&:description)).to eq([ "Reservation", "Second", "Balance" ])
+    end
+
+    it "sorts a booked_date anchored term against a date override without raising" do
+      booked_anchored = create(:payment_term, payable: supplier, description: "On booking", offset_value: 0,
+                                              offset_unit: :days, offset_direction: :after, anchor: :booked_date)
+      later           = create(:payment_term, payable: supplier, description: "Later", due_date: event_date)
+
+      sorted = [ later, booked_anchored ].sort_by(&:due_date_sort_key)
+
+      expect(sorted.map(&:description)).to eq([ "On booking", "Later" ])
+    end
+
+    it "places terms with no resolvable due date last" do
+      undated = create(:payment_term, payable: create(:event_supplier, event: create(:event, event_date: nil)),
+                                      description: "Undated", anchor: :event_date)
+      dated   = create(:payment_term, payable: supplier, description: "Dated", due_date: event_date)
+
+      sorted = [ undated, dated ].sort_by(&:due_date_sort_key)
+
+      expect(sorted.map(&:description)).to eq([ "Dated", "Undated" ])
+    end
+
+    it "falls back to position when two terms share a due date" do
+      first  = create(:payment_term, payable: supplier, description: "First", due_date: event_date)
+      second = create(:payment_term, payable: supplier, description: "Second", due_date: event_date)
+
+      sorted = [ second, first ].sort_by(&:due_date_sort_key)
+
+      expect(sorted.map(&:description)).to eq([ "First", "Second" ])
+    end
+  end
+
   describe "#absolute_amount" do
     let(:supplier) { create(:event_supplier, actual_cost: 10_000) }
 

@@ -78,6 +78,19 @@ RSpec.describe "EventSuppliers", type: :request do
     end
   end
 
+  describe "GET /event_suppliers/:id — recorded payment rows" do
+    it "carries the paid date on a green banknotes icon instead of inline text" do
+      booked_supplier = create(:event_supplier, :booked, event: event, name: "Bloom Catering")
+      create(:remittance, payable: booked_supplier, amount: 2_000, paid_at: Date.new(2026, 11, 3))
+
+      get event_supplier_path(booked_supplier)
+
+      expect(response.body).to match(/<svg[^>]+text-success/)
+      expect(response.body).to include(%(<span class="sr-only">Paid at Nov 3, 2026</span>))
+      expect(response.body.scan("Paid at Nov 3, 2026").size).to eq(2)
+    end
+  end
+
   describe "POST /event_suppliers" do
     context "with valid params" do
       it "creates an event_supplier and redirects" do
