@@ -151,7 +151,7 @@ class Views::Shared::PaymentsSection < Views::Base
       div(class: "min-w-0 space-y-0.5") do
         div(class: "flex items-center gap-2") do
           span(class: "font-medium") { format_currency(payment.amount, currency: payment.currency) }
-          span(class: "text-muted-foreground") { format_event_date(payment.paid_at, zone: payment.time_zone) }
+          render_paid_on(payment)
         end
         subtitle = payment_subtitle(payment)
         p(class: "text-xs text-muted-foreground") { subtitle } if subtitle.present?
@@ -170,6 +170,18 @@ class Views::Shared::PaymentsSection < Views::Base
           end
         end
       end
+    end
+  end
+
+  def render_paid_on(payment)
+    label = "Paid at #{format_event_date(payment.paid_at, zone: payment.time_zone)}"
+
+    Tooltip do
+      TooltipTrigger(class: "flex items-center cursor-help", tabindex: "0") do
+        heroicon "banknotes", variant: :outline, options: { class: "size-4 shrink-0 text-success" }
+        span(class: "sr-only") { label }
+      end
+      TooltipContent { label }
     end
   end
 
