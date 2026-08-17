@@ -87,7 +87,19 @@ RSpec.describe "Payments", type: :system, js: true do
       payment = supplier.reload.remittances.first
       expect(payment.receipt).to be_attached
       expect(payment.receipt.filename.to_s).to eq("receipt.png")
-      expect(page).to have_link("receipt.png")
+      expect(page).to have_button("receipt.png")
+    end
+
+    it "previews a stored receipt in a dialog with a download option" do
+      payment = create(:remittance, payable: supplier, amount: 2_000)
+      payment.receipt.attach(io: file_fixture("receipt.png").open, filename: "receipt.png", content_type: "image/png")
+
+      visit event_supplier_path(supplier)
+
+      within("#remittance-row-#{payment.id}") { click_button "receipt.png" }
+
+      expect(page).to have_css("img[src*='#{payment.receipt.filename}']")
+      expect(page).to have_link("Download")
     end
 
     it "keeps the dialog open and restores the submit button when the receipt is rejected" do

@@ -156,11 +156,10 @@ class Views::Shared::PaymentsSection < Views::Base
         subtitle = payment_subtitle(payment)
         p(class: "text-xs text-muted-foreground") { subtitle } if subtitle.present?
         if payment.receipt.attached?
-          a(
-            href:   rails_blob_path(payment.receipt, disposition: :attachment),
-            target: "_blank",
-            class:  "text-xs underline hover:text-foreground"
-          ) { payment.receipt.filename.to_s }
+          render Views::Shared::AttachmentDialog.new(
+            attachment:    payment.receipt,
+            trigger_class: "text-xs"
+          )
         end
       end
       if @manageable || payment.notes.present?
