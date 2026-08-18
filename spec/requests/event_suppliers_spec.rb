@@ -14,6 +14,21 @@ RSpec.describe "EventSuppliers", type: :request do
     post account_session_path, params: { account_id: account.id }
   end
 
+  def frame_headers(frame_id)
+    { headers: { "Turbo-Frame" => frame_id } }
+  end
+
+  def count_queries
+    count = 0
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |_, _, _, _, payload|
+      count += 1 unless payload[:name].in?([ "SCHEMA", "TRANSACTION" ]) || payload[:cached]
+    end
+    yield
+    count
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscription)
+  end
+
   describe "GET /event_suppliers" do
     it "requires authentication" do
       sign_out user
@@ -24,6 +39,324 @@ RSpec.describe "EventSuppliers", type: :request do
     it "returns http success" do
       get event_suppliers_path
       expect(response).to have_http_status(:success)
+    end
+  end
+
+  describe "GET /event_suppliers — sheet frames" do
+    it "renders sheet triggers as lazy turbo frames instead of inline forms" do
+      get event_suppliers_path
+
+      expect(response.body).to include(%(src="#{edit_event_supplier_path(event_supplier)}"))
+      expect(response.body).to include(%(src="#{event_supplier_contact_persons_path(event_supplier)}"))
+      expect(response.body).not_to include(%(id="#{Views::EventSuppliers::Form.dom_id(event_supplier)}"))
+    end
+
+    it "keeps the index query count flat as suppliers are added" do
+      create_list(:event_supplier, 2, :booked, event: event)
+
+      baseline = count_queries { get event_suppliers_path }
+
+      create_list(:event_supplier, 8, :booked, event: event).each do |supplier|
+        create(:payment_term, payable: supplier)
+        create(:contact_person, :with_channels, contactable: supplier)
+      end
+
+      expect(count_queries { get event_suppliers_path }).to eq(baseline)
+    end
+  end
+
+  describe "GET /event_suppliers/new" do
+    let(:frame_id) { Views::EventSuppliers::Form.frame_id(EventSupplier.new) }
+
+    it "renders the add form inside its turbo frame without page chrome" do
+      get new_event_supplier_path, **frame_headers(frame_id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
+      expect(response.body).to include(%(id="#{Views::EventSuppliers::Form.dom_id(EventSupplier.new)}"))
+      expect(response.body).not_to include("<html")
+    end
+
+    it "is not reachable as a plain html navigation" do
+      get new_event_supplier_path
+
+      expect(response).to redirect_to(event_suppliers_path)
+    end
+  end
+
+  describe "GET /event_suppliers/:id/edit" do
+    let(:frame_id) { Views::EventSuppliers::Form.frame_id(event_supplier) }
+
+    it "renders the edit form inside its turbo frame" do
+      get edit_event_supplier_path(event_supplier), **frame_headers(frame_id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
+      expect(response.body).to include("Bloom Florists")
+    end
+
+    it "is not reachable as a plain html navigation" do
+      get edit_event_supplier_path(event_supplier)
+
+      expect(response).to redirect_to(event_suppliers_path)
+    end
+
+    it "redirects for a supplier belonging to another event" do
+      other = create(:event_supplier)
+
+      get edit_event_supplier_path(other), **frame_headers(frame_id)
+
+      expect(response).to redirect_to(event_suppliers_path)
+    end
+  end
+
+  describe "sheet frame panels" do
+    let!(:booked) { create(:event_supplier, :booked, event: event, name: "Lumen Studios") }
+
+    it "serves the contract panel" do
+      frame_id = Views::Shared::ContractForm.frame_id(booked)
+
+      get event_supplier_contracts_path(booked), **frame_headers(frame_id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
+      expect(response.body).to include("Payment Terms")
+    end
+
+    it "serves the packages panel" do
+      frame_id = Views::Shared::PackagesForm.frame_id(booked)
+
+      get event_supplier_packages_path(booked), **frame_headers(frame_id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
+    end
+
+    it "serves the contact persons panel" do
+      create(:contact_person, contactable: booked, name: "Rina Cruz")
+      frame_id = Views::Shared::ContactPersonsList.frame_id(booked)
+
+      get event_supplier_contact_persons_path(booked), **frame_headers(frame_id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
+      expect(response.body).to include("Rina Cruz")
+    end
+
+    it "redirects a panel request for a supplier belonging to another event" do
+      other = create(:event_supplier)
+
+      get event_supplier_contracts_path(other),
+          **frame_headers(Views::Shared::ContractForm.frame_id(other))
+
+      expect(response).to redirect_to(event_suppliers_path)
+    end
+
+    it "is not reachable as a plain html navigation" do
+      get event_supplier_contracts_path(booked)
+      expect(response).to redirect_to(event_supplier_path(booked))
+
+      get event_supplier_packages_path(booked)
+      expect(response).to redirect_to(event_supplier_path(booked))
+
+      get event_supplier_contact_persons_path(booked)
+      expect(response).to redirect_to(event_path(event))
+    end
+  end
+
+  describe "GET /event_suppliers — sorting" do
+    let!(:cakes)   { create(:supplier_category, event: event, name: "Cakes") }
+    let!(:apparel) { create(:supplier_category, event: event, name: "Apparel") }
+
+    let!(:oldest) do
+      create(:event_supplier, event: event, name: "Zenith Cakes",
+                              supplier_category: cakes, actual_cost: 5_000,
+                              status: :cancelled, created_at: 3.days.ago)
+    end
+    let!(:middle) do
+      create(:event_supplier, event: event, name: "Apex Gowns",
+                              supplier_category: apparel, actual_cost: 90_000,
+                              status: :booked, booked_at: 2.days.ago, created_at: 2.days.ago)
+    end
+    let!(:newest) do
+      create(:event_supplier, event: event, name: "Midway Lights",
+                              supplier_category: nil, actual_cost: nil,
+                              status: :prospective, created_at: 1.day.ago)
+    end
+
+    before { event_supplier.destroy }
+
+    def order_of(*names)
+      names.map { |name| response.body.index(name) }
+    end
+
+    def expect_order(*names)
+      positions = order_of(*names)
+      expect(positions).to all(be_present)
+      expect(positions).to eq(positions.sort)
+    end
+
+    it "defaults to newest first" do
+      get event_suppliers_path
+      expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
+    end
+
+    it "sorts by name ascending" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+      expect_order("Apex Gowns", "Midway Lights", "Zenith Cakes")
+    end
+
+    it "sorts by name descending" do
+      get event_suppliers_path(sort: "name", direction: "desc")
+      expect_order("Zenith Cakes", "Midway Lights", "Apex Gowns")
+    end
+
+    it "sorts by cost descending with blank costs last" do
+      get event_suppliers_path(sort: "cost", direction: "desc")
+      expect_order("Apex Gowns", "Zenith Cakes", "Midway Lights")
+    end
+
+    it "sorts by cost ascending with blank costs still last" do
+      get event_suppliers_path(sort: "cost", direction: "asc")
+      expect_order("Zenith Cakes", "Apex Gowns", "Midway Lights")
+    end
+
+    it "sorts by category name with uncategorised suppliers last" do
+      get event_suppliers_path(sort: "category", direction: "asc")
+      expect_order("Apex Gowns", "Zenith Cakes", "Midway Lights")
+    end
+
+    it "sorts by status in lifecycle order" do
+      get event_suppliers_path(sort: "status", direction: "asc")
+      expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
+    end
+
+    it "marks only the active column with aria-sort and offers the opposite direction" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+
+      expect(response.body.scan('aria-sort="ascending"').size).to eq(1)
+      expect(response.body.scan('aria-sort="none"').size).to eq(3)
+      expect(response.body).to include(%(href="#{event_suppliers_path(sort: "name", direction: "desc")}"))
+      expect(response.body).to include(%(href="#{event_suppliers_path(sort: "cost", direction: "asc")}"))
+    end
+
+    it "ignores an unpermitted sort column and falls back to newest first" do
+      get event_suppliers_path(sort: "notes; DROP TABLE event_suppliers", direction: "asc")
+
+      expect(response).to have_http_status(:success)
+      expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
+    end
+
+    it "remembers the chosen sort on a later visit without params" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+      expect_order("Apex Gowns", "Midway Lights", "Zenith Cakes")
+
+      get event_suppliers_path
+
+      expect_order("Apex Gowns", "Midway Lights", "Zenith Cakes")
+      expect(response.body).to include('aria-sort="ascending"')
+    end
+
+    it "replaces the remembered sort when another column is chosen" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+      get event_suppliers_path(sort: "cost", direction: "desc")
+
+      get event_suppliers_path
+
+      expect_order("Apex Gowns", "Zenith Cakes", "Midway Lights")
+    end
+
+    it "persists the sort on the user and survives a new session" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+
+      expect(user.reload.sort_preference("event_suppliers"))
+        .to eq({ "column" => "name", "direction" => "asc" })
+
+      reset!
+      sign_in user
+      post account_session_path, params: { account_id: account.id }
+      get event_suppliers_path
+
+      expect_order("Apex Gowns", "Midway Lights", "Zenith Cakes")
+    end
+
+    it "does not leak one user's sort preference to another" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+
+      other_user = create(:user)
+      account.account_users.create!(user: other_user)
+      reset!
+      sign_in other_user
+      post account_session_path, params: { account_id: account.id }
+      get event_suppliers_path
+
+      expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
+      expect(other_user.reload.sort_preferences).to eq({})
+    end
+
+    it "clears the saved preference when the reset link is followed" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+      expect(user.reload.sort_preferences).to be_present
+
+      get event_suppliers_path(sort: "none")
+
+      expect(user.reload.sort_preferences).to eq({})
+      expect_order("Midway Lights", "Apex Gowns", "Zenith Cakes")
+      expect(response.body.scan('aria-sort="none"').size).to eq(4)
+    end
+
+    it "offers the reset link once the active column is descending" do
+      get event_suppliers_path(sort: "name", direction: "desc")
+
+      expect(response.body).to include(%(href="#{event_suppliers_path(sort: "none")}"))
+    end
+
+    it "does not let a speculative prefetch overwrite the saved sort" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+      expect(user.reload.sort_preference("event_suppliers"))
+        .to eq({ "column" => "name", "direction" => "asc" })
+
+      get event_suppliers_path(sort: "name", direction: "desc"),
+          headers: { "X-Sec-Purpose" => "prefetch" }
+
+      expect(response).to have_http_status(:success)
+      expect(user.reload.sort_preference("event_suppliers"))
+        .to eq({ "column" => "name", "direction" => "asc" })
+    end
+
+    it "does not let a speculative prefetch clear the saved sort" do
+      get event_suppliers_path(sort: "name", direction: "asc")
+
+      get event_suppliers_path(sort: "none"), headers: { "X-Sec-Purpose" => "prefetch" }
+
+      expect(user.reload.sort_preference("event_suppliers"))
+        .to eq({ "column" => "name", "direction" => "asc" })
+    end
+
+    it "still renders the requested sort for a prefetch request" do
+      get event_suppliers_path(sort: "name", direction: "asc"),
+          headers: { "X-Sec-Purpose" => "prefetch" }
+
+      expect_order("Apex Gowns", "Midway Lights", "Zenith Cakes")
+    end
+
+    it "opts the sort headings out of turbo prefetching" do
+      get event_suppliers_path
+
+      expect(response.body.scan('data-turbo-prefetch="false"').size).to eq(4)
+    end
+
+    it "does not save a preference for a visit with no sort params" do
+      get event_suppliers_path
+
+      expect(user.reload.sort_preferences).to eq({})
+    end
+
+    it "ignores an unpermitted direction" do
+      get event_suppliers_path(sort: "name", direction: "asc; DROP TABLE event_suppliers")
+
+      expect(response).to have_http_status(:success)
+      expect_order("Zenith Cakes", "Midway Lights", "Apex Gowns")
     end
   end
 

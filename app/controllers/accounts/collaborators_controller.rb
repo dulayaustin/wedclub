@@ -1,6 +1,14 @@
 class Accounts::CollaboratorsController < ApplicationController
   before_action :set_account
   before_action :require_owner
+  before_action :require_turbo_frame, only: :new
+
+  def new
+    render_sheet_panel(
+      frame_id: Views::Accounts::CollaboratorForm.frame_id,
+      content:  Views::Accounts::CollaboratorForm.new(account: @account, form_id: Views::Accounts::CollaboratorForm.dom_id)
+    )
+  end
 
   def create
     result = Accounts::InviteCollaborator.new(
@@ -35,6 +43,8 @@ class Accounts::CollaboratorsController < ApplicationController
       format.html { redirect_to app_home, alert: "Only the owner can manage collaborators." }
     end
   end
+
+  def sheet_frame_fallback_path = settings_path
 
   def respond_with_created(invite)
     notice = "Invite sent to #{invite.email}."

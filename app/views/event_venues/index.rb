@@ -3,8 +3,9 @@
 class Views::EventVenues::Index < Views::Base
   def self.table_body_dom_id = "event-venues-table-body"
 
-  def initialize(event_venues:)
+  def initialize(event_venues:, sort:)
     @event_venues = event_venues
+    @sort         = sort
   end
 
   def view_template
@@ -12,12 +13,12 @@ class Views::EventVenues::Index < Views::Base
       Table do
         TableHeader(class: "hidden md:table-header-group") do
           TableRow do
-            TableHead { "Role" }
-            TableHead { "Venue" }
-            TableHead { "Status" }
-            TableHead { "Start" }
-            TableHead { "End" }
-            TableHead { "Cost" }
+            sortable_head("Role", "role")
+            sortable_head("Venue", "name")
+            sortable_head("Status", "status")
+            sortable_head("Start", "start_at")
+            sortable_head("End", "end_at")
+            sortable_head("Cost", "cost")
             TableHead(class: "w-px") do
               span(class: "sr-only") { "Actions" }
             end
@@ -38,16 +39,20 @@ class Views::EventVenues::Index < Views::Base
 
   private
 
-  def render_add_button
-    render Views::EventVenues::AddButton.new(
-      event: current_event,
-      event_venues: @event_venues,
-      available_roles: available_roles
+  def sortable_head(label, column)
+    render Views::Shared::SortableTableHead.new(
+      label:  label,
+      column: column,
+      sort:   @sort,
+      href:   sort_path(column)
     )
   end
 
-  def available_roles
-    taken = @event_venues.map(&:role)
-    EventVenue.roles.keys.reject { |role| taken.include?(role) }
+  def sort_path(column)
+    event_venues_path(@sort.next_query_params_for(column))
+  end
+
+  def render_add_button
+    render Views::EventVenues::AddButton.new(event_venues: @event_venues)
   end
 end

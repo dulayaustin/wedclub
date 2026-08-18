@@ -14,21 +14,13 @@ class Views::SupplierCategories::Body < Views::Base
         Text(size: "2", weight: "muted") { "Organize your suppliers by service type" }
       end
 
-      Sheet do
+      render Views::Shared::SheetFrame.new(
+        frame_id: Views::SupplierCategories::Form.frame_id(SupplierCategory.new),
+        src:      new_supplier_category_path,
+        title:    "Add Supplier Category"
+      ) do
         SheetTrigger do
           Button(variant: :primary) { "Add Category" }
-        end
-        SheetContent(side: :right, class: "sm:max-w-lg") do
-          SheetHeader do
-            SheetTitle { "Add Supplier Category" }
-          end
-          SheetMiddle do
-            render Views::SupplierCategories::Form.new(
-              supplier_category: SupplierCategory.new,
-              sheet_mode: true,
-              form_id: Views::SupplierCategories::Form.dom_id(SupplierCategory.new)
-            )
-          end
         end
       end
     end

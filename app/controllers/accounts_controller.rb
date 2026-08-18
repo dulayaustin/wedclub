@@ -1,6 +1,14 @@
 class AccountsController < ApplicationController
-  before_action :set_account, only: %i[update transfer_ownership]
-  before_action :require_owner, only: %i[update transfer_ownership]
+  before_action :set_account, only: %i[edit update transfer_ownership]
+  before_action :require_owner, only: %i[edit update transfer_ownership]
+  before_action :require_turbo_frame, only: :edit
+
+  def edit
+    render_sheet_panel(
+      frame_id: Views::Accounts::Form.frame_id,
+      content:  Views::Accounts::Form.new(account: @account, form_id: Views::Accounts::Form.dom_id)
+    )
+  end
 
   def update
     if @account.update(account_params)
@@ -26,6 +34,8 @@ class AccountsController < ApplicationController
   def set_account
     @account = current_user.accounts.find(params[:id])
   end
+
+  def sheet_frame_fallback_path = settings_path
 
   def require_owner
     return if @account.owned_by?(current_user)

@@ -2,6 +2,14 @@ class EventSuppliers::ContractsController < ApplicationController
   before_action :require_account
   before_action :require_event
   before_action :set_event_supplier
+  before_action :require_turbo_frame, only: [ :index ]
+
+  def index
+    render_sheet_panel(
+      frame_id: Views::Shared::ContractForm.frame_id(@event_supplier),
+      content:  contract_form_view
+    )
+  end
 
   def create
     result = Attachments::Create.new(
@@ -31,6 +39,8 @@ class EventSuppliers::ContractsController < ApplicationController
     @event_supplier = current_event.event_suppliers.find_by(id: params[:event_supplier_id])
     redirect_to event_suppliers_path, alert: "Supplier not found." unless @event_supplier
   end
+
+  def sheet_frame_fallback_path = event_supplier_path(@event_supplier)
 
   def respond_with_refresh(notice: nil)
     respond_to do |format|
@@ -75,14 +85,15 @@ class EventSuppliers::ContractsController < ApplicationController
   def form_error_stream
     target = form_id.presence || Views::Shared::ContractForm.dom_id(@event_supplier)
 
-    replace_view(
-      target,
-      Views::Shared::ContractForm.new(
-        payable:      @event_supplier,
-        parent_param: "event_supplier",
-        form_url:     event_supplier_contracts_path(@event_supplier),
-        form_id:      target
-      )
+    replace_view(target, contract_form_view(target))
+  end
+
+  def contract_form_view(form_id = Views::Shared::ContractForm.dom_id(@event_supplier))
+    Views::Shared::ContractForm.new(
+      payable:      @event_supplier,
+      parent_param: "event_supplier",
+      form_url:     event_supplier_contracts_path(@event_supplier),
+      form_id:      form_id
     )
   end
 

@@ -3,6 +3,8 @@
 class Views::BudgetPlans::TotalBudgetForm < Views::Base
   def self.dom_id = "budget-plan-total-budget-form"
 
+  def self.frame_id = "#{dom_id}-frame"
+
   def initialize(event:, sheet_mode: false, status_filter: nil)
     @event         = event
     @sheet_mode    = sheet_mode

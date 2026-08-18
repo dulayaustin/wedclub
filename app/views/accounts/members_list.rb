@@ -41,23 +41,15 @@ class Views::Accounts::MembersList < Views::Base
   private
 
   def invite_sheet
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Accounts::CollaboratorForm.frame_id,
+      src:      new_account_collaborator_path(@account),
+      title:    "Invite collaborator"
+    ) do
       SheetTrigger do
         Button(variant: :primary, class: "gap-1.5 shrink-0") do
           heroicon "user-plus", variant: :outline, options: { class: "size-4" }
           plain "Invite"
-        end
-      end
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Invite collaborator" }
-          SheetDescription { "Invite your partner or a coordinator to help manage this account." }
-        end
-        SheetMiddle do
-          render Views::Accounts::CollaboratorForm.new(
-            account: @account,
-            form_id: Views::Accounts::CollaboratorForm.dom_id
-          )
         end
       end
     end

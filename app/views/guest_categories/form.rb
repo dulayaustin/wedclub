@@ -5,6 +5,8 @@ class Views::GuestCategories::Form < Views::Base
     guest_category.persisted? ? "guest-category-edit-form-#{guest_category.id}" : "guest-category-add-form"
   end
 
+  def self.frame_id(guest_category) = "#{dom_id(guest_category)}-frame"
+
   def initialize(guest_category:, sheet_mode: false, form_id: nil)
     @guest_category = guest_category
     @sheet_mode = sheet_mode

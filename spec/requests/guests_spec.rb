@@ -60,6 +60,17 @@ RSpec.describe "Guests", type: :request do
     end
   end
 
+  def count_queries
+    count = 0
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |_, _, _, _, payload|
+      count += 1 unless payload[:name].in?([ "SCHEMA", "TRANSACTION" ]) || payload[:cached]
+    end
+    yield
+    count
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscription)
+  end
+
   describe "GET /guests" do
     let!(:attending_guest) { create(:guest, :attending, event: event, first_name: "Ada", last_name: "Attending") }
     let!(:declined_guest) { create(:guest, :declined, event: event, first_name: "Sam", last_name: "Declined") }
@@ -166,6 +177,227 @@ RSpec.describe "Guests", type: :request do
       doc = Nokogiri::HTML(response.body)
 
       expect(doc.at_css("#guests-empty-row td")["colspan"]).to eq("7")
+    end
+  end
+
+  describe "GET /guests — sorting" do
+    let(:family)    { event.guest_categories.find_by!(name: "Family") }
+    let(:workmates) { event.guest_categories.find_by!(name: "Workmates") }
+
+    let!(:oldest) do
+      create(:guest, event: event, first_name: "Zoe", last_name: "Abbott",
+                     age_group: :child, guest_of: :groom, guest_category: workmates,
+                     rsvp_status: :attending, created_at: 3.days.ago)
+    end
+    let!(:middle) do
+      create(:guest, event: event, first_name: "Adam", last_name: "Mercer",
+                     age_group: :adult, guest_of: :bride, guest_category: family,
+                     rsvp_status: :declined, created_at: 2.days.ago)
+    end
+    let!(:newest) do
+      create(:guest, event: event, first_name: "Mia", last_name: "Zhao",
+                     age_group: nil, guest_of: nil, guest_category: nil,
+                     rsvp_status: :attending, created_at: 1.day.ago)
+    end
+
+    def expect_order(*names)
+      positions = names.map { |name| response.body.index(name) }
+      expect(positions).to all(be_present)
+      expect(positions).to eq(positions.sort)
+    end
+
+    it "defaults to newest first" do
+      get guests_path
+      expect_order("Mia", "Adam", "Zoe")
+    end
+
+    it "sorts by first name ascending" do
+      get guests_path(sort: "first_name", direction: "asc")
+      expect_order("Adam", "Mia", "Zoe")
+    end
+
+    it "sorts by first name descending" do
+      get guests_path(sort: "first_name", direction: "desc")
+      expect_order("Zoe", "Mia", "Adam")
+    end
+
+    it "sorts by last name ascending" do
+      get guests_path(sort: "last_name", direction: "asc")
+      expect_order("Abbott", "Mercer", "Zhao")
+    end
+
+    it "sorts by age group with blanks last in both directions" do
+      get guests_path(sort: "age_group", direction: "asc")
+      expect_order("Adam", "Zoe", "Mia")
+
+      get guests_path(sort: "age_group", direction: "desc")
+      expect_order("Zoe", "Adam", "Mia")
+    end
+
+    it "sorts by guest of with blanks last" do
+      get guests_path(sort: "guest_of", direction: "asc")
+      expect_order("Adam", "Zoe", "Mia")
+    end
+
+    it "sorts by category name with uncategorised guests last" do
+      get guests_path(sort: "category", direction: "asc")
+      expect_order("Adam", "Zoe", "Mia")
+
+      get guests_path(sort: "category", direction: "desc")
+      expect_order("Zoe", "Adam", "Mia")
+    end
+
+    it "marks only the active column with aria-sort and offers the opposite direction" do
+      get guests_path(sort: "first_name", direction: "asc")
+
+      expect(response.body.scan('aria-sort="ascending"').size).to eq(1)
+      expect(response.body.scan('aria-sort="none"').size).to eq(4)
+      expect(response.body).to include(%(href="#{guests_path(sort: "first_name", direction: "desc")}"))
+      expect(response.body).to include(%(href="#{guests_path(sort: "category", direction: "asc")}"))
+    end
+
+    it "leaves the rsvp heading unsortable" do
+      get guests_path
+      doc = Nokogiri::HTML(response.body)
+
+      expect(doc.css("thead th").size).to eq(7)
+      expect(doc.css("thead th a").size).to eq(5)
+      expect(doc.css("thead th").first.text.strip).to eq("RSVP")
+      expect(doc.css("thead th").first.css("a")).to be_empty
+    end
+
+    it "ignores an unpermitted sort column and falls back to newest first" do
+      get guests_path(sort: "rsvp_at; DROP TABLE guests", direction: "asc")
+
+      expect(response).to have_http_status(:success)
+      expect_order("Mia", "Adam", "Zoe")
+    end
+
+    it "ignores an unpermitted direction" do
+      get guests_path(sort: "first_name", direction: "asc; DROP TABLE guests")
+
+      expect(response).to have_http_status(:success)
+      expect_order("Zoe", "Mia", "Adam")
+    end
+
+    it "sorts within an rsvp filter" do
+      get guests_path(rsvp: "attending", sort: "first_name", direction: "asc")
+
+      expect_order("Mia", "Zoe")
+      expect(response.body).not_to include("Mercer")
+    end
+
+    it "keeps the rsvp filter on every sort link" do
+      get guests_path(rsvp: "attending")
+
+      expect(response.body).to include(
+        %(href="#{guests_path(rsvp: "attending", sort: "first_name", direction: "asc")}")
+      )
+    end
+
+    it "keeps the active sort on every filter link" do
+      get guests_path(sort: "first_name", direction: "asc")
+
+      expect(response.body).to include(
+        %(href="#{guests_path(sort: "first_name", direction: "asc", rsvp: "declined")}")
+      )
+      expect(response.body).to include(
+        %(href="#{guests_path(sort: "first_name", direction: "asc")}")
+      )
+    end
+
+    it "remembers the chosen sort on a later visit without params" do
+      get guests_path(sort: "first_name", direction: "asc")
+      get guests_path
+
+      expect_order("Adam", "Mia", "Zoe")
+      expect(response.body).to include('aria-sort="ascending"')
+    end
+
+    it "persists the sort on the user and survives a new session" do
+      get guests_path(sort: "last_name", direction: "asc")
+
+      expect(user.reload.sort_preference("guests"))
+        .to eq({ "column" => "last_name", "direction" => "asc" })
+
+      reset!
+      sign_in user
+      post account_session_path, params: { account_id: account.id }
+      get guests_path
+
+      expect_order("Abbott", "Mercer", "Zhao")
+    end
+
+    it "does not leak one user's sort preference to another" do
+      get guests_path(sort: "first_name", direction: "asc")
+
+      other_user = create(:user)
+      account.account_users.create!(user: other_user)
+      reset!
+      sign_in other_user
+      post account_session_path, params: { account_id: account.id }
+      get guests_path
+
+      expect_order("Mia", "Adam", "Zoe")
+      expect(other_user.reload.sort_preferences).to eq({})
+    end
+
+    it "clears the saved preference when the reset link is followed" do
+      get guests_path(sort: "first_name", direction: "asc")
+      expect(user.reload.sort_preferences).to be_present
+
+      get guests_path(sort: "none")
+
+      expect(user.reload.sort_preferences).to eq({})
+      expect_order("Mia", "Adam", "Zoe")
+      expect(response.body.scan('aria-sort="none"').size).to eq(5)
+    end
+
+    it "offers the reset link once the active column is descending" do
+      get guests_path(sort: "first_name", direction: "desc")
+
+      expect(response.body).to include(%(href="#{guests_path(sort: "none")}"))
+    end
+
+    it "does not let a speculative prefetch overwrite the saved sort" do
+      get guests_path(sort: "first_name", direction: "asc")
+
+      get guests_path(sort: "first_name", direction: "desc"),
+          headers: { "X-Sec-Purpose" => "prefetch" }
+
+      expect(response).to have_http_status(:success)
+      expect(user.reload.sort_preference("guests"))
+        .to eq({ "column" => "first_name", "direction" => "asc" })
+    end
+
+    it "does not let a speculative prefetch clear the saved sort" do
+      get guests_path(sort: "first_name", direction: "asc")
+
+      get guests_path(sort: "none"), headers: { "X-Sec-Purpose" => "prefetch" }
+
+      expect(user.reload.sort_preference("guests"))
+        .to eq({ "column" => "first_name", "direction" => "asc" })
+    end
+
+    it "opts the sort headings out of turbo prefetching" do
+      get guests_path
+
+      expect(response.body.scan('data-turbo-prefetch="false"').size).to eq(5)
+    end
+
+    it "does not save a preference for a visit with no sort params" do
+      get guests_path
+
+      expect(user.reload.sort_preferences).to eq({})
+    end
+
+    it "keeps the index query count flat as guests are added" do
+      get guests_path(sort: "category", direction: "asc")
+      baseline = count_queries { get guests_path(sort: "category", direction: "asc") }
+
+      create_list(:guest, 8, :with_category, event: event)
+
+      expect(count_queries { get guests_path(sort: "category", direction: "asc") }).to eq(baseline)
     end
   end
 end

@@ -1,8 +1,17 @@
 class GuestCategoriesController < ApplicationController
   before_action :require_account
   before_action :require_event
-  before_action :set_guest_category, only: [ :update, :destroy ]
+  before_action :set_guest_category, only: [ :edit, :update, :destroy ]
+  before_action :require_turbo_frame, only: [ :new, :edit ]
 
+
+  def new
+    render_sheet_panel(frame_id: Views::GuestCategories::Form.frame_id(GuestCategory.new), content: form_view(GuestCategory.new))
+  end
+
+  def edit
+    render_sheet_panel(frame_id: Views::GuestCategories::Form.frame_id(@guest_category), content: form_view(@guest_category))
+  end
 
   def create
     @guest_category = current_event.guest_categories.new(guest_category_params)
@@ -48,7 +57,6 @@ class GuestCategoriesController < ApplicationController
           turbo_stream.remove(Views::GuestCategories::EmptyRow.dom_id),
           append_view(Views::GuestCategories::Body.table_body_dom_id,
             Views::GuestCategories::Row.new(guest_category: guest_category)),
-          replace_view(Views::GuestCategories::Form.dom_id(GuestCategory.new), form_view(GuestCategory.new)),
           toast_stream(notice)
         ]
       end
@@ -100,6 +108,8 @@ class GuestCategoriesController < ApplicationController
       format.html { redirect_to app_home, alert: alert }
     end
   end
+
+  def sheet_frame_fallback_path = app_home
 
   def form_view(guest_category)
     Views::GuestCategories::Form.new(

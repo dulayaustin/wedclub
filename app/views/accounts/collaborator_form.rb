@@ -3,6 +3,8 @@
 class Views::Accounts::CollaboratorForm < Views::Base
   def self.dom_id = "collaborator-add-form"
 
+  def self.frame_id = "#{dom_id}-frame"
+
   def initialize(account:, invite: AccountCollaboratorInvite.new, form_id: nil)
     @account = account
     @invite  = invite

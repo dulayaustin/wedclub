@@ -1,21 +1,53 @@
 class EventVenuesController < ApplicationController
+  include TableSortable
+
+  sortable_table default: :created_at do
+    {
+      created_at: EventVenue.arel_table[:created_at],
+      role:       EventVenue.arel_table[:role],
+      name:       EventVenue.arel_table[:name],
+      status:     EventVenue.arel_table[:status],
+      start_at:   EventVenue.arel_table[:start_at],
+      end_at:     EventVenue.arel_table[:end_at],
+      cost:       EventVenue.arel_table[:actual_cost]
+    }
+  end
+
   before_action :require_account
   before_action :require_event
-  before_action :set_event_venue, only: [ :show, :update, :destroy ]
+  before_action :set_event_venue, only: [ :show, :edit, :update, :destroy ]
+  before_action :require_turbo_frame, only: [ :new, :edit ]
 
   def index
-    render Views::EventVenues::Index.new(event_venues: current_event.event_venues.includes(:address).order(:role))
+    render Views::EventVenues::Index.new(
+      event_venues: sorted_event_venues,
+      sort:         current_sort
+    )
+  end
+
+  def new
+    render_sheet_panel(
+      frame_id: Views::EventVenues::Form.frame_id(EventVenue.new),
+      content:  form_view(new_event_venue)
+    )
   end
 
   def show
     render Views::EventVenues::Show.new(event_venue: @event_venue)
   end
 
+  def edit
+    render_sheet_panel(
+      frame_id: Views::EventVenues::Form.frame_id(@event_venue),
+      content:  form_view(@event_venue)
+    )
+  end
+
   def by_role
     venue = current_event.event_venues.find_by(role: params[:role])
     return redirect_to event_venue_path(venue) if venue
 
-    render Views::EventVenues::NoDetails.new(event: current_event, role: params[:role])
+    render Views::EventVenues::NoDetails.new(role: params[:role])
   end
 
   def create
@@ -50,8 +82,14 @@ class EventVenuesController < ApplicationController
 
   def set_event_venue
     @event_venue = current_event.event_venues.find_by(id: params[:id])
-    redirect_to event_venues_path, alert: "Venue assignment not found." unless @event_venue
+    redirect_to index_path, alert: "Venue assignment not found." unless @event_venue
   end
+
+  def new_event_venue
+    current_event.event_venues.build(role: params[:role].presence_in(EventVenue.roles.keys))
+  end
+
+  def sheet_frame_fallback_path = index_path
 
   def respond_with_created(event_venue)
     notice = "Venue added."
@@ -60,13 +98,13 @@ class EventVenuesController < ApplicationController
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::EventVenues::EmptyRow.dom_id),
-          append_view(Views::EventVenues::Index.table_body_dom_id,
+          prepend_view(Views::EventVenues::Index.table_body_dom_id,
             Views::EventVenues::Row.new(event_venue: event_venue)),
           add_button_stream(current_event.event_venues.reload),
           toast_stream(notice)
         ]
       end
-      format.html { redirect_to event_venues_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
@@ -85,12 +123,12 @@ class EventVenuesController < ApplicationController
           toast_stream(notice)
         ]
       end
-      format.html { redirect_to event_venues_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
   def respond_with_destroyed(event_venue)
-    remaining = current_event.event_venues.includes(:address).order(:role)
+    remaining = sorted_event_venues
     notice = "Venue deleted."
 
     respond_to do |format|
@@ -103,7 +141,7 @@ class EventVenuesController < ApplicationController
         streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to event_venues_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
@@ -115,18 +153,24 @@ class EventVenuesController < ApplicationController
           toast_stream(alert, variant: :error)
         ], status: :unprocessable_content
       end
-      format.html { redirect_to event_venues_path, alert: alert }
+      format.html { redirect_to index_path, alert: alert }
     end
+  end
+
+  def index_path
+    event_venues_path(current_sort.to_query_params)
+  end
+
+  def sorted_event_venues
+    current_event.event_venues
+      .preload(:address, :payment_terms)
+      .order(current_sort.clause, id: :desc)
   end
 
   def add_button_stream(event_venues)
     replace_view(
       Views::EventVenues::AddButton.dom_id,
-      Views::EventVenues::AddButton.new(
-        event: current_event,
-        event_venues: event_venues,
-        available_roles: available_roles
-      )
+      Views::EventVenues::AddButton.new(event_venues: event_venues)
     )
   end
 

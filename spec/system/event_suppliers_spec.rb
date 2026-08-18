@@ -52,6 +52,17 @@ RSpec.describe "EventSuppliers", type: :system do
 
       expect(page).to have_css("td", text: "DJ Max")
     end
+
+    it "refetches a blank form when the sheet is reopened" do
+      click_button "Add Supplier"
+      fill_in "event_supplier_name", with: "DJ Max"
+
+      within("form#event-supplier-add-form") { click_button "Add Supplier" }
+      expect(page).to have_css("td", text: "DJ Max")
+
+      click_button "Add Supplier"
+      expect(page).to have_field("event_supplier_name", with: "")
+    end
   end
 
   describe "adding a supplier with blank name", js: true do
@@ -181,6 +192,92 @@ RSpec.describe "EventSuppliers", type: :system do
         expect(event_supplier.reload.booked_at.to_date).to eq(Date.new(2024, 3, 15))
         expect(event_supplier.status).to eq("booked")
       end
+    end
+  end
+
+  describe "sorting the suppliers table" do
+    let!(:apex) do
+      create(:event_supplier, event: event, name: "Apex Catering",
+                              supplier_category: nil, actual_cost: 90_000,
+                              created_at: 2.days.ago)
+    end
+    let!(:zenith) do
+      create(:event_supplier, event: event, name: "Zenith Blooms",
+                              supplier_category: supplier_category, actual_cost: 5_000,
+                              created_at: 1.day.ago)
+    end
+
+    before { visit event_suppliers_path }
+
+    def first_supplier_name
+      page.first("tbody tr td:first-child").text
+    end
+
+    it "lists the newest supplier first by default" do
+      expect(first_supplier_name).to include("Zenith Blooms")
+      expect(page).to have_css('th[aria-sort="none"]', count: 4)
+    end
+
+    it "sorts ascending on the first click of a heading" do
+      click_link "Name"
+
+      expect(first_supplier_name).to include("Apex Catering")
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "Name")
+    end
+
+    it "toggles to descending on a second click" do
+      click_link "Name"
+      click_link "Name"
+
+      expect(first_supplier_name).to include("Zenith Blooms")
+      expect(page).to have_css('th[aria-sort="descending"]', text: "Name")
+    end
+
+    it "marks only the clicked heading as active" do
+      click_link "Cost"
+
+      expect(page).to have_css('th[aria-sort="ascending"]', count: 1)
+      expect(page).to have_css('th[aria-sort="none"]', count: 3)
+      expect(page).to have_css('th[aria-sort="ascending"] svg')
+    end
+
+    it "moves the active heading when another column is clicked" do
+      click_link "Name"
+      click_link "Cost"
+
+      expect(page).to have_css('th[aria-sort="none"]', text: "Name")
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "Cost")
+    end
+
+    it "keeps the chosen sort when returning to the index" do
+      click_link "Name"
+      expect(first_supplier_name).to include("Apex Catering")
+
+      visit event_supplier_path(zenith)
+      visit event_suppliers_path
+
+      expect(first_supplier_name).to include("Apex Catering")
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "Name")
+    end
+
+    it "clears the sort on the third click of the same heading" do
+      click_link "Name"
+      click_link "Name"
+      expect(page).to have_css('th[aria-sort="descending"]', text: "Name")
+
+      click_link "Name"
+
+      expect(page).to have_css('th[aria-sort="none"]', count: 4)
+      expect(first_supplier_name).to include("Zenith Blooms")
+      expect(user.reload.sort_preferences).to eq({})
+    end
+
+    it "keeps suppliers without a category last in both directions" do
+      click_link "Category"
+      expect(page.all("tbody tr td:first-child").last.text).to include("Apex Catering")
+
+      click_link "Category"
+      expect(page.all("tbody tr td:first-child").last.text).to include("Apex Catering")
     end
   end
 

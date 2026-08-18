@@ -1,8 +1,27 @@
 class ChecklistItemsController < ApplicationController
   before_action :require_account
   before_action :require_event
-  before_action :set_checklist, only: [ :create, :reorder ]
-  before_action :set_checklist_item, only: [ :update, :destroy ]
+  before_action :set_checklist, only: [ :new, :create, :reorder ]
+  before_action :set_checklist_item, only: [ :edit, :update, :destroy ]
+  before_action :require_turbo_frame, only: [ :new, :edit ]
+
+  def new
+    checklist_group = @checklist.checklist_groups.find_by(id: params[:checklist_group_id])
+
+    render_sheet_panel(
+      frame_id: new_item_frame_id(checklist_group),
+      content:  new_item_form_view(checklist_group)
+    )
+  end
+
+  def edit
+    checklist = @checklist_item.checklist
+
+    render_sheet_panel(
+      frame_id: Views::ChecklistItems::Form.frame_id(checklist: checklist, checklist_item: @checklist_item),
+      content:  edit_item_form_view(checklist, @checklist_item)
+    )
+  end
 
   def create
     @checklist_item = @checklist.checklist_items.new(create_item_params)
@@ -59,7 +78,7 @@ class ChecklistItemsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [ replace_body(checklist), reset_item_form(checklist), toast_stream(notice) ]
+        render turbo_stream: [ replace_body(checklist), toast_stream(notice) ]
       end
       format.html { redirect_to checklist_path(checklist), notice: notice }
     end
@@ -99,26 +118,47 @@ class ChecklistItemsController < ApplicationController
     end
   end
 
+  def sheet_frame_fallback_path = checklist_path(@checklist || @checklist_item.checklist)
+
   def replace_body(checklist)
     replace_view(Views::Checklists::Body.dom_id(checklist), Views::Checklists::Body.new(checklist: checklist))
   end
 
-  def reset_item_form(checklist)
-    form_id = Views::ChecklistItems::Form.dom_id(checklist: checklist, checklist_item: ChecklistItem.new)
-
-    replace_view(
-      form_id,
-      Views::ChecklistItems::Form.new(
-        checklist: checklist,
-        checklist_item: ChecklistItem.new,
-        sheet_mode: true,
-        form_id: form_id
-      )
-    )
-  end
 
   def edit_item_form_id(checklist, checklist_item)
     Views::ChecklistItems::Form.dom_id(checklist: checklist, checklist_item: checklist_item)
+  end
+
+  def new_item_frame_id(checklist_group)
+    return Views::ChecklistItems::Form.group_frame_id(checklist_group) if checklist_group
+
+    Views::ChecklistItems::Form.frame_id(checklist: @checklist, checklist_item: ChecklistItem.new)
+  end
+
+  def new_item_form_view(checklist_group)
+    checklist_item = ChecklistItem.new(checklist_group: checklist_group)
+    form_id = if checklist_group
+      Views::ChecklistItems::Form.group_dom_id(checklist_group)
+    else
+      Views::ChecklistItems::Form.dom_id(checklist: @checklist, checklist_item: checklist_item)
+    end
+
+    Views::ChecklistItems::Form.new(
+      checklist: @checklist,
+      checklist_item: checklist_item,
+      sheet_mode: true,
+      form_id: form_id,
+      hide_group: checklist_group.present?
+    )
+  end
+
+  def edit_item_form_view(checklist, checklist_item)
+    Views::ChecklistItems::Form.new(
+      checklist: checklist,
+      checklist_item: checklist_item,
+      sheet_mode: true,
+      form_id: edit_item_form_id(checklist, checklist_item)
+    )
   end
 
   def create_item_form_id

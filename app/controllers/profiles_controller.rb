@@ -1,4 +1,13 @@
 class ProfilesController < ApplicationController
+  before_action :require_turbo_frame, only: :edit
+
+  def edit
+    render_sheet_panel(
+      frame_id: Views::Users::Form.frame_id,
+      content:  Views::Users::Form.new(user: current_user, form_id: Views::Users::Form.dom_id)
+    )
+  end
+
   def update
     purge_avatar if remove_avatar?
 
@@ -10,6 +19,8 @@ class ProfilesController < ApplicationController
   end
 
   private
+
+  def sheet_frame_fallback_path = settings_path
 
   def remove_avatar?
     params[:remove_avatar] == "1" && profile_params[:avatar].blank?

@@ -47,19 +47,15 @@ class Views::Settings::AccountPanel < Views::Base
   end
 
   def edit_sheet
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Accounts::Form.frame_id,
+      src:      edit_account_path(@account),
+      title:    "Edit Account"
+    ) do
       SheetTrigger do
         Button(class: "gap-1.5 shrink-0") do
           heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
           plain "Edit"
-        end
-      end
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Edit Account" }
-        end
-        SheetMiddle do
-          render Views::Accounts::Form.new(account: @account, form_id: Views::Accounts::Form.dom_id)
         end
       end
     end

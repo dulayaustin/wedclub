@@ -130,6 +130,8 @@ RSpec.describe "EventVenues", type: :system do
   end
 
   describe "assigning a venue via the sheet", js: true do
+    let!(:existing_venue) { create(:event_venue, event: event, name: "Aurora Chapel", role: :reception) }
+
     before { visit event_venues_path }
 
     it "opens the Assign Venue sheet and creates a venue assignment" do
@@ -145,6 +147,7 @@ RSpec.describe "EventVenues", type: :system do
 
       expect(page).to have_css("td", text: "Grand Ballroom")
       expect(page).to have_css("td", text: "Ceremony")
+      expect(page.first("tbody tr").text).to include("Grand Ballroom")
     end
   end
 
@@ -220,6 +223,77 @@ RSpec.describe "EventVenues", type: :system do
       expect(page).to have_no_text(limit_hint)
       expect(page).to have_css("form##{form_id} input#event_venue_contracts:not([disabled])", visible: :all)
       expect(event_venue.reload.contracts.count).to eq(4)
+    end
+  end
+
+  describe "sorting the venues table" do
+    let!(:ceremony) do
+      create(:event_venue, event: event, name: "Aurora Chapel", role: :ceremony,
+                           actual_cost: 20_000, created_at: 2.days.ago)
+    end
+    let!(:reception) do
+      create(:event_venue, event: event, name: "Zenith Ballroom", role: :reception,
+                           actual_cost: 90_000, created_at: 1.day.ago)
+    end
+
+    before { visit event_venues_path }
+
+    def first_venue_name
+      page.first("tbody tr").text
+    end
+
+    def sort_by(label)
+      within("thead") { click_link label }
+    end
+
+    it "lists the newest venue first by default" do
+      expect(first_venue_name).to include("Zenith Ballroom")
+      expect(page).to have_css('th[aria-sort="none"]', count: 6)
+    end
+
+    it "sorts ascending on the first click of a heading" do
+      sort_by "Venue"
+
+      expect(first_venue_name).to include("Aurora Chapel")
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "Venue")
+    end
+
+    it "toggles to descending on a second click" do
+      sort_by "Venue"
+      sort_by "Venue"
+
+      expect(first_venue_name).to include("Zenith Ballroom")
+      expect(page).to have_css('th[aria-sort="descending"]', text: "Venue")
+    end
+
+    it "clears the sort on the third click of the same heading" do
+      sort_by "Venue"
+      sort_by "Venue"
+      sort_by "Venue"
+
+      expect(page).to have_css('th[aria-sort="none"]', count: 6)
+      expect(first_venue_name).to include("Zenith Ballroom")
+      expect(user.reload.sort_preferences).to eq({})
+    end
+
+    it "moves the active heading when another column is clicked" do
+      sort_by "Venue"
+      sort_by "Cost"
+
+      expect(page).to have_css('th[aria-sort="none"]', text: "Venue")
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "Cost")
+      expect(page).to have_css('th[aria-sort="ascending"]', count: 1)
+    end
+
+    it "keeps the chosen sort when returning to the index" do
+      sort_by "Venue"
+      expect(first_venue_name).to include("Aurora Chapel")
+
+      visit event_venue_path(reception)
+      visit event_venues_path
+
+      expect(first_venue_name).to include("Aurora Chapel")
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "Venue")
     end
   end
 end

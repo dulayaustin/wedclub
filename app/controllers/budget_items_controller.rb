@@ -3,7 +3,16 @@ class BudgetItemsController < ApplicationController
 
   before_action :require_account
   before_action :require_event
-  before_action :set_budget_item, only: [ :update, :destroy ]
+  before_action :set_budget_item, only: [ :edit, :update, :destroy ]
+  before_action :require_turbo_frame, only: [ :new, :edit ]
+
+  def new
+    render_sheet_panel(frame_id: Views::BudgetItems::Form.frame_id(BudgetItem.new), content: form_view(BudgetItem.new))
+  end
+
+  def edit
+    render_sheet_panel(frame_id: Views::BudgetItems::Form.frame_id(@budget_item), content: form_view(@budget_item))
+  end
 
   def create
     @budget_item = current_event.budget_items.new(create_budget_item_params)
@@ -51,6 +60,8 @@ class BudgetItemsController < ApplicationController
       format.html { redirect_to budget_plan_path(status: status_filter), alert: alert }
     end
   end
+
+  def sheet_frame_fallback_path = budget_plan_path(status: status_filter)
 
   def form_view(budget_item)
     Views::BudgetItems::Form.new(

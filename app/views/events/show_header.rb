@@ -14,7 +14,11 @@ class Views::Events::ShowHeader < Views::Base
       end
 
       if current_account_owner?
-        Sheet do
+        render Views::Shared::SheetFrame.new(
+          frame_id: Views::Events::Form.frame_id(@event),
+          src:      edit_event_path(@event),
+          title:    "Edit Event"
+        ) do
           # Edit is the only action here, so a single responsive trigger beats a
           # mobile kebab menu — and rendering the form once keeps its field ids
           # (event_title, event_theme, …) unique in the DOM.
@@ -24,18 +28,6 @@ class Views::Events::ShowHeader < Views::Base
             Button(class: "gap-1.5", aria: { label: "Edit" }) do
               heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
               span(class: "hidden sm:inline") { "Edit" }
-            end
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Edit Event" }
-            end
-            SheetMiddle do
-              render Views::Events::Form.new(
-                event:      @event,
-                sheet_mode: true,
-                form_id:    Views::Events::Form.dom_id(@event)
-              )
             end
           end
         end

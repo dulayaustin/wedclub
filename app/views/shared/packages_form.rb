@@ -3,6 +3,8 @@
 class Views::Shared::PackagesForm < Views::Base
   def self.dom_id(payable) = "event-#{payable.payable_kind}-packages-form-#{payable.id}"
 
+  def self.frame_id(payable) = "#{dom_id(payable)}-frame"
+
   def initialize(payable:, parent_param:, form_url:, form_id:)
     @payable      = payable
     @parent_param = parent_param

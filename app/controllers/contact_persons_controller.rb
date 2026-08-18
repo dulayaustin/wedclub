@@ -3,6 +3,19 @@ class ContactPersonsController < ApplicationController
 
   before_action :require_account
   before_action :require_event
+  before_action :require_turbo_frame, only: [ :index ]
+
+  def index
+    contactable = find_event_resource
+    return redirect_to(event_path(current_event), alert: "Record not found.") if contactable.nil?
+
+    scope = Views::Shared::ContactPersonsList.scope_for(contactable)
+
+    render_sheet_panel(
+      frame_id: Views::Shared::ContactPersonsList.frame_id(contactable),
+      content:  Views::Shared::ContactPersonsList.new(contactable: contactable, scope: scope)
+    )
+  end
 
   def create
     contactable = find_event_resource
@@ -45,6 +58,8 @@ class ContactPersonsController < ApplicationController
     return nil unless person&.contactable&.event_id == current_event.id
     person
   end
+
+  def sheet_frame_fallback_path = event_path(current_event)
 
   def scope_for(contactable)
     Views::Shared::ContactPersonsList.scope_for(contactable, params[:scope])

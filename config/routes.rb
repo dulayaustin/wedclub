@@ -25,35 +25,35 @@ Rails.application.routes.draw do
 
   get "settings", to: "settings#show", as: :settings
 
-  resource :profile, only: [ :update ]
+  resource :profile, only: [ :edit, :update ]
 
-  resources :accounts, only: [ :update ] do
+  resources :accounts, only: [ :edit, :update ] do
     member { post :transfer_ownership }
-    resources :collaborators, only: [ :create, :destroy ], module: :accounts
+    resources :collaborators, only: [ :new, :create, :destroy ], module: :accounts
   end
 
   resources :collaborations, only: [ :show ], param: :token do
     member { post :accept }
   end
-  resources :events, only: [ :show, :update ]
-  resources :guests, only: [ :index, :create, :update, :destroy ]
-  resources :guest_categories, only: [ :create, :update, :destroy ]
+  resources :events, only: [ :show, :edit, :update ]
+  resources :guests, only: [ :index, :new, :edit, :create, :update, :destroy ]
+  resources :guest_categories, only: [ :new, :edit, :create, :update, :destroy ]
   get "event_venues/:role", to: "event_venues#by_role",
       as: :event_venue_role, constraints: { role: /ceremony|reception/ }
-  resources :event_venues, only: [ :index, :show, :create, :update, :destroy ] do
-    resources :contracts, only: [ :create, :destroy ], module: :event_venues
-    resources :packages, only: [ :create, :destroy ], module: :event_venues
+  resources :event_venues, only: [ :index, :new, :show, :edit, :create, :update, :destroy ] do
+    resources :contracts, only: [ :index, :create, :destroy ], module: :event_venues
+    resources :packages, only: [ :index, :create, :destroy ], module: :event_venues
     resources :payment_terms, only: [ :create ]
     resources :remittances, only: [ :create ]
-    resources :contact_persons, only: [ :create ]
+    resources :contact_persons, only: [ :index, :create ]
   end
-  resources :supplier_categories, only: [ :create, :update, :destroy ]
-  resources :event_suppliers, only: [ :index, :show, :create, :update, :destroy ] do
-    resources :contracts, only: [ :create, :destroy ], module: :event_suppliers
-    resources :packages, only: [ :create, :destroy ], module: :event_suppliers
+  resources :supplier_categories, only: [ :new, :edit, :create, :update, :destroy ]
+  resources :event_suppliers, only: [ :index, :new, :show, :edit, :create, :update, :destroy ] do
+    resources :contracts, only: [ :index, :create, :destroy ], module: :event_suppliers
+    resources :packages, only: [ :index, :create, :destroy ], module: :event_suppliers
     resources :payment_terms, only: [ :create ]
     resources :remittances, only: [ :create ]
-    resources :contact_persons, only: [ :create ]
+    resources :contact_persons, only: [ :index, :create ]
   end
   resources :payment_terms, only: [ :update, :destroy ] do
     resources :remittances, only: [ :create ]
@@ -63,15 +63,15 @@ Rails.application.routes.draw do
   resources :notifications, only: [ :update, :destroy ] do
     collection { post :mark_all_read }
   end
-  resources :checklists, only: [ :index, :show, :create, :update, :destroy ] do
-    resources :checklist_groups, only: [ :create ]
-    resources :checklist_items, only: [ :create ] do
+  resources :checklists, only: [ :index, :new, :show, :edit, :create, :update, :destroy ] do
+    resources :checklist_groups, only: [ :new, :create ]
+    resources :checklist_items, only: [ :new, :create ] do
       collection { patch :reorder }
     end
   end
-  resources :checklist_groups, only: [ :update, :destroy ]
-  resources :checklist_items, only: [ :update, :destroy ]
-  resource :budget_plan, only: [ :show, :update ]
-  resources :budget_items, only: [ :create, :update, :destroy ]
+  resources :checklist_groups, only: [ :edit, :update, :destroy ]
+  resources :checklist_items, only: [ :edit, :update, :destroy ]
+  resource :budget_plan, only: [ :show, :edit, :update ]
+  resources :budget_items, only: [ :new, :edit, :create, :update, :destroy ]
   resource :financial_report, only: [ :show ]
 end

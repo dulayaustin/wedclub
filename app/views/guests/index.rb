@@ -10,9 +10,10 @@ class Views::Guests::Index < Views::Base
     [ "no_reply", "No reply" ]
   ].freeze
 
-  def initialize(guests:, categories:, rsvp_filter: "all", rsvp_counts: {})
+  def initialize(guests:, categories:, sort:, rsvp_filter: "all", rsvp_counts: {})
     @guests = guests
     @categories = categories
+    @sort = sort
     @rsvp_filter = rsvp_filter
     @rsvp_counts = rsvp_counts
   end
@@ -25,11 +26,11 @@ class Views::Guests::Index < Views::Base
         TableHeader(class: "hidden md:table-header-group") do
           TableRow do
             TableHead(class: "w-px") { "RSVP" }
-            TableHead { "First Name" }
-            TableHead { "Last Name" }
-            TableHead { "Age Group" }
-            TableHead { "Guest Of" }
-            TableHead { "Category" }
+            sortable_head("First Name", "first_name")
+            sortable_head("Last Name", "last_name")
+            sortable_head("Age Group", "age_group")
+            sortable_head("Guest Of", "guest_of")
+            sortable_head("Category", "category")
             TableHead(class: "w-px") do
               span(class: "sr-only") { "Actions" }
             end
@@ -51,22 +52,13 @@ class Views::Guests::Index < Views::Base
   private
 
   def render_add_sheet
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Guests::Form.frame_id(Guest.new),
+      src:      new_guest_path,
+      title:    "Add Guest"
+    ) do
       SheetTrigger do
         Button(variant: :primary) { "Add Guest" }
-      end
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Add Guest" }
-        end
-        SheetMiddle do
-          render Views::Guests::Form.new(
-            guest: Guest.new,
-            categories: @categories,
-            sheet_mode: true,
-            form_id: Views::Guests::Form.dom_id(Guest.new)
-          )
-        end
       end
     end
   end
@@ -86,7 +78,24 @@ class Views::Guests::Index < Views::Base
     end
   end
 
-  def filter_href(value) = value == "all" ? guests_path : guests_path(rsvp: value)
+  def sortable_head(label, column)
+    render Views::Shared::SortableTableHead.new(
+      label:  label,
+      column: column,
+      sort:   @sort,
+      href:   sort_path(column)
+    )
+  end
+
+  def sort_path(column)
+    guests_path(filter_params.merge(@sort.next_query_params_for(column)))
+  end
+
+  def filter_href(value)
+    guests_path(@sort.to_query_params.merge(value == "all" ? {} : { rsvp: value }))
+  end
+
+  def filter_params = @rsvp_filter == "all" ? {} : { rsvp: @rsvp_filter }
 
   def empty_row_args
     return {} if @rsvp_filter == "all"

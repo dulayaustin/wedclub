@@ -3,6 +3,8 @@
 class Views::Checklists::Form < Views::Base
   def self.dom_id(checklist) = checklist.persisted? ? "checklist-edit-form-#{checklist.id}" : "checklist-add-form"
 
+  def self.frame_id(checklist) = "#{dom_id(checklist)}-frame"
+
   def initialize(checklist:, sheet_mode: false, form_id: nil)
     @checklist = checklist
     @sheet_mode = sheet_mode

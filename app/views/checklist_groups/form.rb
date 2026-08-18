@@ -7,6 +7,8 @@ class Views::ChecklistGroups::Form < Views::Base
     "checklist-group-form-#{checklist.id}"
   end
 
+  def self.frame_id(checklist:, checklist_group:) = "#{dom_id(checklist: checklist, checklist_group: checklist_group)}-frame"
+
   def initialize(checklist:, checklist_group:, sheet_mode: false, form_id: nil)
     @checklist = checklist
     @group = checklist_group

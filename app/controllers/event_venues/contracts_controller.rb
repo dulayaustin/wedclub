@@ -2,6 +2,14 @@ class EventVenues::ContractsController < ApplicationController
   before_action :require_account
   before_action :require_event
   before_action :set_event_venue
+  before_action :require_turbo_frame, only: [ :index ]
+
+  def index
+    render_sheet_panel(
+      frame_id: Views::Shared::ContractForm.frame_id(@event_venue),
+      content:  contract_form_view
+    )
+  end
 
   def create
     result = Attachments::Create.new(
@@ -31,6 +39,8 @@ class EventVenues::ContractsController < ApplicationController
     @event_venue = current_event.event_venues.find_by(id: params[:event_venue_id])
     redirect_to event_venues_path, alert: "Venue assignment not found." unless @event_venue
   end
+
+  def sheet_frame_fallback_path = event_venue_path(@event_venue)
 
   def respond_with_refresh(notice: nil)
     respond_to do |format|
@@ -75,14 +85,15 @@ class EventVenues::ContractsController < ApplicationController
   def form_error_stream
     target = form_id.presence || Views::Shared::ContractForm.dom_id(@event_venue)
 
-    replace_view(
-      target,
-      Views::Shared::ContractForm.new(
-        payable:      @event_venue,
-        parent_param: "event_venue",
-        form_url:     event_venue_contracts_path(@event_venue),
-        form_id:      target
-      )
+    replace_view(target, contract_form_view(target))
+  end
+
+  def contract_form_view(form_id = Views::Shared::ContractForm.dom_id(@event_venue))
+    Views::Shared::ContractForm.new(
+      payable:      @event_venue,
+      parent_param: "event_venue",
+      form_url:     event_venue_contracts_path(@event_venue),
+      form_id:      form_id
     )
   end
 

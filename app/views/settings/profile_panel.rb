@@ -54,19 +54,15 @@ class Views::Settings::ProfilePanel < Views::Base
   end
 
   def edit_sheet
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Users::Form.frame_id,
+      src:      edit_profile_path,
+      title:    "Edit Profile"
+    ) do
       SheetTrigger do
         Button(class: "gap-1.5 shrink-0") do
           heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
           plain "Edit"
-        end
-      end
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Edit Profile" }
-        end
-        SheetMiddle do
-          render Views::Users::Form.new(user: @user, form_id: Views::Users::Form.dom_id)
         end
       end
     end

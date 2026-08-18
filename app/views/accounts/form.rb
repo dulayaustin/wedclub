@@ -3,6 +3,8 @@
 class Views::Accounts::Form < Views::Base
   def self.dom_id = "account-settings-form"
 
+  def self.frame_id = "#{dom_id}-frame"
+
   def initialize(account:, form_id: nil)
     @account = account
     @form_id = form_id

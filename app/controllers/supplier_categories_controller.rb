@@ -1,8 +1,17 @@
 class SupplierCategoriesController < ApplicationController
   before_action :require_account
   before_action :require_event
-  before_action :set_supplier_category, only: [ :update, :destroy ]
+  before_action :set_supplier_category, only: [ :edit, :update, :destroy ]
+  before_action :require_turbo_frame, only: [ :new, :edit ]
 
+
+  def new
+    render_sheet_panel(frame_id: Views::SupplierCategories::Form.frame_id(SupplierCategory.new), content: form_view(SupplierCategory.new))
+  end
+
+  def edit
+    render_sheet_panel(frame_id: Views::SupplierCategories::Form.frame_id(@supplier_category), content: form_view(@supplier_category))
+  end
 
   def create
     @supplier_category = current_event.supplier_categories.new(supplier_category_params)
@@ -48,7 +57,6 @@ class SupplierCategoriesController < ApplicationController
           turbo_stream.remove(Views::SupplierCategories::EmptyRow.dom_id),
           append_view(Views::SupplierCategories::Body.table_body_dom_id,
             Views::SupplierCategories::Row.new(supplier_category: supplier_category)),
-          replace_view(Views::SupplierCategories::Form.dom_id(SupplierCategory.new), form_view(SupplierCategory.new)),
           toast_stream(notice)
         ]
       end
@@ -104,6 +112,8 @@ class SupplierCategoriesController < ApplicationController
       format.html { redirect_to app_home, alert: alert }
     end
   end
+
+  def sheet_frame_fallback_path = app_home
 
   def form_view(supplier_category)
     Views::SupplierCategories::Form.new(

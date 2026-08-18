@@ -57,7 +57,11 @@ class Views::BudgetPlans::Line < Views::Base
   end
 
   def render_edit_sheet
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::BudgetItems::Form.frame_id(@line.budget_item),
+      src:      edit_budget_item_path(@line.budget_item, status: @status_filter),
+      title:    "Edit Budget Line"
+    ) do
       SheetTrigger do
         Tooltip do
           TooltipTrigger do
@@ -66,17 +70,6 @@ class Views::BudgetPlans::Line < Views::Base
             end
           end
           TooltipContent { "Edit" }
-        end
-      end
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader { SheetTitle { "Edit Budget Line" } }
-        SheetMiddle do
-          render Views::BudgetItems::Form.new(
-            budget_item: @line.budget_item,
-            sheet_mode: true,
-            form_id: Views::BudgetItems::Form.dom_id(@line.budget_item),
-            status_filter: @status_filter
-          )
         end
       end
     end
