@@ -13,7 +13,11 @@ class Views::SupplierCategories::Row < Views::Base
       TableCell { "#{suppliers_count} #{"supplier".pluralize(suppliers_count)}" }
       TableCell(class: "text-right") do
         div(class: "flex items-center justify-end gap-2") do
-          Sheet do
+          render Views::Shared::SheetFrame.new(
+            frame_id: Views::SupplierCategories::Form.frame_id(@supplier_category),
+            src:      edit_supplier_category_path(@supplier_category),
+            title:    "Edit Supplier Category"
+          ) do
             SheetTrigger do
               Tooltip do
                 TooltipTrigger do
@@ -22,18 +26,6 @@ class Views::SupplierCategories::Row < Views::Base
                   end
                 end
                 TooltipContent { "Edit" }
-              end
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Edit Supplier Category" }
-              end
-              SheetMiddle do
-                render Views::SupplierCategories::Form.new(
-                  supplier_category: @supplier_category,
-                  sheet_mode: true,
-                  form_id: Views::SupplierCategories::Form.dom_id(@supplier_category)
-                )
               end
             end
           end

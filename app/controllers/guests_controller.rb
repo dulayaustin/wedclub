@@ -3,7 +3,8 @@ class GuestsController < ApplicationController
 
   before_action :require_account
   before_action :require_event
-  before_action :set_guest, only: [ :update, :destroy ]
+  before_action :set_guest, only: [ :edit, :update, :destroy ]
+  before_action :require_turbo_frame, only: [ :new, :edit ]
 
   def index
     all_guests = current_event.guests.order(created_at: :desc)
@@ -20,6 +21,14 @@ class GuestsController < ApplicationController
       rsvp_filter: rsvp_filter,
       rsvp_counts: rsvp_counts
     )
+  end
+
+  def new
+    render_sheet_panel(frame_id: Views::Guests::Form.frame_id(Guest.new), content: form_view(Guest.new))
+  end
+
+  def edit
+    render_sheet_panel(frame_id: Views::Guests::Form.frame_id(@guest), content: form_view(@guest))
   end
 
   def create
@@ -60,7 +69,6 @@ class GuestsController < ApplicationController
         render turbo_stream: [
           turbo_stream.remove(Views::Guests::EmptyRow.dom_id),
           prepend_view(Views::Guests::Index.table_body_dom_id, Views::Guests::Row.new(guest: guest)),
-          replace_view(Views::Guests::Form.dom_id(Guest.new), form_view(Guest.new)),
           *rsvp_count_streams,
           toast_stream(notice)
         ]
@@ -112,6 +120,8 @@ class GuestsController < ApplicationController
       format.html { redirect_to guests_path, alert: alert }
     end
   end
+
+  def sheet_frame_fallback_path = guests_path
 
   def form_view(guest)
     Views::Guests::Form.new(

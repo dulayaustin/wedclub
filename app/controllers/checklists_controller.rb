@@ -1,7 +1,8 @@
 class ChecklistsController < ApplicationController
   before_action :require_account
   before_action :require_event
-  before_action :set_checklist, only: [ :show, :update, :destroy ]
+  before_action :set_checklist, only: [ :show, :edit, :update, :destroy ]
+  before_action :require_turbo_frame, only: [ :new, :edit ]
 
   def index
     render Views::Checklists::Index.new(checklists: current_event.checklists.order(:position, :name))
@@ -9,6 +10,14 @@ class ChecklistsController < ApplicationController
 
   def show
     render Views::Checklists::Show.new(checklist: @checklist)
+  end
+
+  def new
+    render_sheet_panel(frame_id: Views::Checklists::Form.frame_id(Checklist.new), content: form_view(Checklist.new))
+  end
+
+  def edit
+    render_sheet_panel(frame_id: Views::Checklists::Form.frame_id(@checklist), content: form_view(@checklist))
   end
 
   def create
@@ -49,7 +58,6 @@ class ChecklistsController < ApplicationController
         render turbo_stream: [
           turbo_stream.remove(Views::Checklists::EmptyRow.dom_id),
           append_view(Views::Checklists::Index.table_body_dom_id, Views::Checklists::Row.new(checklist: checklist)),
-          replace_view(Views::Checklists::Form.dom_id(Checklist.new), form_view(Checklist.new)),
           toast_stream(notice)
         ]
       end
@@ -101,6 +109,8 @@ class ChecklistsController < ApplicationController
       format.html { redirect_to checklists_path, alert: alert }
     end
   end
+
+  def sheet_frame_fallback_path = checklists_path
 
   def form_view(checklist)
     Views::Checklists::Form.new(

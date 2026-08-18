@@ -3,6 +3,8 @@
 class Views::Events::Form < Views::Base
   def self.dom_id(event) = "event-edit-form-#{event.id}"
 
+  def self.frame_id(event) = "#{dom_id(event)}-frame"
+
   def initialize(event:, sheet_mode: false, form_id: nil)
     @event = event
     @sheet_mode = sheet_mode

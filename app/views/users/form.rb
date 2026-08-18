@@ -3,6 +3,8 @@
 class Views::Users::Form < Views::Base
   def self.dom_id = "profile-settings-form"
 
+  def self.frame_id = "#{dom_id}-frame"
+
   def initialize(user:, form_id: nil)
     @user = user
     @form_id = form_id

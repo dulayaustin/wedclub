@@ -32,7 +32,11 @@ class Views::Checklists::Row < Views::Base
       end
       TableCell(class: "text-right") do
         div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
-          Sheet do
+          render Views::Shared::SheetFrame.new(
+            frame_id: Views::Checklists::Form.frame_id(@checklist),
+            src:      edit_checklist_path(@checklist),
+            title:    "Edit Checklist"
+          ) do
             SheetTrigger do
               Tooltip do
                 TooltipTrigger do
@@ -41,18 +45,6 @@ class Views::Checklists::Row < Views::Base
                   end
                 end
                 TooltipContent { "Edit" }
-              end
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Edit Checklist" }
-              end
-              SheetMiddle do
-                render Views::Checklists::Form.new(
-                  checklist: @checklist,
-                  sheet_mode: true,
-                  form_id: Views::Checklists::Form.dom_id(@checklist)
-                )
               end
             end
           end

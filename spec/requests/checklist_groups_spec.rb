@@ -28,11 +28,14 @@ RSpec.describe "ChecklistGroups", type: :request do
       expect(response).to redirect_to(checklist_path(checklist))
     end
 
-    it "refreshes the header Add Item sheet so its group dropdown includes the new group" do
+    it "offers the new group in the Add Item panel's group dropdown" do
       post checklist_checklist_groups_path(checklist),
            params: { checklist_group: { name: "Documents" } }, as: :turbo_stream
-      expect(response.body).to include(%(target="checklist-add-item-sheet-#{checklist.id}"))
-      expect(response.body).to include("checklist-item-form-#{checklist.id}")
+
+      frame_id = Views::ChecklistItems::Form.frame_id(checklist: checklist, checklist_item: ChecklistItem.new)
+      get new_checklist_checklist_item_path(checklist), headers: { "Turbo-Frame" => frame_id }
+
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
       expect(response.body).to include("Documents")
     end
   end

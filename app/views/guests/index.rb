@@ -51,22 +51,13 @@ class Views::Guests::Index < Views::Base
   private
 
   def render_add_sheet
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Guests::Form.frame_id(Guest.new),
+      src:      new_guest_path,
+      title:    "Add Guest"
+    ) do
       SheetTrigger do
         Button(variant: :primary) { "Add Guest" }
-      end
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Add Guest" }
-        end
-        SheetMiddle do
-          render Views::Guests::Form.new(
-            guest: Guest.new,
-            categories: @categories,
-            sheet_mode: true,
-            form_id: Views::Guests::Form.dom_id(Guest.new)
-          )
-        end
       end
     end
   end

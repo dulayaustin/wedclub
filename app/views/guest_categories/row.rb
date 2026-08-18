@@ -13,7 +13,11 @@ class Views::GuestCategories::Row < Views::Base
       TableCell { "#{guests_count} #{"guest".pluralize(guests_count)}" }
       TableCell(class: "text-right") do
         div(class: "flex items-center justify-end gap-2") do
-          Sheet do
+          render Views::Shared::SheetFrame.new(
+            frame_id: Views::GuestCategories::Form.frame_id(@guest_category),
+            src:      edit_guest_category_path(@guest_category),
+            title:    "Edit Guest Category"
+          ) do
             SheetTrigger do
               Tooltip do
                 TooltipTrigger do
@@ -22,18 +26,6 @@ class Views::GuestCategories::Row < Views::Base
                   end
                 end
                 TooltipContent { "Edit" }
-              end
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Edit Guest Category" }
-              end
-              SheetMiddle do
-                render Views::GuestCategories::Form.new(
-                  guest_category: @guest_category,
-                  sheet_mode: true,
-                  form_id: Views::GuestCategories::Form.dom_id(@guest_category)
-                )
               end
             end
           end

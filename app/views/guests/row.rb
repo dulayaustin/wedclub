@@ -48,7 +48,11 @@ class Views::Guests::Row < Views::Base
       TableCell(class: "hidden md:table-cell") { category_name }
       TableCell(class: "text-right align-top md:align-middle") do
         div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
-          Sheet do
+          render Views::Shared::SheetFrame.new(
+            frame_id: Views::Guests::Form.frame_id(@guest),
+            src:      edit_guest_path(@guest),
+            title:    "Edit Guest"
+          ) do
             SheetTrigger do
               Tooltip do
                 TooltipTrigger do
@@ -57,19 +61,6 @@ class Views::Guests::Row < Views::Base
                   end
                 end
                 TooltipContent { "Edit" }
-              end
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Edit Guest" }
-              end
-              SheetMiddle do
-                render Views::Guests::Form.new(
-                  guest: @guest,
-                  categories: @guest.event.guest_categories,
-                  sheet_mode: true,
-                  form_id: Views::Guests::Form.dom_id(@guest)
-                )
               end
             end
           end

@@ -79,33 +79,22 @@ class Views::BudgetPlans::Actions < Views::Base
   end
 
   def total_budget_sheet(&trigger)
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::BudgetPlans::TotalBudgetForm.frame_id,
+      src:      edit_budget_plan_path(status: @status_filter),
+      title:    "Total Budget"
+    ) do
       trigger.call
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader { SheetTitle { "Total Budget" } }
-        SheetMiddle do
-          render Views::BudgetPlans::TotalBudgetForm.new(
-            event: @event, sheet_mode: true, status_filter: @status_filter
-          )
-        end
-      end
     end
   end
 
   def add_budget_item_sheet(&trigger)
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::BudgetItems::Form.frame_id(BudgetItem.new),
+      src:      new_budget_item_path(status: @status_filter),
+      title:    "Add Budget Line"
+    ) do
       trigger.call
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader { SheetTitle { "Add Budget Line" } }
-        SheetMiddle do
-          render Views::BudgetItems::Form.new(
-            budget_item: BudgetItem.new,
-            sheet_mode: true,
-            form_id: Views::BudgetItems::Form.dom_id(BudgetItem.new),
-            status_filter: @status_filter
-          )
-        end
-      end
     end
   end
 

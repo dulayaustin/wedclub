@@ -5,6 +5,8 @@ class Views::EventVenues::Form < Views::Base
     event_venue.persisted? ? "event-venue-edit-form-#{event_venue.id}" : "event-venue-add-form"
   end
 
+  def self.frame_id(event_venue) = "#{dom_id(event_venue)}-frame"
+
   def initialize(event_venue:, available_roles:, sheet_mode: false, form_id: nil, return_to_show: false)
     @event_venue = event_venue
     @available_roles = available_roles

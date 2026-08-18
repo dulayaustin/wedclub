@@ -5,6 +5,8 @@ class Views::SupplierCategories::Form < Views::Base
     supplier_category.persisted? ? "supplier-category-edit-form-#{supplier_category.id}" : "supplier-category-add-form"
   end
 
+  def self.frame_id(supplier_category) = "#{dom_id(supplier_category)}-frame"
+
   def initialize(supplier_category:, sheet_mode: false, form_id: nil)
     @supplier_category = supplier_category
     @sheet_mode = sheet_mode

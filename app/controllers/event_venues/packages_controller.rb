@@ -2,6 +2,14 @@ class EventVenues::PackagesController < ApplicationController
   before_action :require_account
   before_action :require_event
   before_action :set_event_venue
+  before_action :require_turbo_frame, only: [ :index ]
+
+  def index
+    render_sheet_panel(
+      frame_id: Views::Shared::PackagesForm.frame_id(@event_venue),
+      content:  packages_form_view
+    )
+  end
 
   def create
     result = Attachments::Create.new(
@@ -31,6 +39,8 @@ class EventVenues::PackagesController < ApplicationController
     @event_venue = current_event.event_venues.find_by(id: params[:event_venue_id])
     redirect_to event_venues_path, alert: "Venue assignment not found." unless @event_venue
   end
+
+  def sheet_frame_fallback_path = event_venue_path(@event_venue)
 
   def respond_with_refresh(notice: nil)
     respond_to do |format|
@@ -75,14 +85,15 @@ class EventVenues::PackagesController < ApplicationController
   def form_error_stream
     target = form_id.presence || Views::Shared::PackagesForm.dom_id(@event_venue)
 
-    replace_view(
-      target,
-      Views::Shared::PackagesForm.new(
-        payable:      @event_venue,
-        parent_param: "event_venue",
-        form_url:     event_venue_packages_path(@event_venue),
-        form_id:      target
-      )
+    replace_view(target, packages_form_view(target))
+  end
+
+  def packages_form_view(form_id = Views::Shared::PackagesForm.dom_id(@event_venue))
+    Views::Shared::PackagesForm.new(
+      payable:      @event_venue,
+      parent_param: "event_venue",
+      form_url:     event_venue_packages_path(@event_venue),
+      form_id:      form_id
     )
   end
 

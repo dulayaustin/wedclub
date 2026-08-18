@@ -104,9 +104,13 @@ Sheets therefore render a **lazy Turbo Frame**, not the form itself.
 
 8. Panels are built by the controller, which scopes through `current_event` — so a row view never fetches related data (categories, contacts, attachments) for a sheet it hosts. A sheet's panel is rendered once per open, never once per row.
 
-Reference implementation: `app/views/event_suppliers/{index,row,show_header}.rb` with `EventSuppliersController#new`/`#edit`, `EventSuppliers::ContractsController#index`, `EventSuppliers::PackagesController#index` and `ContactPersonsController#index`. `app/views/event_venues/` still uses the old eager pattern and is pending conversion.
+This is the pattern for **every** sheet in the app — there are no eagerly-rendered sheet forms left. Reference implementation: `app/views/event_suppliers/{index,row,show_header}.rb` with `EventSuppliersController#new`/`#edit`, `EventSuppliers::ContractsController#index`, `EventSuppliers::PackagesController#index` and `ContactPersonsController#index`.
 
-Guard the pattern with a query-count request spec (see `spec/requests/event_suppliers_spec.rb`, "keeps the index query count flat as suppliers are added") — an index's query count must not grow with row count.
+Context a panel needs rides on the frame `src` as query params rather than being threaded through the view — `new_event_venue_path(role:, return_to: "venue")`, `new_checklist_checklist_item_path(checklist, checklist_group_id:)`, `new_budget_item_path(status:)`. The panel action reads them and builds the form itself.
+
+Because a closed sheet drops its injected DOM and reopening re-parses a pristine frame, **the panel is refetched every time it opens**. Responders must not re-render a form to "reset" it after a successful create, and must not push a stream to refresh a sheet whose data changed elsewhere — both are now dead weight.
+
+Guard the pattern with a query-count request spec (see `spec/requests/event_suppliers_spec.rb`, "keeps the index query count flat as suppliers are added") — an index's query count must not grow with row count. `spec/requests/sheet_frames_spec.rb` table-drives every panel endpoint: add new panels there so they are covered for both the frame response and the plain-HTML refusal.
 
 ### Controller structure
 

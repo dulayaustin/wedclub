@@ -18,22 +18,13 @@ class Views::Checklists::Show < Views::Base
   private
 
   def render_actions
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::ChecklistGroups::Form.frame_id(checklist: @checklist, checklist_group: ChecklistGroup.new),
+      src:      new_checklist_checklist_group_path(@checklist),
+      title:    "Add Group"
+    ) do
       SheetTrigger do
         Button(variant: :outline) { "Add Group" }
-      end
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Add Group" }
-        end
-        SheetMiddle do
-          render Views::ChecklistGroups::Form.new(
-            checklist: @checklist,
-            checklist_group: ChecklistGroup.new,
-            sheet_mode: true,
-            form_id: Views::ChecklistGroups::Form.dom_id(checklist: @checklist, checklist_group: ChecklistGroup.new)
-          )
-        end
       end
     end
 

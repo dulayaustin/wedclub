@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 class Views::EventVenues::NoDetails < Views::Base
-  def initialize(event:, role:)
-    @event = event
+  def initialize(role:)
     @role = role
   end
 
@@ -12,23 +11,13 @@ class Views::EventVenues::NoDetails < Views::Base
         heroicon "map-pin", variant: :outline, options: { class: "size-8 text-muted-foreground" }
         p(class: "text-muted-foreground") { "No details yet." }
 
-        Sheet do
+        render Views::Shared::SheetFrame.new(
+          frame_id: Views::EventVenues::Form.frame_id(EventVenue.new),
+          src:      new_event_venue_path(role: @role, return_to: "venue"),
+          title:    "Assign #{@role.humanize} Venue"
+        ) do
           SheetTrigger do
             Button(variant: :primary) { "Add #{@role.humanize} details" }
-          end
-          SheetContent(side: :right, class: "sm:max-w-lg") do
-            SheetHeader do
-              SheetTitle { "Assign #{@role.humanize} Venue" }
-            end
-            SheetMiddle do
-              render Views::EventVenues::Form.new(
-                event_venue: @event.event_venues.build(role: @role),
-                available_roles: [ @role ],
-                sheet_mode: true,
-                form_id: Views::EventVenues::Form.dom_id(EventVenue.new),
-                return_to_show: true
-              )
-            end
           end
         end
       end

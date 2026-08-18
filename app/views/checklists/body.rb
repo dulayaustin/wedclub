@@ -95,7 +95,11 @@ class Views::Checklists::Body < Views::Base
 
   def render_group_actions(group)
     div(class: "flex items-center gap-1") do
-      Sheet do
+      render Views::Shared::SheetFrame.new(
+        frame_id: Views::ChecklistItems::Form.group_frame_id(group),
+        src:      new_checklist_checklist_item_path(@checklist, checklist_group_id: group.id),
+        title:    "Add Item to #{group.name}"
+      ) do
         SheetTrigger do
           Tooltip do
             TooltipTrigger do
@@ -106,23 +110,13 @@ class Views::Checklists::Body < Views::Base
             TooltipContent { "Add item" }
           end
         end
-        SheetContent(side: :right, class: "sm:max-w-lg") do
-          SheetHeader do
-            SheetTitle { "Add Item to #{group.name}" }
-          end
-          SheetMiddle do
-            render Views::ChecklistItems::Form.new(
-              checklist: @checklist,
-              checklist_item: ChecklistItem.new(checklist_group: group),
-              sheet_mode: true,
-              form_id: Views::ChecklistItems::Form.group_dom_id(group),
-              hide_group: true
-            )
-          end
-        end
       end
 
-      Sheet do
+      render Views::Shared::SheetFrame.new(
+        frame_id: Views::ChecklistGroups::Form.frame_id(checklist: @checklist, checklist_group: group),
+        src:      edit_checklist_group_path(group),
+        title:    "Edit Group"
+      ) do
         SheetTrigger do
           Tooltip do
             TooltipTrigger do
@@ -131,19 +125,6 @@ class Views::Checklists::Body < Views::Base
               end
             end
             TooltipContent { "Edit" }
-          end
-        end
-        SheetContent(side: :right, class: "sm:max-w-lg") do
-          SheetHeader do
-            SheetTitle { "Edit Group" }
-          end
-          SheetMiddle do
-            render Views::ChecklistGroups::Form.new(
-              checklist: @checklist,
-              checklist_group: group,
-              sheet_mode: true,
-              form_id: Views::ChecklistGroups::Form.dom_id(checklist: @checklist, checklist_group: group)
-            )
           end
         end
       end

@@ -35,111 +35,10 @@ class Views::EventVenues::Row < Views::Base
       TableCell(class: "hidden md:table-cell") { cost_block }
       TableCell(class: "text-right align-top md:align-middle") do
         div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
-          unless @event_venue.status_cancelled?
-            Sheet do
-              SheetTrigger do
-                Tooltip do
-                  TooltipTrigger do
-                    Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Edit" }) do
-                      heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
-                    end
-                  end
-                  TooltipContent { "Edit" }
-                end
-              end
-              SheetContent(side: :right, class: "sm:max-w-lg") do
-                SheetHeader do
-                  SheetTitle { "Edit Venue Assignment" }
-                end
-                SheetMiddle do
-                  render Views::EventVenues::Form.new(
-                    event_venue: @event_venue,
-                    available_roles: available_roles_for_edit,
-                    sheet_mode: true,
-                    form_id: Views::EventVenues::Form.dom_id(@event_venue)
-                  )
-                end
-              end
-            end
-          end
-
-          if @event_venue.status_booked?
-            Sheet do
-              SheetTrigger do
-                Tooltip do
-                  TooltipTrigger do
-                    Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Contract & Payment Terms" }) do
-                      heroicon "document-text", variant: :outline, options: { class: "size-4" }
-                    end
-                  end
-                  TooltipContent { "Contract & Payment Terms" }
-                end
-              end
-              SheetContent(side: :right, class: "sm:max-w-lg") do
-                SheetHeader do
-                  SheetTitle { "Contract & Payment Terms" }
-                end
-                SheetMiddle do
-                  render Views::Shared::ContractForm.new(
-                    payable:      @event_venue,
-                    parent_param: "event_venue",
-                    form_url:     event_venue_contracts_path(@event_venue),
-                    form_id:      Views::Shared::ContractForm.dom_id(@event_venue)
-                  )
-                end
-              end
-            end
-          end
-
-          Sheet do
-            SheetTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Packages" }) do
-                    heroicon "rectangle-stack", variant: :outline, options: { class: "size-4" }
-                  end
-                end
-                TooltipContent { "Packages" }
-              end
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Packages" }
-              end
-              SheetMiddle do
-                render Views::Shared::PackagesForm.new(
-                  payable:      @event_venue,
-                  parent_param: "event_venue",
-                  form_url:     event_venue_packages_path(@event_venue),
-                  form_id:      Views::Shared::PackagesForm.dom_id(@event_venue)
-                )
-              end
-            end
-          end
-
-          Sheet do
-            SheetTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Contact Persons" }) do
-                    heroicon "user-group", variant: :outline, options: { class: "size-4" }
-                  end
-                end
-                TooltipContent { "Contact Persons" }
-              end
-            end
-            SheetContent(side: :right, class: "sm:max-w-lg") do
-              SheetHeader do
-                SheetTitle { "Contact Persons" }
-              end
-              SheetMiddle do
-                render Views::Shared::ContactPersonsList.new(
-                  contactable: @event_venue,
-                  scope:       "event-venue-contacts-#{@event_venue.id}-row"
-                )
-              end
-            end
-          end
+          edit_sheet unless @event_venue.status_cancelled?
+          contract_sheet if @event_venue.status_booked?
+          packages_sheet
+          contacts_sheet
 
           if @event_venue.status_prospective?
             if @event_venue.actual_cost.present?
@@ -215,6 +114,51 @@ class Views::EventVenues::Row < Views::Base
 
   private
 
+  def edit_sheet
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::EventVenues::Form.frame_id(@event_venue),
+      src:      edit_event_venue_path(@event_venue),
+      title:    "Edit Venue Assignment"
+    ) { icon_trigger("pencil-square", "Edit") }
+  end
+
+  def contract_sheet
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Shared::ContractForm.frame_id(@event_venue),
+      src:      event_venue_contracts_path(@event_venue),
+      title:    "Contract & Payment Terms"
+    ) { icon_trigger("document-text", "Contract & Payment Terms") }
+  end
+
+  def packages_sheet
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Shared::PackagesForm.frame_id(@event_venue),
+      src:      event_venue_packages_path(@event_venue),
+      title:    "Packages"
+    ) { icon_trigger("rectangle-stack", "Packages") }
+  end
+
+  def contacts_sheet
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Shared::ContactPersonsList.frame_id(@event_venue),
+      src:      event_venue_contact_persons_path(@event_venue),
+      title:    "Contact Persons"
+    ) { icon_trigger("user-group", "Contact Persons") }
+  end
+
+  def icon_trigger(icon, label)
+    SheetTrigger do
+      Tooltip do
+        TooltipTrigger do
+          Button(variant: :ghost, size: :sm, icon: true, aria: { label: label }) do
+            heroicon icon, variant: :outline, options: { class: "size-4" }
+          end
+        end
+        TooltipContent { label }
+      end
+    end
+  end
+
   def venue_link
     Link(
       href:    event_venue_path(@event_venue),
@@ -260,10 +204,5 @@ class Views::EventVenues::Row < Views::Base
     when "cancelled"   then :destructive
     else :outline
     end
-  end
-
-  def available_roles_for_edit
-    taken = @event_venue.event.event_venues.where.not(id: @event_venue.id).pluck(:role)
-    EventVenue.roles.keys.reject { |r| taken.include?(r) }
   end
 end

@@ -12,6 +12,10 @@ class Views::ChecklistItems::Form < Views::Base
 
   def self.group_dom_id(checklist_group) = "#{GROUP_ID_PREFIX}#{checklist_group.id}"
 
+  def self.frame_id(checklist:, checklist_item:) = "#{dom_id(checklist: checklist, checklist_item: checklist_item)}-frame"
+
+  def self.group_frame_id(checklist_group) = "#{group_dom_id(checklist_group)}-frame"
+
   def self.group_scoped?(form_id) = form_id.start_with?(GROUP_ID_PREFIX)
 
   def self.add_form_id?(form_id) = form_id.start_with?(ADD_ID_PREFIX)

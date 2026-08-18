@@ -39,15 +39,6 @@ class Views::EventVenues::Index < Views::Base
   private
 
   def render_add_button
-    render Views::EventVenues::AddButton.new(
-      event: current_event,
-      event_venues: @event_venues,
-      available_roles: available_roles
-    )
-  end
-
-  def available_roles
-    taken = @event_venues.map(&:role)
-    EventVenue.roles.keys.reject { |role| taken.include?(role) }
+    render Views::EventVenues::AddButton.new(event_venues: @event_venues)
   end
 end

@@ -3,6 +3,8 @@
 class Views::Guests::Form < Views::Base
   def self.dom_id(guest) = guest.persisted? ? "guest-edit-form-#{guest.id}" : "guest-add-form"
 
+  def self.frame_id(guest) = "#{dom_id(guest)}-frame"
+
   def initialize(guest:, categories:, sheet_mode: false, form_id: nil)
     @guest = guest
     @categories = categories

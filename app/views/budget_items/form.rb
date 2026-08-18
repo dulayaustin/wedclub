@@ -7,6 +7,8 @@ class Views::BudgetItems::Form < Views::Base
     budget_item.persisted? ? "budget-item-edit-form-#{budget_item.id}" : "budget-item-add-form"
   end
 
+  def self.frame_id(budget_item) = "#{dom_id(budget_item)}-frame"
+
   def initialize(budget_item:, sheet_mode: false, form_id: nil, status_filter: nil)
     @budget_item   = budget_item
     @sheet_mode    = sheet_mode

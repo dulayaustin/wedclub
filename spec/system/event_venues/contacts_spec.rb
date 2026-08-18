@@ -12,7 +12,7 @@ RSpec.describe "EventVenues contacts", type: :system, js: true do
 
   it "adds and deletes a contact person via the sheet's modal" do
     venue   = create(:event_venue, event: event, name: "Grand Ballroom")
-    scope   = "event-venue-contacts-#{venue.id}-row"
+    scope   = "venue-#{venue.id}"
     list_id = "##{scope}-list"
 
     visit event_venues_path

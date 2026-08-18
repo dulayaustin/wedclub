@@ -39,21 +39,13 @@ class Views::Checklists::Index < Views::Base
   private
 
   def render_add_sheet
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Checklists::Form.frame_id(Checklist.new),
+      src:      new_checklist_path,
+      title:    "Add Checklist"
+    ) do
       SheetTrigger do
         Button(variant: :primary) { "Add Checklist" }
-      end
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Add Checklist" }
-        end
-        SheetMiddle do
-          render Views::Checklists::Form.new(
-            checklist: Checklist.new,
-            sheet_mode: true,
-            form_id: Views::Checklists::Form.dom_id(Checklist.new)
-          )
-        end
       end
     end
   end

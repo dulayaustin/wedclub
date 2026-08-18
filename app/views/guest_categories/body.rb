@@ -14,21 +14,13 @@ class Views::GuestCategories::Body < Views::Base
         Text(size: "2", weight: "muted") { "Organize your guest list into groups" }
       end
 
-      Sheet do
+      render Views::Shared::SheetFrame.new(
+        frame_id: Views::GuestCategories::Form.frame_id(GuestCategory.new),
+        src:      new_guest_category_path,
+        title:    "Add Guest Category"
+      ) do
         SheetTrigger do
           Button(variant: :primary) { "Add Category" }
-        end
-        SheetContent(side: :right, class: "sm:max-w-lg") do
-          SheetHeader do
-            SheetTitle { "Add Guest Category" }
-          end
-          SheetMiddle do
-            render Views::GuestCategories::Form.new(
-              guest_category: GuestCategory.new,
-              sheet_mode: true,
-              form_id: Views::GuestCategories::Form.dom_id(GuestCategory.new)
-            )
-          end
         end
       end
     end

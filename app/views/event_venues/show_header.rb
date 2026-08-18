@@ -17,43 +17,14 @@ class Views::EventVenues::ShowHeader < Views::Base
       unless @event_venue.status_cancelled?
         div(class: "flex items-center gap-2") do
           div(class: "hidden sm:flex items-center gap-2") do
-            edit_sheet(form_id: "#{Views::EventVenues::Form.dom_id(@event_venue)}-desktop") do
-              SheetTrigger do
-                Button(class: "gap-1.5") do
-                  heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
-                  plain "Edit"
-                end
-              end
-            end
+            edit_sheet { button_trigger("pencil-square", "Edit", variant: :primary) }
 
             if @event_venue.status_booked?
-              contract_sheet(form_id: "#{Views::Shared::ContractForm.dom_id(@event_venue)}-desktop") do
-                SheetTrigger do
-                  Button(variant: :outline, class: "gap-1.5") do
-                    heroicon "document-text", variant: :outline, options: { class: "size-4" }
-                    plain "Contract"
-                  end
-                end
-              end
+              contract_sheet { button_trigger("document-text", "Contract") }
             end
 
-            packages_sheet(form_id: "#{Views::Shared::PackagesForm.dom_id(@event_venue)}-desktop") do
-              SheetTrigger do
-                Button(variant: :outline, class: "gap-1.5") do
-                  heroicon "rectangle-stack", variant: :outline, options: { class: "size-4" }
-                  plain "Packages"
-                end
-              end
-            end
-
-            contacts_sheet(scope: "event-venue-contacts-#{@event_venue.id}-desktop") do
-              SheetTrigger do
-                Button(variant: :outline, class: "gap-1.5") do
-                  heroicon "user-group", variant: :outline, options: { class: "size-4" }
-                  plain "Contact Persons"
-                end
-              end
-            end
+            packages_sheet { button_trigger("rectangle-stack", "Packages") }
+            contacts_sheet { button_trigger("user-group", "Contact Persons") }
           end
 
           div(class: "sm:hidden") do
@@ -64,23 +35,14 @@ class Views::EventVenues::ShowHeader < Views::Base
                 end
               end
               DropdownMenuContent do
-                edit_sheet(form_id: "#{Views::EventVenues::Form.dom_id(@event_venue)}-mobile") do
-                  menu_sheet_trigger("pencil-square") { "Edit" }
-                end
+                edit_sheet { menu_trigger("pencil-square", "Edit") }
 
                 if @event_venue.status_booked?
-                  contract_sheet(form_id: "#{Views::Shared::ContractForm.dom_id(@event_venue)}-mobile") do
-                    menu_sheet_trigger("document-text") { "Contract & Payment Terms" }
-                  end
+                  contract_sheet { menu_trigger("document-text", "Contract & Payment Terms") }
                 end
 
-                packages_sheet(form_id: "#{Views::Shared::PackagesForm.dom_id(@event_venue)}-mobile") do
-                  menu_sheet_trigger("rectangle-stack") { "Packages" }
-                end
-
-                contacts_sheet(scope: "event-venue-contacts-#{@event_venue.id}-mobile") do
-                  menu_sheet_trigger("user-group") { "Contact Persons" }
-                end
+                packages_sheet { menu_trigger("rectangle-stack", "Packages") }
+                contacts_sheet { menu_trigger("user-group", "Contact Persons") }
               end
             end
           end
@@ -93,88 +55,54 @@ class Views::EventVenues::ShowHeader < Views::Base
 
   private
 
-  def edit_sheet(form_id:, &trigger)
-    Sheet do
-      trigger.call
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Edit Venue Assignment" }
-        end
-        SheetMiddle do
-          render Views::EventVenues::Form.new(
-            event_venue:     @event_venue,
-            available_roles: available_roles_for_edit,
-            sheet_mode:      true,
-            form_id:         form_id
-          )
-        end
+  def edit_sheet(&trigger)
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::EventVenues::Form.frame_id(@event_venue),
+      src:      edit_event_venue_path(@event_venue),
+      title:    "Edit Venue Assignment"
+    ), &trigger
+  end
+
+  def contract_sheet(&trigger)
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Shared::ContractForm.frame_id(@event_venue),
+      src:      event_venue_contracts_path(@event_venue),
+      title:    "Contract & Payment Terms"
+    ), &trigger
+  end
+
+  def packages_sheet(&trigger)
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Shared::PackagesForm.frame_id(@event_venue),
+      src:      event_venue_packages_path(@event_venue),
+      title:    "Packages"
+    ), &trigger
+  end
+
+  def contacts_sheet(&trigger)
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Shared::ContactPersonsList.frame_id(@event_venue),
+      src:      event_venue_contact_persons_path(@event_venue),
+      title:    "Contact Persons"
+    ), &trigger
+  end
+
+  def button_trigger(icon, label, variant: :outline)
+    SheetTrigger do
+      Button(variant: variant, class: "gap-1.5") do
+        heroicon icon, variant: :outline, options: { class: "size-4" }
+        plain label
       end
     end
   end
 
-  def contract_sheet(form_id:, &trigger)
-    Sheet do
-      trigger.call
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Contract & Payment Terms" }
-        end
-        SheetMiddle do
-          render Views::Shared::ContractForm.new(
-            payable:      @event_venue,
-            parent_param: "event_venue",
-            form_url:     event_venue_contracts_path(@event_venue),
-            form_id:      form_id
-          )
-        end
-      end
-    end
-  end
-
-  def packages_sheet(form_id:, &trigger)
-    Sheet do
-      trigger.call
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Packages" }
-        end
-        SheetMiddle do
-          render Views::Shared::PackagesForm.new(
-            payable:      @event_venue,
-            parent_param: "event_venue",
-            form_url:     event_venue_packages_path(@event_venue),
-            form_id:      form_id
-          )
-        end
-      end
-    end
-  end
-
-  def contacts_sheet(scope:, &trigger)
-    Sheet do
-      trigger.call
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Contact Persons" }
-        end
-        SheetMiddle do
-          render Views::Shared::ContactPersonsList.new(
-            contactable: @event_venue,
-            scope:       scope
-          )
-        end
-      end
-    end
-  end
-
-  # Sheet trigger styled as a dropdown-menu row (opens the sheet and closes the menu).
-  def menu_sheet_trigger(icon, &label)
+  def menu_trigger(icon, label)
     SheetTrigger(
       class: "flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground",
       data:  { action: "click->ruby-ui--sheet#open click->ruby-ui--dropdown-menu#close" }
     ) do
       heroicon icon, variant: :outline, options: { class: "size-4" }
-      plain label.call
+      plain label
     end
   end
 
