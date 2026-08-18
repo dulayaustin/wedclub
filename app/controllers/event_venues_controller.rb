@@ -1,7 +1,17 @@
 class EventVenuesController < ApplicationController
   include TableSortable
 
-  DEFAULT_SORT_COLUMN = "created_at"
+  sortable_table default: :created_at do
+    {
+      created_at: EventVenue.arel_table[:created_at],
+      role:       EventVenue.arel_table[:role],
+      name:       EventVenue.arel_table[:name],
+      status:     EventVenue.arel_table[:status],
+      start_at:   EventVenue.arel_table[:start_at],
+      end_at:     EventVenue.arel_table[:end_at],
+      cost:       EventVenue.arel_table[:actual_cost]
+    }
+  end
 
   before_action :require_account
   before_action :require_event
@@ -11,7 +21,7 @@ class EventVenuesController < ApplicationController
   def index
     render Views::EventVenues::Index.new(
       event_venues: sorted_event_venues,
-      sort:         event_venue_sort
+      sort:         current_sort
     )
   end
 
@@ -148,40 +158,13 @@ class EventVenuesController < ApplicationController
   end
 
   def index_path
-    event_venues_path(event_venue_sort.to_query_params)
-  end
-
-  def event_venue_sort
-    @event_venue_sort ||= resolve_sort(
-      permitted:      sort_attributes.keys,
-      default_column: DEFAULT_SORT_COLUMN,
-      remember_as:    controller_name
-    )
-  end
-
-  def sort_attributes
-    {
-      "created_at" => EventVenue.arel_table[:created_at],
-      "role"       => EventVenue.arel_table[:role],
-      "name"       => EventVenue.arel_table[:name],
-      "status"     => EventVenue.arel_table[:status],
-      "start_at"   => EventVenue.arel_table[:start_at],
-      "end_at"     => EventVenue.arel_table[:end_at],
-      "cost"       => EventVenue.arel_table[:actual_cost]
-    }
+    event_venues_path(current_sort.to_query_params)
   end
 
   def sorted_event_venues
     current_event.event_venues
       .preload(:address, :payment_terms)
-      .order(sort_clause, id: :desc)
-  end
-
-  def sort_clause
-    attribute = sort_attributes.fetch(event_venue_sort.column)
-    ordering  = event_venue_sort.ascending? ? attribute.asc : attribute.desc
-
-    ordering.nulls_last
+      .order(current_sort.clause, id: :desc)
   end
 
   def add_button_stream(event_venues)

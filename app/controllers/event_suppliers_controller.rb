@@ -1,7 +1,15 @@
 class EventSuppliersController < ApplicationController
   include TableSortable
 
-  DEFAULT_SORT_COLUMN = "created_at"
+  sortable_table default: :created_at do
+    {
+      created_at: EventSupplier.arel_table[:created_at],
+      name:       EventSupplier.arel_table[:name],
+      category:   SupplierCategory.arel_table[:name],
+      status:     EventSupplier.arel_table[:status],
+      cost:       EventSupplier.arel_table[:actual_cost]
+    }
+  end
 
   before_action :require_account
   before_action :require_event
@@ -11,7 +19,7 @@ class EventSuppliersController < ApplicationController
   def index
     render Views::EventSuppliers::Index.new(
       event_suppliers: sorted_event_suppliers,
-      sort:            event_supplier_sort
+      sort:            current_sort
     )
   end
 
@@ -141,39 +149,14 @@ class EventSuppliersController < ApplicationController
   end
 
   def index_path
-    event_suppliers_path(event_supplier_sort.to_query_params)
-  end
-
-  def event_supplier_sort
-    @event_supplier_sort ||= resolve_sort(
-      permitted:      sort_attributes.keys,
-      default_column: DEFAULT_SORT_COLUMN,
-      remember_as:    controller_name
-    )
-  end
-
-  def sort_attributes
-    {
-      "created_at" => EventSupplier.arel_table[:created_at],
-      "name"       => EventSupplier.arel_table[:name],
-      "category"   => SupplierCategory.arel_table[:name],
-      "status"     => EventSupplier.arel_table[:status],
-      "cost"       => EventSupplier.arel_table[:actual_cost]
-    }
+    event_suppliers_path(current_sort.to_query_params)
   end
 
   def sorted_event_suppliers
     current_event.event_suppliers
       .left_joins(:supplier_category)
       .preload(:supplier_category, :payment_terms)
-      .order(sort_clause, id: :desc)
-  end
-
-  def sort_clause
-    attribute = sort_attributes.fetch(event_supplier_sort.column)
-    ordering  = event_supplier_sort.ascending? ? attribute.asc : attribute.desc
-
-    ordering.nulls_last
+      .order(current_sort.clause, id: :desc)
   end
 
   def form_view(event_supplier)

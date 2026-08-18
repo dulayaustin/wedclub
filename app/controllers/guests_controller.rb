@@ -1,8 +1,18 @@
 class GuestsController < ApplicationController
   include TableSortable
 
-  DEFAULT_SORT_COLUMN = "created_at"
   RSVP_FILTERS = %w[all attending declined no_reply].freeze
+
+  sortable_table default: :created_at do
+    {
+      created_at: Guest.arel_table[:created_at],
+      first_name: Guest.arel_table[:first_name],
+      last_name:  Guest.arel_table[:last_name],
+      age_group:  Guest.arel_table[:age_group],
+      guest_of:   Guest.arel_table[:guest_of],
+      category:   GuestCategory.arel_table[:name]
+    }
+  end
 
   before_action :require_account
   before_action :require_event
@@ -15,7 +25,7 @@ class GuestsController < ApplicationController
       categories: current_event.guest_categories,
       rsvp_filter: rsvp_filter,
       rsvp_counts: rsvp_counts,
-      sort: guest_sort
+      sort: current_sort
     )
   end
 
@@ -129,33 +139,14 @@ class GuestsController < ApplicationController
   end
 
   def index_path
-    guests_path(guest_sort.to_query_params.merge(rsvp_filter_params))
-  end
-
-  def guest_sort
-    @guest_sort ||= resolve_sort(
-      permitted:      sort_attributes.keys,
-      default_column: DEFAULT_SORT_COLUMN,
-      remember_as:    controller_name
-    )
-  end
-
-  def sort_attributes
-    {
-      "created_at" => Guest.arel_table[:created_at],
-      "first_name" => Guest.arel_table[:first_name],
-      "last_name"  => Guest.arel_table[:last_name],
-      "age_group"  => Guest.arel_table[:age_group],
-      "guest_of"   => Guest.arel_table[:guest_of],
-      "category"   => GuestCategory.arel_table[:name]
-    }
+    guests_path(current_sort.to_query_params.merge(rsvp_filter_params))
   end
 
   def sorted_guests
     filtered_guests
       .left_joins(:guest_category)
       .preload(:guest_category)
-      .order(sort_clause, id: :desc)
+      .order(current_sort.clause, id: :desc)
   end
 
   def filtered_guests
@@ -165,13 +156,6 @@ class GuestsController < ApplicationController
     when "no_reply"  then current_event.guests.rsvp_no_reply
     else current_event.guests
     end
-  end
-
-  def sort_clause
-    attribute = sort_attributes.fetch(guest_sort.column)
-    ordering  = guest_sort.ascending? ? attribute.asc : attribute.desc
-
-    ordering.nulls_last
   end
 
   def rsvp_filter
