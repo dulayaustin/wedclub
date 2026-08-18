@@ -3,6 +3,7 @@ class ContactPersonsController < ApplicationController
 
   before_action :require_account
   before_action :require_event
+  before_action :require_turbo_frame, only: [ :index ]
 
   def index
     contactable = find_event_resource
@@ -57,6 +58,8 @@ class ContactPersonsController < ApplicationController
     return nil unless person&.contactable&.event_id == current_event.id
     person
   end
+
+  def sheet_frame_fallback_path = event_path(current_event)
 
   def scope_for(contactable)
     Views::Shared::ContactPersonsList.scope_for(contactable, params[:scope])

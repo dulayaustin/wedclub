@@ -6,6 +6,7 @@ class EventSuppliersController < ApplicationController
   before_action :require_account
   before_action :require_event
   before_action :set_event_supplier, only: [ :show, :edit, :update, :destroy ]
+  before_action :require_turbo_frame, only: [ :new, :edit ]
 
   def index
     render Views::EventSuppliers::Index.new(
@@ -66,6 +67,8 @@ class EventSuppliersController < ApplicationController
     @event_supplier = current_event.event_suppliers.find_by(id: params[:id])
     redirect_to index_path, alert: "Supplier not found." unless @event_supplier
   end
+
+  def sheet_frame_fallback_path = index_path
 
   def respond_with_created(event_supplier)
     notice = "Supplier added."

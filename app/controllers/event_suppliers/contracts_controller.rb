@@ -2,6 +2,7 @@ class EventSuppliers::ContractsController < ApplicationController
   before_action :require_account
   before_action :require_event
   before_action :set_event_supplier
+  before_action :require_turbo_frame, only: [ :index ]
 
   def index
     render_sheet_panel(
@@ -38,6 +39,8 @@ class EventSuppliers::ContractsController < ApplicationController
     @event_supplier = current_event.event_suppliers.find_by(id: params[:event_supplier_id])
     redirect_to event_suppliers_path, alert: "Supplier not found." unless @event_supplier
   end
+
+  def sheet_frame_fallback_path = event_supplier_path(@event_supplier)
 
   def respond_with_refresh(notice: nil)
     respond_to do |format|

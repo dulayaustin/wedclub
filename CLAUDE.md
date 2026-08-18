@@ -92,15 +92,17 @@ Sheets therefore render a **lazy Turbo Frame**, not the form itself.
    end
    ```
 
-3. Frame ids come from a `self.frame_id` builder on the form/list view, defined next to its `self.dom_id` (`"#{dom_id(record)}-frame"`), so the trigger and the response can never drift. Never interpolate a frame id in a controller.
+3. Panel actions are **frame-only**. They are an implementation detail of the sheet, not pages, so each one is guarded by `before_action :require_turbo_frame` (from `SheetFramable`, which checks Turbo's `Turbo-Frame` request header). A plain HTML navigation to `/event_suppliers/:id/edit` redirects instead of rendering a bare, chrome-less form. Each controller supplies the target as a private `sheet_frame_fallback_path`, placed with the other authorization guards.
 
-4. The form view (`Views::Resource::Form`) accepts `sheet_mode: true` and a `form_id:`. In sheet mode it sets `data-controller="turbo-sheet"` and `data-action="turbo:submit-end->turbo-sheet#closeOnSuccess"` on the form, which closes the sheet on success. `turbo_sheet_controller.js` walks up to the `ruby-ui--sheet-content` element and removes it — this keeps working with the form nested inside a frame.
+4. Frame ids come from a `self.frame_id` builder on the form/list view, defined next to its `self.dom_id` (`"#{dom_id(record)}-frame"`), so the trigger and the response can never drift. Never interpolate a frame id in a controller.
 
-5. On success the controller responds with `turbo_stream` actions to update the table in place (append new row, replace updated row, remove deleted row). Turbo applies stream responses document-wide even when the submitting form is inside a frame, so responders need no frame awareness. On failure it replaces the form element to show server-side validation errors **and must return `status: :unprocessable_content`** so Turbo's `turbo:submit-end` fires with `detail.success = false` and the sheet stays open.
+5. The form view (`Views::Resource::Form`) accepts `sheet_mode: true` and a `form_id:`. In sheet mode it sets `data-controller="turbo-sheet"` and `data-action="turbo:submit-end->turbo-sheet#closeOnSuccess"` on the form, which closes the sheet on success. `turbo_sheet_controller.js` walks up to the `ruby-ui--sheet-content` element and removes it — this keeps working with the form nested inside a frame.
 
-6. `FormFieldError` must **always** be rendered (not conditionally) for every form field, even when there are no errors. RubyUI's `form-field` Stimulus controller needs the error target element present in the DOM to display client-side HTML5 validation messages. The component has `empty:hidden` so it's invisible when there's no message.
+6. On success the controller responds with `turbo_stream` actions to update the table in place (append new row, replace updated row, remove deleted row). Turbo applies stream responses document-wide even when the submitting form is inside a frame, so responders need no frame awareness. On failure it replaces the form element to show server-side validation errors **and must return `status: :unprocessable_content`** so Turbo's `turbo:submit-end` fires with `detail.success = false` and the sheet stays open.
 
-7. Panels are built by the controller, which scopes through `current_event` — so a row view never fetches related data (categories, contacts, attachments) for a sheet it hosts. A sheet's panel is rendered once per open, never once per row.
+7. `FormFieldError` must **always** be rendered (not conditionally) for every form field, even when there are no errors. RubyUI's `form-field` Stimulus controller needs the error target element present in the DOM to display client-side HTML5 validation messages. The component has `empty:hidden` so it's invisible when there's no message.
+
+8. Panels are built by the controller, which scopes through `current_event` — so a row view never fetches related data (categories, contacts, attachments) for a sheet it hosts. A sheet's panel is rendered once per open, never once per row.
 
 Reference implementation: `app/views/event_suppliers/{index,row,show_header}.rb` with `EventSuppliersController#new`/`#edit`, `EventSuppliers::ContractsController#index`, `EventSuppliers::PackagesController#index` and `ContactPersonsController#index`. `app/views/event_venues/` still uses the old eager pattern and is pending conversion.
 

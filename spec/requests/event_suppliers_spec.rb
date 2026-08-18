@@ -14,6 +14,10 @@ RSpec.describe "EventSuppliers", type: :request do
     post account_session_path, params: { account_id: account.id }
   end
 
+  def frame_headers(frame_id)
+    { headers: { "Turbo-Frame" => frame_id } }
+  end
+
   def count_queries
     count = 0
     subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |_, _, _, _, payload|
@@ -62,29 +66,45 @@ RSpec.describe "EventSuppliers", type: :request do
   end
 
   describe "GET /event_suppliers/new" do
+    let(:frame_id) { Views::EventSuppliers::Form.frame_id(EventSupplier.new) }
+
     it "renders the add form inside its turbo frame without page chrome" do
-      get new_event_supplier_path
+      get new_event_supplier_path, **frame_headers(frame_id)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include(%(<turbo-frame id="#{Views::EventSuppliers::Form.frame_id(EventSupplier.new)}">))
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
       expect(response.body).to include(%(id="#{Views::EventSuppliers::Form.dom_id(EventSupplier.new)}"))
       expect(response.body).not_to include("<html")
+    end
+
+    it "is not reachable as a plain html navigation" do
+      get new_event_supplier_path
+
+      expect(response).to redirect_to(event_suppliers_path)
     end
   end
 
   describe "GET /event_suppliers/:id/edit" do
+    let(:frame_id) { Views::EventSuppliers::Form.frame_id(event_supplier) }
+
     it "renders the edit form inside its turbo frame" do
-      get edit_event_supplier_path(event_supplier)
+      get edit_event_supplier_path(event_supplier), **frame_headers(frame_id)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include(%(<turbo-frame id="#{Views::EventSuppliers::Form.frame_id(event_supplier)}">))
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
       expect(response.body).to include("Bloom Florists")
+    end
+
+    it "is not reachable as a plain html navigation" do
+      get edit_event_supplier_path(event_supplier)
+
+      expect(response).to redirect_to(event_suppliers_path)
     end
 
     it "redirects for a supplier belonging to another event" do
       other = create(:event_supplier)
 
-      get edit_event_supplier_path(other)
+      get edit_event_supplier_path(other), **frame_headers(frame_id)
 
       expect(response).to redirect_to(event_suppliers_path)
     end
@@ -94,34 +114,53 @@ RSpec.describe "EventSuppliers", type: :request do
     let!(:booked) { create(:event_supplier, :booked, event: event, name: "Lumen Studios") }
 
     it "serves the contract panel" do
-      get event_supplier_contracts_path(booked)
+      frame_id = Views::Shared::ContractForm.frame_id(booked)
+
+      get event_supplier_contracts_path(booked), **frame_headers(frame_id)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include(%(<turbo-frame id="#{Views::Shared::ContractForm.frame_id(booked)}">))
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
       expect(response.body).to include("Payment Terms")
     end
 
     it "serves the packages panel" do
-      get event_supplier_packages_path(booked)
+      frame_id = Views::Shared::PackagesForm.frame_id(booked)
+
+      get event_supplier_packages_path(booked), **frame_headers(frame_id)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include(%(<turbo-frame id="#{Views::Shared::PackagesForm.frame_id(booked)}">))
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
     end
 
     it "serves the contact persons panel" do
       create(:contact_person, contactable: booked, name: "Rina Cruz")
+      frame_id = Views::Shared::ContactPersonsList.frame_id(booked)
 
-      get event_supplier_contact_persons_path(booked)
+      get event_supplier_contact_persons_path(booked), **frame_headers(frame_id)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include(%(<turbo-frame id="#{Views::Shared::ContactPersonsList.frame_id(booked)}">))
+      expect(response.body).to include(%(<turbo-frame id="#{frame_id}">))
       expect(response.body).to include("Rina Cruz")
     end
 
     it "redirects a panel request for a supplier belonging to another event" do
-      get event_supplier_contracts_path(create(:event_supplier))
+      other = create(:event_supplier)
+
+      get event_supplier_contracts_path(other),
+          **frame_headers(Views::Shared::ContractForm.frame_id(other))
 
       expect(response).to redirect_to(event_suppliers_path)
+    end
+
+    it "is not reachable as a plain html navigation" do
+      get event_supplier_contracts_path(booked)
+      expect(response).to redirect_to(event_supplier_path(booked))
+
+      get event_supplier_packages_path(booked)
+      expect(response).to redirect_to(event_supplier_path(booked))
+
+      get event_supplier_contact_persons_path(booked)
+      expect(response).to redirect_to(event_path(event))
     end
   end
 
