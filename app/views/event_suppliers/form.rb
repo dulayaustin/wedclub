@@ -5,6 +5,8 @@ class Views::EventSuppliers::Form < Views::Base
     event_supplier.persisted? ? "event-supplier-edit-form-#{event_supplier.id}" : "event-supplier-add-form"
   end
 
+  def self.frame_id(event_supplier) = "#{dom_id(event_supplier)}-frame"
+
   def initialize(event_supplier:, supplier_categories:, sheet_mode: false, form_id: nil)
     @event_supplier      = event_supplier
     @supplier_categories = supplier_categories

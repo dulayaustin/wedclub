@@ -3,10 +3,9 @@
 class Views::EventSuppliers::Index < Views::Base
   def self.table_body_dom_id = "event-suppliers-table-body"
 
-  def initialize(event_suppliers:, supplier_categories:, sort:)
-    @event_suppliers     = event_suppliers
-    @supplier_categories = supplier_categories
-    @sort                = sort
+  def initialize(event_suppliers:, sort:)
+    @event_suppliers = event_suppliers
+    @sort            = sort
   end
 
   def view_template
@@ -52,22 +51,13 @@ class Views::EventSuppliers::Index < Views::Base
   end
 
   def render_add_sheet
-    Sheet do
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::EventSuppliers::Form.frame_id(EventSupplier.new),
+      src:      new_event_supplier_path,
+      title:    "Add Supplier"
+    ) do
       SheetTrigger do
         Button(variant: :primary) { "Add Supplier" }
-      end
-      SheetContent(side: :right, class: "sm:max-w-lg") do
-        SheetHeader do
-          SheetTitle { "Add Supplier" }
-        end
-        SheetMiddle do
-          render Views::EventSuppliers::Form.new(
-            event_supplier:      EventSupplier.new,
-            supplier_categories: @supplier_categories,
-            sheet_mode:          true,
-            form_id:             Views::EventSuppliers::Form.dom_id(EventSupplier.new)
-          )
-        end
       end
     end
   end

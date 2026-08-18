@@ -7,6 +7,8 @@ class Views::Shared::ContactPersonsList < Views::Base
 
   def self.dom_id(scope) = "#{scope}-list"
 
+  def self.frame_id(contactable) = "#{scope_for(contactable)}-frame"
+
   def initialize(contactable:, scope:)
     @contactable = contactable
     @scope       = scope

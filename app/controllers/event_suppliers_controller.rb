@@ -5,18 +5,33 @@ class EventSuppliersController < ApplicationController
 
   before_action :require_account
   before_action :require_event
-  before_action :set_event_supplier, only: [ :show, :update, :destroy ]
+  before_action :set_event_supplier, only: [ :show, :edit, :update, :destroy ]
 
   def index
     render Views::EventSuppliers::Index.new(
-      event_suppliers:     sorted_event_suppliers,
-      supplier_categories: supplier_categories,
-      sort:                event_supplier_sort
+      event_suppliers: sorted_event_suppliers,
+      sort:            event_supplier_sort
+    )
+  end
+
+  def new
+    event_supplier = EventSupplier.new
+
+    render_sheet_panel(
+      frame_id: Views::EventSuppliers::Form.frame_id(event_supplier),
+      content:  form_view(event_supplier)
     )
   end
 
   def show
     render Views::EventSuppliers::Show.new(event_supplier: @event_supplier)
+  end
+
+  def edit
+    render_sheet_panel(
+      frame_id: Views::EventSuppliers::Form.frame_id(@event_supplier),
+      content:  form_view(@event_supplier)
+    )
   end
 
   def create
@@ -61,7 +76,6 @@ class EventSuppliersController < ApplicationController
           turbo_stream.remove(Views::EventSuppliers::EmptyRow.dom_id),
           prepend_view(Views::EventSuppliers::Index.table_body_dom_id,
             Views::EventSuppliers::Row.new(event_supplier: event_supplier)),
-          replace_view(Views::EventSuppliers::Form.dom_id(EventSupplier.new), form_view(EventSupplier.new)),
           toast_stream(notice)
         ]
       end
@@ -148,7 +162,7 @@ class EventSuppliersController < ApplicationController
   def sorted_event_suppliers
     current_event.event_suppliers
       .left_joins(:supplier_category)
-      .preload(:supplier_category)
+      .preload(:supplier_category, :payment_terms)
       .order(sort_clause, id: :desc)
   end
 

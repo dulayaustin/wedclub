@@ -29,7 +29,7 @@ class Event < ApplicationRecord
   has_many :guest_categories, dependent: :destroy
   has_many :supplier_categories, dependent: :destroy
   has_many :event_venues, dependent: :destroy
-  has_many :event_suppliers, dependent: :destroy
+  has_many :event_suppliers, dependent: :destroy, inverse_of: :event
   has_many :budget_items, -> { order(:position) }, dependent: :destroy
   has_many :checklists, dependent: :destroy
   has_many :checklist_groups, through: :checklists

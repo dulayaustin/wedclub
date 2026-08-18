@@ -4,6 +4,18 @@ class ContactPersonsController < ApplicationController
   before_action :require_account
   before_action :require_event
 
+  def index
+    contactable = find_event_resource
+    return redirect_to(event_path(current_event), alert: "Record not found.") if contactable.nil?
+
+    scope = Views::Shared::ContactPersonsList.scope_for(contactable)
+
+    render_sheet_panel(
+      frame_id: Views::Shared::ContactPersonsList.frame_id(contactable),
+      content:  Views::Shared::ContactPersonsList.new(contactable: contactable, scope: scope)
+    )
+  end
+
   def create
     contactable = find_event_resource
     return redirect_to(event_path(current_event), alert: "Record not found.") if contactable.nil?

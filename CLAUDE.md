@@ -63,19 +63,48 @@ The only comments that belong in the codebase are:
 
 ### Sheet forms with Turbo
 
-Create/edit forms are embedded in RubyUI `Sheet` components on the index page rather than separate `new`/`edit` routes. The controller only needs `index`, `create`, `update`, and `destroy` — `new` and `edit` actions are not used.
+Create/edit forms live in RubyUI `Sheet` components on the index and show pages rather than on their own pages. `RubyUI::SheetContent` renders its body into an inert `<template>` that `ruby-ui--sheet` injects into `<body>` on open — so **anything placed directly inside a sheet is server-rendered on every page load and never seen**. On an index that means the cost is paid once per row.
+
+Sheets therefore render a **lazy Turbo Frame**, not the form itself.
 
 **How it works:**
 
-1. The form view (`Views::Resource::Form`) accepts `sheet_mode: true` and a `form_id:`. In sheet mode it sets `data-controller="turbo-sheet"` and `data-action="turbo:submit-end->turbo-sheet#closeOnSuccess"` on the form, which closes the sheet on success.
+1. The trigger side renders `Views::Shared::SheetFrame`, passing a `frame_id:`, the `src:` of a GET endpoint, and the sheet `title:`. The trigger markup is the block — the caller supplies its own `SheetTrigger` so icon buttons, plain buttons and dropdown-menu rows all reuse the same component.
 
-2. The Stimulus controller (`turbo_sheet_controller.js`) handles close-on-success by walking up to the `ruby-ui--sheet-content` element and removing it.
+   ```ruby
+   render Views::Shared::SheetFrame.new(
+     frame_id: Views::EventSuppliers::Form.frame_id(@event_supplier),
+     src:      edit_event_supplier_path(@event_supplier),
+     title:    "Edit Supplier"
+   ) { icon_trigger("pencil-square", "Edit") }
+   ```
 
-3. On success the controller responds with `turbo_stream` actions to update the table in place (append new row, replace updated row, remove deleted row). On failure it replaces the form element to show server-side validation errors **and must return `status: :unprocessable_content`** so Turbo's `turbo:submit-end` fires with `detail.success = false` and the sheet stays open.
+   Because the frame sits inside the inert `<template>`, it does not connect — and so does not fetch — until the sheet opens. No `loading: :lazy` and no new JS. Reopening a sheet re-parses a fresh, unloaded frame, so the panel is always current.
 
-4. `FormFieldError` must **always** be rendered (not conditionally) for every form field, even when there are no errors. RubyUI's `form-field` Stimulus controller needs the error target element present in the DOM to display client-side HTML5 validation messages. The component has `empty:hidden` so it's invisible when there's no message.
+2. The frame `src` is a GET action: `new`, `edit`, or the `index` of a nested resource (`event_supplier_contracts_path`). These exist **only** to serve sheet panels. Actions respond through `SheetFramable#render_sheet_panel`, which wraps the view in `Views::Shared::SheetPanel` and renders it with `layout: false`:
 
-5. Row views that embed an edit sheet should fetch their own categories (or related data) via the model association (e.g. `guest.event.guest_categories`) rather than accepting them as constructor arguments passed down from the index view.
+   ```ruby
+   def edit
+     render_sheet_panel(
+       frame_id: Views::EventSuppliers::Form.frame_id(@event_supplier),
+       content:  form_view(@event_supplier)
+     )
+   end
+   ```
+
+3. Frame ids come from a `self.frame_id` builder on the form/list view, defined next to its `self.dom_id` (`"#{dom_id(record)}-frame"`), so the trigger and the response can never drift. Never interpolate a frame id in a controller.
+
+4. The form view (`Views::Resource::Form`) accepts `sheet_mode: true` and a `form_id:`. In sheet mode it sets `data-controller="turbo-sheet"` and `data-action="turbo:submit-end->turbo-sheet#closeOnSuccess"` on the form, which closes the sheet on success. `turbo_sheet_controller.js` walks up to the `ruby-ui--sheet-content` element and removes it — this keeps working with the form nested inside a frame.
+
+5. On success the controller responds with `turbo_stream` actions to update the table in place (append new row, replace updated row, remove deleted row). Turbo applies stream responses document-wide even when the submitting form is inside a frame, so responders need no frame awareness. On failure it replaces the form element to show server-side validation errors **and must return `status: :unprocessable_content`** so Turbo's `turbo:submit-end` fires with `detail.success = false` and the sheet stays open.
+
+6. `FormFieldError` must **always** be rendered (not conditionally) for every form field, even when there are no errors. RubyUI's `form-field` Stimulus controller needs the error target element present in the DOM to display client-side HTML5 validation messages. The component has `empty:hidden` so it's invisible when there's no message.
+
+7. Panels are built by the controller, which scopes through `current_event` — so a row view never fetches related data (categories, contacts, attachments) for a sheet it hosts. A sheet's panel is rendered once per open, never once per row.
+
+Reference implementation: `app/views/event_suppliers/{index,row,show_header}.rb` with `EventSuppliersController#new`/`#edit`, `EventSuppliers::ContractsController#index`, `EventSuppliers::PackagesController#index` and `ContactPersonsController#index`. `app/views/event_venues/` still uses the old eager pattern and is pending conversion.
+
+Guard the pattern with a query-count request spec (see `spec/requests/event_suppliers_spec.rb`, "keeps the index query count flat as suppliers are added") — an index's query count must not grow with row count.
 
 ### Controller structure
 
@@ -100,7 +129,7 @@ When the work is more than "build, save, respond", call a service (see below) an
 **Ordering within the class**
 
 1. `before_action` filters — `require_account`, `require_event`, then `set_<resource>` scoped with `only:`.
-2. Public actions in REST order (`index`, `show`, `create`, `update`, `destroy`, then any member/collection extras).
+2. Public actions in REST order (`index`, `new`, `show`, `edit`, `create`, `update`, `destroy`, then any member/collection extras). `new`/`edit` appear only as sheet-panel frame sources (see above).
 3. `private`, then in this order:
    - `set_<resource>` finders,
    - authorization guards (`require_owner`),

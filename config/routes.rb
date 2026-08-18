@@ -48,12 +48,12 @@ Rails.application.routes.draw do
     resources :contact_persons, only: [ :create ]
   end
   resources :supplier_categories, only: [ :create, :update, :destroy ]
-  resources :event_suppliers, only: [ :index, :show, :create, :update, :destroy ] do
-    resources :contracts, only: [ :create, :destroy ], module: :event_suppliers
-    resources :packages, only: [ :create, :destroy ], module: :event_suppliers
+  resources :event_suppliers, only: [ :index, :new, :show, :edit, :create, :update, :destroy ] do
+    resources :contracts, only: [ :index, :create, :destroy ], module: :event_suppliers
+    resources :packages, only: [ :index, :create, :destroy ], module: :event_suppliers
     resources :payment_terms, only: [ :create ]
     resources :remittances, only: [ :create ]
-    resources :contact_persons, only: [ :create ]
+    resources :contact_persons, only: [ :index, :create ]
   end
   resources :payment_terms, only: [ :update, :destroy ] do
     resources :remittances, only: [ :create ]

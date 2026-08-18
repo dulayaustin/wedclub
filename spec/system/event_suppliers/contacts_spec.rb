@@ -7,7 +7,7 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
 
   let!(:supplier) { create(:event_supplier, event: event, name: "Bloom & Co") }
 
-  let(:scope)   { "event-supplier-contacts-#{supplier.id}-row" }
+  let(:scope)   { "supplier-#{supplier.id}" }
   let(:list_id) { "##{scope}-list" }
 
   before do
@@ -155,11 +155,10 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
     visit event_supplier_path(supplier)
     expect(page).to have_link("maria@example.com", href: "mailto:maria@example.com")
 
-    header_scope = "event-supplier-contacts-#{supplier.id}-desktop"
     click_button "Contact Persons"
-    within("##{header_scope}-list") { find("button[aria-label='Edit contact person']").click }
+    within(list_id) { find("button[aria-label='Edit contact person']").click }
 
-    form_id = "#{header_scope}-person-#{person.id}"
+    form_id = "#{scope}-person-#{person.id}"
     within("form##{form_id}") do
       fill_in "#{form_id}_role", with: "Owner"
       click_button "Save Contact"

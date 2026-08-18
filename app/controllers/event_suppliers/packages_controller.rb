@@ -3,6 +3,13 @@ class EventSuppliers::PackagesController < ApplicationController
   before_action :require_event
   before_action :set_event_supplier
 
+  def index
+    render_sheet_panel(
+      frame_id: Views::Shared::PackagesForm.frame_id(@event_supplier),
+      content:  packages_form_view
+    )
+  end
+
   def create
     result = Attachments::Create.new(
       payable:         @event_supplier,
@@ -75,14 +82,15 @@ class EventSuppliers::PackagesController < ApplicationController
   def form_error_stream
     target = form_id.presence || Views::Shared::PackagesForm.dom_id(@event_supplier)
 
-    replace_view(
-      target,
-      Views::Shared::PackagesForm.new(
-        payable:      @event_supplier,
-        parent_param: "event_supplier",
-        form_url:     event_supplier_packages_path(@event_supplier),
-        form_id:      target
-      )
+    replace_view(target, packages_form_view(target))
+  end
+
+  def packages_form_view(form_id = Views::Shared::PackagesForm.dom_id(@event_supplier))
+    Views::Shared::PackagesForm.new(
+      payable:      @event_supplier,
+      parent_param: "event_supplier",
+      form_url:     event_supplier_packages_path(@event_supplier),
+      form_id:      form_id
     )
   end
 

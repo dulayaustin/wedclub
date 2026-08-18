@@ -52,6 +52,17 @@ RSpec.describe "EventSuppliers", type: :system do
 
       expect(page).to have_css("td", text: "DJ Max")
     end
+
+    it "refetches a blank form when the sheet is reopened" do
+      click_button "Add Supplier"
+      fill_in "event_supplier_name", with: "DJ Max"
+
+      within("form#event-supplier-add-form") { click_button "Add Supplier" }
+      expect(page).to have_css("td", text: "DJ Max")
+
+      click_button "Add Supplier"
+      expect(page).to have_field("event_supplier_name", with: "")
+    end
   end
 
   describe "adding a supplier with blank name", js: true do

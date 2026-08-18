@@ -3,6 +3,13 @@ class EventSuppliers::ContractsController < ApplicationController
   before_action :require_event
   before_action :set_event_supplier
 
+  def index
+    render_sheet_panel(
+      frame_id: Views::Shared::ContractForm.frame_id(@event_supplier),
+      content:  contract_form_view
+    )
+  end
+
   def create
     result = Attachments::Create.new(
       payable:         @event_supplier,
@@ -75,14 +82,15 @@ class EventSuppliers::ContractsController < ApplicationController
   def form_error_stream
     target = form_id.presence || Views::Shared::ContractForm.dom_id(@event_supplier)
 
-    replace_view(
-      target,
-      Views::Shared::ContractForm.new(
-        payable:      @event_supplier,
-        parent_param: "event_supplier",
-        form_url:     event_supplier_contracts_path(@event_supplier),
-        form_id:      target
-      )
+    replace_view(target, contract_form_view(target))
+  end
+
+  def contract_form_view(form_id = Views::Shared::ContractForm.dom_id(@event_supplier))
+    Views::Shared::ContractForm.new(
+      payable:      @event_supplier,
+      parent_param: "event_supplier",
+      form_url:     event_supplier_contracts_path(@event_supplier),
+      form_id:      form_id
     )
   end
 

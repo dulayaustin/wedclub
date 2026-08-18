@@ -30,7 +30,7 @@ class EventSupplier < ApplicationRecord
   include Payable
   include Contactable
 
-  belongs_to :event
+  belongs_to :event, inverse_of: :event_suppliers
   belongs_to :supplier_category, optional: true
 
   has_many_attached :contracts
