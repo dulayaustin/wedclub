@@ -1,4 +1,7 @@
 class GuestsController < ApplicationController
+  include TableSortable
+
+  DEFAULT_SORT_COLUMN = "created_at"
   RSVP_FILTERS = %w[all attending declined no_reply].freeze
 
   before_action :require_account
@@ -7,19 +10,12 @@ class GuestsController < ApplicationController
   before_action :require_turbo_frame, only: [ :new, :edit ]
 
   def index
-    all_guests = current_event.guests.order(created_at: :desc)
-    guests = case rsvp_filter
-    when "attending" then all_guests.rsvp_attending
-    when "declined"  then all_guests.rsvp_declined
-    when "no_reply"  then all_guests.rsvp_no_reply
-    else all_guests
-    end
-
     render Views::Guests::Index.new(
-      guests: guests.includes(:guest_category),
+      guests: sorted_guests,
       categories: current_event.guest_categories,
       rsvp_filter: rsvp_filter,
-      rsvp_counts: rsvp_counts
+      rsvp_counts: rsvp_counts,
+      sort: guest_sort
     )
   end
 
@@ -58,7 +54,7 @@ class GuestsController < ApplicationController
 
   def set_guest
     @guest = current_event.guests.find_by(id: params[:id])
-    redirect_to guests_path, alert: "Guest not found." unless @guest
+    redirect_to index_path, alert: "Guest not found." unless @guest
   end
 
   def respond_with_created(guest)
@@ -73,7 +69,7 @@ class GuestsController < ApplicationController
           toast_stream(notice)
         ]
       end
-      format.html { redirect_to guests_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
@@ -88,7 +84,7 @@ class GuestsController < ApplicationController
           toast_stream(notice)
         ]
       end
-      format.html { redirect_to guests_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
@@ -105,7 +101,7 @@ class GuestsController < ApplicationController
         streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to guests_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
@@ -117,11 +113,11 @@ class GuestsController < ApplicationController
           toast_stream(alert, variant: :error)
         ], status: :unprocessable_content
       end
-      format.html { redirect_to guests_path, alert: alert }
+      format.html { redirect_to index_path, alert: alert }
     end
   end
 
-  def sheet_frame_fallback_path = guests_path
+  def sheet_frame_fallback_path = index_path
 
   def form_view(guest)
     Views::Guests::Form.new(
@@ -132,8 +128,58 @@ class GuestsController < ApplicationController
     )
   end
 
+  def index_path
+    guests_path(guest_sort.to_query_params.merge(rsvp_filter_params))
+  end
+
+  def guest_sort
+    @guest_sort ||= resolve_sort(
+      permitted:      sort_attributes.keys,
+      default_column: DEFAULT_SORT_COLUMN,
+      remember_as:    controller_name
+    )
+  end
+
+  def sort_attributes
+    {
+      "created_at" => Guest.arel_table[:created_at],
+      "first_name" => Guest.arel_table[:first_name],
+      "last_name"  => Guest.arel_table[:last_name],
+      "age_group"  => Guest.arel_table[:age_group],
+      "guest_of"   => Guest.arel_table[:guest_of],
+      "category"   => GuestCategory.arel_table[:name]
+    }
+  end
+
+  def sorted_guests
+    filtered_guests
+      .left_joins(:guest_category)
+      .preload(:guest_category)
+      .order(sort_clause, id: :desc)
+  end
+
+  def filtered_guests
+    case rsvp_filter
+    when "attending" then current_event.guests.rsvp_attending
+    when "declined"  then current_event.guests.rsvp_declined
+    when "no_reply"  then current_event.guests.rsvp_no_reply
+    else current_event.guests
+    end
+  end
+
+  def sort_clause
+    attribute = sort_attributes.fetch(guest_sort.column)
+    ordering  = guest_sort.ascending? ? attribute.asc : attribute.desc
+
+    ordering.nulls_last
+  end
+
   def rsvp_filter
     @rsvp_filter ||= RSVP_FILTERS.include?(params[:rsvp]) ? params[:rsvp] : "all"
+  end
+
+  def rsvp_filter_params
+    rsvp_filter == "all" ? {} : { rsvp: rsvp_filter }
   end
 
   def rsvp_counts

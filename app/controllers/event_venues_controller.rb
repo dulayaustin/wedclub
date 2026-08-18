@@ -1,11 +1,18 @@
 class EventVenuesController < ApplicationController
+  include TableSortable
+
+  DEFAULT_SORT_COLUMN = "created_at"
+
   before_action :require_account
   before_action :require_event
   before_action :set_event_venue, only: [ :show, :edit, :update, :destroy ]
   before_action :require_turbo_frame, only: [ :new, :edit ]
 
   def index
-    render Views::EventVenues::Index.new(event_venues: current_event.event_venues.includes(:address).order(:role))
+    render Views::EventVenues::Index.new(
+      event_venues: sorted_event_venues,
+      sort:         event_venue_sort
+    )
   end
 
   def new
@@ -65,14 +72,14 @@ class EventVenuesController < ApplicationController
 
   def set_event_venue
     @event_venue = current_event.event_venues.find_by(id: params[:id])
-    redirect_to event_venues_path, alert: "Venue assignment not found." unless @event_venue
+    redirect_to index_path, alert: "Venue assignment not found." unless @event_venue
   end
 
   def new_event_venue
     current_event.event_venues.build(role: params[:role].presence_in(EventVenue.roles.keys))
   end
 
-  def sheet_frame_fallback_path = event_venues_path
+  def sheet_frame_fallback_path = index_path
 
   def respond_with_created(event_venue)
     notice = "Venue added."
@@ -81,13 +88,13 @@ class EventVenuesController < ApplicationController
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::EventVenues::EmptyRow.dom_id),
-          append_view(Views::EventVenues::Index.table_body_dom_id,
+          prepend_view(Views::EventVenues::Index.table_body_dom_id,
             Views::EventVenues::Row.new(event_venue: event_venue)),
           add_button_stream(current_event.event_venues.reload),
           toast_stream(notice)
         ]
       end
-      format.html { redirect_to event_venues_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
@@ -106,12 +113,12 @@ class EventVenuesController < ApplicationController
           toast_stream(notice)
         ]
       end
-      format.html { redirect_to event_venues_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
   def respond_with_destroyed(event_venue)
-    remaining = current_event.event_venues.includes(:address).order(:role)
+    remaining = sorted_event_venues
     notice = "Venue deleted."
 
     respond_to do |format|
@@ -124,7 +131,7 @@ class EventVenuesController < ApplicationController
         streams << toast_stream(notice)
         render turbo_stream: streams
       end
-      format.html { redirect_to event_venues_path, notice: notice }
+      format.html { redirect_to index_path, notice: notice }
     end
   end
 
@@ -136,8 +143,45 @@ class EventVenuesController < ApplicationController
           toast_stream(alert, variant: :error)
         ], status: :unprocessable_content
       end
-      format.html { redirect_to event_venues_path, alert: alert }
+      format.html { redirect_to index_path, alert: alert }
     end
+  end
+
+  def index_path
+    event_venues_path(event_venue_sort.to_query_params)
+  end
+
+  def event_venue_sort
+    @event_venue_sort ||= resolve_sort(
+      permitted:      sort_attributes.keys,
+      default_column: DEFAULT_SORT_COLUMN,
+      remember_as:    controller_name
+    )
+  end
+
+  def sort_attributes
+    {
+      "created_at" => EventVenue.arel_table[:created_at],
+      "role"       => EventVenue.arel_table[:role],
+      "name"       => EventVenue.arel_table[:name],
+      "status"     => EventVenue.arel_table[:status],
+      "start_at"   => EventVenue.arel_table[:start_at],
+      "end_at"     => EventVenue.arel_table[:end_at],
+      "cost"       => EventVenue.arel_table[:actual_cost]
+    }
+  end
+
+  def sorted_event_venues
+    current_event.event_venues
+      .preload(:address, :payment_terms)
+      .order(sort_clause, id: :desc)
+  end
+
+  def sort_clause
+    attribute = sort_attributes.fetch(event_venue_sort.column)
+    ordering  = event_venue_sort.ascending? ? attribute.asc : attribute.desc
+
+    ordering.nulls_last
   end
 
   def add_button_stream(event_venues)

@@ -98,4 +98,96 @@ RSpec.describe "Guests", type: :system do
       expect(page).to have_css("td", text: "Jones")
     end
   end
+
+  describe "sorting the guests table" do
+    let!(:adam) do
+      create(:guest, event: event, first_name: "Adam", last_name: "Zhao",
+                     rsvp_status: :attending, created_at: 2.days.ago)
+    end
+    let!(:zoe) do
+      create(:guest, event: event, first_name: "Zoe", last_name: "Abbott",
+                     rsvp_status: :declined, created_at: 1.day.ago)
+    end
+
+    before { visit guests_path }
+
+    def first_guest_name
+      page.first("tbody tr").text
+    end
+
+    def sort_by(label)
+      within("thead") { click_link label }
+    end
+
+    it "lists the newest guest first by default" do
+      expect(first_guest_name).to include("Zoe")
+      expect(page).to have_css('th[aria-sort="none"]', count: 5)
+    end
+
+    it "sorts ascending on the first click of a heading" do
+      sort_by "First Name"
+
+      expect(first_guest_name).to include("Adam")
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "First Name")
+    end
+
+    it "toggles to descending on a second click" do
+      sort_by "First Name"
+      sort_by "First Name"
+
+      expect(first_guest_name).to include("Zoe")
+      expect(page).to have_css('th[aria-sort="descending"]', text: "First Name")
+    end
+
+    it "clears the sort on the third click of the same heading" do
+      3.times { sort_by "First Name" }
+
+      expect(page).to have_css('th[aria-sort="none"]', count: 5)
+      expect(first_guest_name).to include("Zoe")
+      expect(user.reload.sort_preferences).to eq({})
+    end
+
+    it "moves the active heading when another column is clicked" do
+      sort_by "First Name"
+      sort_by "Last Name"
+
+      expect(page).to have_css('th[aria-sort="none"]', text: "First Name")
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "Last Name")
+      expect(page).to have_css('th[aria-sort="ascending"]', count: 1)
+      expect(first_guest_name).to include("Zoe")
+    end
+
+    it "leaves the rsvp heading unsortable" do
+      expect(page).to have_css("thead th", count: 7)
+      expect(page).to have_css("thead th a", count: 5)
+    end
+
+    it "keeps the rsvp filter when a heading is clicked" do
+      click_link "Attending"
+      sort_by "First Name"
+
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "First Name")
+      expect(page).to have_text("Adam")
+      expect(page).not_to have_css("tbody tr td", text: "Zoe")
+    end
+
+    it "keeps the active sort when a filter is clicked" do
+      sort_by "First Name"
+      click_link "Declined"
+
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "First Name")
+      expect(page).to have_text("Zoe")
+    end
+
+    it "keeps the chosen sort when returning to the index" do
+      sort_by "First Name"
+      expect(first_guest_name).to include("Adam")
+
+      visit event_venues_path
+      visit guests_path
+
+      expect(first_guest_name).to include("Adam")
+      expect(page).to have_css('th[aria-sort="ascending"]', text: "First Name")
+    end
+  end
 end
