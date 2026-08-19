@@ -14,7 +14,6 @@ RSpec.describe "EventVenues payment terms", type: :system, js: true do
     venue = create(:event_venue, :booked, event: event, name: "Grand Ballroom", actual_cost: 8000)
 
     visit event_venue_path(venue)
-    click_button "Actions"
     click_button "Contract & Payment Terms"
 
     within("#payment-terms-list-venue-#{venue.id}") { click_button "Add Payment Term" }

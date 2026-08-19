@@ -115,9 +115,12 @@ RSpec.describe "EventSuppliers", type: :system do
       before { visit event_supplier_path(event_supplier) }
 
       it "shows a Book button that marks the supplier booked" do
+        expect(page).to have_no_button("Contract & Payment Terms")
+
         click_button "Book"
 
         expect(page).to have_css("#event-supplier-header-#{event_supplier.id}", text: "Booked")
+        expect(page).to have_button("Contract & Payment Terms")
         expect(event_supplier.reload.status).to eq("booked")
         expect(event_supplier.booked_at).not_to be_nil
       end
@@ -149,6 +152,14 @@ RSpec.describe "EventSuppliers", type: :system do
         expect(page).to have_css("#event-supplier-header-#{event_supplier.id}", text: "Cancelled")
         expect(event_supplier.reload.status).to eq("cancelled")
         expect(event_supplier.cancelled_at).not_to be_nil
+      end
+
+      it "surfaces Contract & Payment Terms as a header button" do
+        within("#event-supplier-header-#{event_supplier.id}") do
+          click_button "Contract & Payment Terms"
+        end
+
+        expect(page).to have_css("h3", text: "Contract & Payment Terms")
       end
     end
   end
