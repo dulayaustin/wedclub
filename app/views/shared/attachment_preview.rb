@@ -3,6 +3,16 @@
 class Views::Shared::AttachmentPreview < Views::Base
   include Phlex::Rails::Helpers::NumberToHumanSize
 
+  PDF_CONTENT_TYPES = %w[
+    application/pdf
+    application/x-pdf
+    application/acrobat
+    text/pdf
+    text/x-pdf
+  ].freeze
+
+  ACTION_LINK_CLASSES = "flex max-w-full items-center gap-1.5 text-muted-foreground hover:text-foreground"
+
   def initialize(attachment:, label: nil, downloadable: true)
     @attachment   = attachment
     @label        = label
@@ -21,15 +31,23 @@ class Views::Shared::AttachmentPreview < Views::Base
   private
 
   def render_blob(blob)
-    content_type = blob.content_type
-
-    if content_type&.start_with?("image/")
+    if blob.content_type&.start_with?("image/")
       render_image(blob)
-    elsif content_type == "application/pdf"
+    elsif pdf?(blob)
       render_pdf(blob)
     else
       render_file_card(blob)
     end
+  end
+
+  def pdf?(blob)
+    return true if PDF_CONTENT_TYPES.include?(normalized_content_type(blob))
+
+    File.extname(blob.filename.to_s).casecmp?(".pdf")
+  end
+
+  def normalized_content_type(blob)
+    blob.content_type.to_s.split(";").first.to_s.strip.downcase
   end
 
   def render_image(blob)
@@ -44,24 +62,60 @@ class Views::Shared::AttachmentPreview < Views::Base
   end
 
   def render_pdf(blob)
-    div(class: "space-y-1") do
-      embed(
+    div(class: "space-y-1", data: { controller: "pdf-preview" }) do
+      iframe(
         src:   rails_blob_path(blob, disposition: :inline),
-        type:  "application/pdf",
-        class: "w-full h-96 rounded-md border"
+        title: "Preview of #{blob.filename}",
+        class: "w-full h-96 rounded-md border bg-muted",
+        data:  {
+          pdf_preview_target: "viewer",
+          action:             "error->pdf-preview#viewerFailed"
+        }
       )
-      if @downloadable
+      div(class: "hidden space-y-1", data: { pdf_preview_target: "fallback" }) do
         a(
-          href:   rails_blob_path(blob, disposition: :attachment),
+          href:   rails_blob_path(blob, disposition: :inline),
           target: "_blank",
-          title:  "Download #{blob.filename}",
-          aria:   { label: "Download #{blob.filename}" },
-          class:  "flex max-w-full items-center gap-1.5 text-muted-foreground hover:text-foreground"
-        ) do
-          heroicon "arrow-down-tray", variant: :outline, options: { class: "size-5 shrink-0" }
-          span(class: "truncate") { "Download #{blob.filename}" }
-        end
+          rel:    "noopener",
+          class:  "block"
+        ) { render_file_card_body(blob) }
+        p(class: "text-xs text-muted-foreground") { "Inline preview is not available on this device." }
       end
+      render_pdf_actions(blob)
+    end
+  end
+
+  def render_pdf_actions(blob)
+    div(class: "flex flex-wrap items-center gap-x-4 gap-y-1") do
+      render_open_link(blob)
+      render_download_link(blob) if @downloadable
+    end
+  end
+
+  def render_open_link(blob)
+    a(
+      href:   rails_blob_path(blob, disposition: :inline),
+      target: "_blank",
+      rel:    "noopener",
+      title:  "Open #{blob.filename} in a new tab",
+      aria:   { label: "Open #{blob.filename} in a new tab" },
+      class:  ACTION_LINK_CLASSES
+    ) do
+      heroicon "arrow-top-right-on-square", variant: :outline, options: { class: "size-5 shrink-0" }
+      span(class: "truncate") { "Open #{blob.filename}" }
+    end
+  end
+
+  def render_download_link(blob)
+    a(
+      href:   rails_blob_path(blob, disposition: :attachment),
+      target: "_blank",
+      title:  "Download #{blob.filename}",
+      aria:   { label: "Download #{blob.filename}" },
+      class:  ACTION_LINK_CLASSES
+    ) do
+      heroicon "arrow-down-tray", variant: :outline, options: { class: "size-5 shrink-0" }
+      span(class: "truncate") { "Download #{blob.filename}" }
     end
   end
 
