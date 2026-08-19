@@ -12,8 +12,13 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
   end
 
   def open_contract_sheet(supplier)
-    visit event_suppliers_path
-    within("#event-supplier-row-#{supplier.id}") { click_button "Contract & Payment Terms" }
+    visit event_supplier_path(supplier)
+    open_contract_sheet_from_show
+  end
+
+  def open_contract_sheet_from_show
+    click_button "Actions"
+    click_button "Contract & Payment Terms"
   end
 
   def close_contract_sheet
@@ -178,7 +183,7 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
     list_id  = "#payment-terms-list-supplier-#{supplier.id}"
 
     visit event_supplier_path(supplier)
-    click_button "Contract"
+    open_contract_sheet_from_show
 
     within(list_id) { click_button "Add Payment Term" }
     within("form#payment-term-form-new-supplier-#{supplier.id}") do
@@ -189,7 +194,7 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
     within(list_id) { expect(page).to have_text("Reservation") }
 
     close_contract_sheet
-    click_button "Contract"
+    open_contract_sheet_from_show
     within(list_id) { expect(page).to have_text("Reservation") }
 
     within(list_id) { find("button[aria-label='Delete payment term']").click }
@@ -197,7 +202,7 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
     within(list_id) { expect(page).to have_text("No payment terms yet.") }
 
     close_contract_sheet
-    click_button "Contract"
+    open_contract_sheet_from_show
     within(list_id) { expect(page).to have_text("No payment terms yet.") }
   end
 end

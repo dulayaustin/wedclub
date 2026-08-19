@@ -13,8 +13,9 @@ RSpec.describe "EventVenues payment terms", type: :system, js: true do
   it "adds and deletes a payment term via the modal" do
     venue = create(:event_venue, :booked, event: event, name: "Grand Ballroom", actual_cost: 8000)
 
-    visit event_venues_path
-    within("#event-venue-row-#{venue.id}") { click_button "Contract & Payment Terms" }
+    visit event_venue_path(venue)
+    click_button "Actions"
+    click_button "Contract & Payment Terms"
 
     within("#payment-terms-list-venue-#{venue.id}") { click_button "Add Payment Term" }
     within("form#payment-term-form-new-venue-#{venue.id}") do

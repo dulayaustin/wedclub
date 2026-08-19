@@ -42,7 +42,7 @@ RSpec.describe "EventSuppliers", type: :system do
   describe "adding a supplier via the sheet", js: true do
     before { visit event_suppliers_path }
 
-    it "opens the Add Supplier sheet and creates a supplier" do
+    it "opens the Add Supplier sheet and lands on the new supplier's show page" do
       click_button "Add Supplier"
       expect(page).to have_css("h3", text: "Add Supplier")
 
@@ -50,15 +50,16 @@ RSpec.describe "EventSuppliers", type: :system do
 
       within("form#event-supplier-add-form") { click_button "Add Supplier" }
 
-      expect(page).to have_css("td", text: "DJ Max")
+      expect(page).to have_css("h1", text: "DJ Max")
+      expect(page).to have_current_path(event_supplier_path(EventSupplier.order(:created_at).last))
     end
 
     it "refetches a blank form when the sheet is reopened" do
       click_button "Add Supplier"
       fill_in "event_supplier_name", with: "DJ Max"
 
-      within("form#event-supplier-add-form") { click_button "Add Supplier" }
-      expect(page).to have_css("td", text: "DJ Max")
+      click_button "Close"
+      expect(page).not_to have_field("event_supplier_name")
 
       click_button "Add Supplier"
       expect(page).to have_field("event_supplier_name", with: "")
@@ -107,18 +108,16 @@ RSpec.describe "EventSuppliers", type: :system do
     end
   end
 
-  describe "booking and cancelling from the row", js: true do
+  describe "booking and cancelling from the show page", js: true do
     context "when prospective" do
       let!(:event_supplier) { create(:event_supplier, event: event, name: "Bloom Florists", status: :prospective, actual_cost: 20_000) }
 
-      before { visit event_suppliers_path }
+      before { visit event_supplier_path(event_supplier) }
 
       it "shows a Book button that marks the supplier booked" do
-        within("#event-supplier-row-#{event_supplier.id}") { click_button "Book" }
+        click_button "Book"
 
-        within("#event-supplier-row-#{event_supplier.id}") do
-          expect(page).to have_css("td", text: "Booked")
-        end
+        expect(page).to have_css("#event-supplier-header-#{event_supplier.id}", text: "Booked")
         expect(event_supplier.reload.status).to eq("booked")
         expect(event_supplier.booked_at).not_to be_nil
       end
@@ -127,12 +126,10 @@ RSpec.describe "EventSuppliers", type: :system do
     context "when prospective without an actual cost" do
       let!(:event_supplier) { create(:event_supplier, event: event, name: "Bloom Florists", status: :prospective, actual_cost: nil) }
 
-      before { visit event_suppliers_path }
+      before { visit event_supplier_path(event_supplier) }
 
       it "disables the Book button" do
-        within("#event-supplier-row-#{event_supplier.id}") do
-          expect(page).to have_button("Book", disabled: true)
-        end
+        expect(page).to have_button("Book", disabled: true)
       end
     end
 
@@ -142,18 +139,43 @@ RSpec.describe "EventSuppliers", type: :system do
                                 status: :booked, booked_at: 2.days.ago, actual_cost: 20_000)
       end
 
-      before { visit event_suppliers_path }
+      before { visit event_supplier_path(event_supplier) }
 
-      it "shows a Cancel button that marks the supplier cancelled after confirmation" do
-        within("#event-supplier-row-#{event_supplier.id}") { click_button "Cancel" }
+      it "offers Cancel Booking in the actions menu and cancels after confirmation" do
+        click_button "Actions"
+        click_button "Cancel Booking"
         find("[role='alertdialog'] button", text: "Cancel booking").trigger("click")
 
-        within("#event-supplier-row-#{event_supplier.id}") do
-          expect(page).to have_css("td", text: "Cancelled")
-        end
+        expect(page).to have_css("#event-supplier-header-#{event_supplier.id}", text: "Cancelled")
         expect(event_supplier.reload.status).to eq("cancelled")
         expect(event_supplier.cancelled_at).not_to be_nil
       end
+    end
+  end
+
+  describe "the show page actions menu", js: true do
+    let!(:event_supplier) do
+      create(:event_supplier, event: event, name: "Bloom Florists",
+                              status: :booked, booked_at: 2.days.ago, actual_cost: 20_000)
+    end
+
+    before { visit event_supplier_path(event_supplier) }
+
+    it "opens the relocated sheets from the dropdown" do
+      click_button "Actions"
+      click_button "Contact Persons"
+
+      expect(page).to have_css("h3", text: "Contact Persons")
+    end
+
+    it "deletes the supplier and returns to the index" do
+      click_button "Actions"
+      click_button "Delete"
+      find("[role='alertdialog'] button", text: "Delete").trigger("click")
+
+      expect(page).to have_current_path(event_suppliers_path)
+      expect(page).not_to have_css("td", text: "Bloom Florists")
+      expect(EventSupplier.exists?(event_supplier.id)).to be(false)
     end
   end
 

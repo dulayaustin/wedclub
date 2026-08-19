@@ -18,4 +18,8 @@ module TurboStreamRendering
   def toast_stream(message, variant: :success)
     helpers.turbo_stream_action_tag(:toast, title: message, variant: variant)
   end
+
+  def redirect_stream(url)
+    helpers.turbo_stream_action_tag(:redirect, url: url)
+  end
 end

@@ -50,7 +50,7 @@ class EventSuppliersController < ApplicationController
     ).call
 
     if result.success?
-      respond_with_created(result.event_supplier)
+      respond_with_redirect(event_supplier_path(result.event_supplier), notice: "Supplier added.")
     else
       respond_with_form_error(result.event_supplier, alert: "Could not add supplier.")
     end
@@ -66,7 +66,12 @@ class EventSuppliersController < ApplicationController
 
   def destroy
     @event_supplier.destroy
-    respond_with_destroyed(@event_supplier)
+
+    if deleted_from_show_page?
+      respond_with_redirect(index_path, notice: "Supplier deleted.")
+    else
+      respond_with_destroyed(@event_supplier)
+    end
   end
 
   private
@@ -78,19 +83,14 @@ class EventSuppliersController < ApplicationController
 
   def sheet_frame_fallback_path = index_path
 
-  def respond_with_created(event_supplier)
-    notice = "Supplier added."
+  def deleted_from_show_page? = params[:return_to] == "index"
+
+  def respond_with_redirect(path, notice:)
+    flash[:notice] = notice
 
     respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: [
-          turbo_stream.remove(Views::EventSuppliers::EmptyRow.dom_id),
-          prepend_view(Views::EventSuppliers::Index.table_body_dom_id,
-            Views::EventSuppliers::Row.new(event_supplier: event_supplier)),
-          toast_stream(notice)
-        ]
-      end
-      format.html { redirect_to index_path, notice: notice }
+      format.turbo_stream { render turbo_stream: redirect_stream(path) }
+      format.html { redirect_to path }
     end
   end
 

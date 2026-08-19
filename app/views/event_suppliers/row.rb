@@ -37,10 +37,6 @@ class Views::EventSuppliers::Row < Views::Base
       TableCell(class: "text-right align-top md:align-middle") do
         div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
           edit_sheet unless @event_supplier.status_cancelled?
-          contract_sheet if @event_supplier.status_booked?
-          packages_sheet
-          contacts_sheet
-          status_action
           delete_dialog
         end
       end
@@ -57,30 +53,6 @@ class Views::EventSuppliers::Row < Views::Base
     ) { icon_trigger("pencil-square", "Edit") }
   end
 
-  def contract_sheet
-    render Views::Shared::SheetFrame.new(
-      frame_id: Views::Shared::ContractForm.frame_id(@event_supplier),
-      src:      event_supplier_contracts_path(@event_supplier),
-      title:    "Contract & Payment Terms"
-    ) { icon_trigger("document-text", "Contract & Payment Terms") }
-  end
-
-  def packages_sheet
-    render Views::Shared::SheetFrame.new(
-      frame_id: Views::Shared::PackagesForm.frame_id(@event_supplier),
-      src:      event_supplier_packages_path(@event_supplier),
-      title:    "Packages"
-    ) { icon_trigger("rectangle-stack", "Packages") }
-  end
-
-  def contacts_sheet
-    render Views::Shared::SheetFrame.new(
-      frame_id: Views::Shared::ContactPersonsList.frame_id(@event_supplier),
-      src:      event_supplier_contact_persons_path(@event_supplier),
-      title:    "Contact Persons"
-    ) { icon_trigger("user-group", "Contact Persons") }
-  end
-
   def icon_trigger(icon, label)
     SheetTrigger do
       Tooltip do
@@ -90,49 +62,6 @@ class Views::EventSuppliers::Row < Views::Base
           end
         end
         TooltipContent { label }
-      end
-    end
-  end
-
-  def status_action
-    if @event_supplier.status_prospective?
-      book_action
-    elsif @event_supplier.status_booked?
-      cancel_dialog
-    end
-  end
-
-  def book_action
-    if @event_supplier.actual_cost.present?
-      status_form("booked") do
-        Button(type: :submit, variant: :success, size: :sm) { "Book" }
-      end
-    else
-      Tooltip do
-        TooltipTrigger(class: "cursor-not-allowed") do
-          Button(variant: :success, size: :sm, disabled: true) { "Book" }
-        end
-        TooltipContent { "Add an Actual Cost before booking" }
-      end
-    end
-  end
-
-  def cancel_dialog
-    AlertDialog do
-      AlertDialogTrigger do
-        Button(variant: :destructive, size: :sm) { "Cancel" }
-      end
-      AlertDialogContent do
-        AlertDialogHeader do
-          AlertDialogTitle { "Cancel this booking?" }
-          AlertDialogDescription { "This marks #{@event_supplier.name} as cancelled." }
-        end
-        AlertDialogFooter do
-          AlertDialogCancel(size: :sm) { "Keep booking" }
-          status_form("cancelled", data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
-            Button(type: :submit, variant: :destructive, size: :sm) { "Cancel booking" }
-          end
-        end
       end
     end
   end
@@ -169,15 +98,6 @@ class Views::EventSuppliers::Row < Views::Base
           end
         end
       end
-    end
-  end
-
-  def status_form(status, **attrs, &block)
-    Form(action: event_supplier_path(@event_supplier), method: :post, **attrs) do
-      input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-      input(type: :hidden, name: "_method", value: "patch")
-      input(type: :hidden, name: "event_supplier[status]", value: status)
-      block.call
     end
   end
 
