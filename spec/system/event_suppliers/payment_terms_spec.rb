@@ -17,7 +17,6 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
   end
 
   def open_contract_sheet_from_show
-    click_button "Actions"
     click_button "Contract & Payment Terms"
   end
 

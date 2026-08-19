@@ -121,6 +121,14 @@ RSpec.describe "EventVenues", type: :system do
         expect(event_venue.reload.status).to eq("cancelled")
         expect(event_venue.cancelled_at).not_to be_nil
       end
+
+      it "surfaces Contract & Payment Terms as a header button" do
+        within("#event-venue-header-#{event_venue.id}") do
+          click_button "Contract & Payment Terms"
+        end
+
+        expect(page).to have_css("h3", text: "Contract & Payment Terms")
+      end
     end
 
     context "when deleting from the actions menu" do
@@ -210,7 +218,6 @@ RSpec.describe "EventVenues", type: :system do
       end
 
       visit event_venue_path(event_venue)
-      click_button "Actions"
       click_button "Contract & Payment Terms"
       expect(page).to have_css("h3", text: "Contract & Payment Terms")
     end

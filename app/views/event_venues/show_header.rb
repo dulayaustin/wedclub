@@ -19,6 +19,7 @@ class Views::EventVenues::ShowHeader < Views::Base
 
       div(class: "flex items-center gap-2") do
         book_action if @event_venue.status_prospective?
+        contract_action if @event_venue.status_booked?
         actions_menu
       end
     end
@@ -40,7 +41,9 @@ class Views::EventVenues::ShowHeader < Views::Base
           edit_sheet { menu_trigger("pencil-square", "Edit") }
 
           if @event_venue.status_booked?
-            contract_sheet { menu_trigger("document-text", "Contract & Payment Terms") }
+            div(class: "md:hidden") do
+              contract_sheet { menu_trigger("document-text", "Contract & Payment Terms") }
+            end
           end
 
           packages_sheet { menu_trigger("rectangle-stack", "Packages") }
@@ -96,6 +99,19 @@ class Views::EventVenues::ShowHeader < Views::Base
       button(type: "button", role: "menuitem", class: MENU_ITEM_CLASS) do
         heroicon icon, variant: :outline, options: { class: "size-4" }
         plain label
+      end
+    end
+  end
+
+  def contract_action
+    div(class: "hidden md:block") do
+      contract_sheet do
+        SheetTrigger do
+          Button(variant: :outline) do
+            heroicon "document-text", variant: :outline, options: { class: "size-4" }
+            plain "Contract & Payment Terms"
+          end
+        end
       end
     end
   end
