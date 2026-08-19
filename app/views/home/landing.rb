@@ -36,7 +36,7 @@ class Views::Home::Landing < Views::Base
         render_logo
         div(class: "flex items-center gap-2") do
           if current_user.present?
-            Link(href: account_session_path, variant: :primary, size: :sm) { "Open App" }
+            render Views::Home::ProfileMenu.new(user: current_user)
           else
             Link(href: new_user_session_path, variant: :ghost, size: :sm) { "Sign In" }
             Link(href: new_user_registration_path, variant: :primary, size: :sm) { "Get Started" }

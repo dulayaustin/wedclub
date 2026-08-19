@@ -31,6 +31,29 @@ RSpec.describe "Home", type: :request do
         get root_path
         expect(response.body).to include("Open App")
       end
+
+      it "shows the profile menu with the user's identity and sign out" do
+        get root_path
+        expect(response.body).to include(user.full_name)
+        expect(response.body).to include(user.email)
+        expect(response.body).to include("Sign Out")
+      end
+
+      it "falls back to the user's initials when no avatar is attached" do
+        get root_path
+        expect(response.body).to include(user.initials)
+      end
+
+      it "renders the avatar image when one is attached" do
+        user.avatar.attach(
+          io:           StringIO.new("fake-bytes"),
+          filename:     "avatar.png",
+          content_type: "image/png"
+        )
+
+        get root_path
+        expect(response.body).to include(rails_blob_path(user.avatar, disposition: :inline))
+      end
     end
   end
 end
