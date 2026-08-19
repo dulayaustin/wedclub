@@ -57,9 +57,7 @@ class EventVenuesController < ApplicationController
     ).call
 
     if result.success?
-      return redirect_to event_venue_path(result.event_venue) if scoped_to_show?
-
-      respond_with_created(result.event_venue)
+      respond_with_redirect(event_venue_path(result.event_venue), notice: "Venue added.")
     else
       respond_with_form_error(result.event_venue, alert: "Could not add venue.")
     end
@@ -75,7 +73,12 @@ class EventVenuesController < ApplicationController
 
   def destroy
     @event_venue.destroy
-    respond_with_destroyed(@event_venue)
+
+    if deleted_from_show_page?
+      respond_with_redirect(index_path, notice: "Venue deleted.")
+    else
+      respond_with_destroyed(@event_venue)
+    end
   end
 
   private
@@ -91,20 +94,14 @@ class EventVenuesController < ApplicationController
 
   def sheet_frame_fallback_path = index_path
 
-  def respond_with_created(event_venue)
-    notice = "Venue added."
+  def deleted_from_show_page? = params[:return_to] == "index"
+
+  def respond_with_redirect(path, notice:)
+    flash[:notice] = notice
 
     respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: [
-          turbo_stream.remove(Views::EventVenues::EmptyRow.dom_id),
-          prepend_view(Views::EventVenues::Index.table_body_dom_id,
-            Views::EventVenues::Row.new(event_venue: event_venue)),
-          add_button_stream(current_event.event_venues.reload),
-          toast_stream(notice)
-        ]
-      end
-      format.html { redirect_to index_path, notice: notice }
+      format.turbo_stream { render turbo_stream: redirect_stream(path) }
+      format.html { redirect_to path }
     end
   end
 

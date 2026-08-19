@@ -16,12 +16,13 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
   end
 
   def open_contacts_sheet
-    visit event_suppliers_path
+    visit event_supplier_path(supplier)
     click_contacts_trigger
   end
 
   def click_contacts_trigger
-    within("#event-supplier-row-#{supplier.id}") { click_button "Contact Persons" }
+    click_button "Actions"
+    click_button "Contact Persons"
   end
 
   def close_contacts_sheet
@@ -155,7 +156,7 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
     visit event_supplier_path(supplier)
     expect(page).to have_link("maria@example.com", href: "mailto:maria@example.com")
 
-    click_button "Contact Persons"
+    click_contacts_trigger
     within(list_id) { find("button[aria-label='Edit contact person']").click }
 
     form_id = "#{scope}-person-#{person.id}"

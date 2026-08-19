@@ -36,77 +36,7 @@ class Views::EventVenues::Row < Views::Base
       TableCell(class: "text-right align-top md:align-middle") do
         div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
           edit_sheet unless @event_venue.status_cancelled?
-          contract_sheet if @event_venue.status_booked?
-          packages_sheet
-          contacts_sheet
-
-          if @event_venue.status_prospective?
-            if @event_venue.actual_cost.present?
-              Form(action: event_venue_path(@event_venue), method: :post) do
-                input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-                input(type: :hidden, name: "_method", value: "patch")
-                input(type: :hidden, name: "event_venue[status]", value: "booked")
-                Button(type: :submit, variant: :success, size: :sm) { "Book" }
-              end
-            else
-              Tooltip do
-                TooltipTrigger(class: "cursor-not-allowed") do
-                  Button(variant: :success, size: :sm, disabled: true) { "Book" }
-                end
-                TooltipContent { "Add an Actual Cost before booking" }
-              end
-            end
-          elsif @event_venue.status_booked?
-            AlertDialog do
-              AlertDialogTrigger do
-                Button(variant: :destructive, size: :sm) { "Cancel" }
-              end
-              AlertDialogContent do
-                AlertDialogHeader do
-                  AlertDialogTitle { "Cancel this booking?" }
-                  AlertDialogDescription { "This marks #{@event_venue.name} as cancelled." }
-                end
-                AlertDialogFooter do
-                  AlertDialogCancel(size: :sm) { "Keep booking" }
-                  Form(action: event_venue_path(@event_venue), method: :post,
-                       data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
-                    input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-                    input(type: :hidden, name: "_method", value: "patch")
-                    input(type: :hidden, name: "event_venue[status]", value: "cancelled")
-                    Button(type: :submit, variant: :destructive, size: :sm) { "Cancel booking" }
-                  end
-                end
-              end
-            end
-          end
-
-          AlertDialog do
-            AlertDialogTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "text-destructive hover:text-destructive", aria: { label: "Delete" }) do
-                    heroicon "trash", variant: :outline, options: { class: "size-4" }
-                  end
-                end
-                TooltipContent { "Delete" }
-              end
-            end
-            AlertDialogContent do
-              AlertDialogHeader do
-                AlertDialogTitle { "Remove venue assignment?" }
-                AlertDialogDescription { "This will remove #{@event_venue.name} as the #{@event_venue.role} venue. This action cannot be undone." }
-              end
-              AlertDialogFooter do
-                AlertDialogCancel(size: :sm) { "Cancel" }
-                Form(action: event_venue_path(@event_venue), method: :post,
-                     data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
-                  input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-                  input(type: :hidden, name: "_method", value: "delete")
-                  Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
-                end
-              end
-            end
-          end
+          delete_dialog
         end
       end
     end
@@ -122,30 +52,6 @@ class Views::EventVenues::Row < Views::Base
     ) { icon_trigger("pencil-square", "Edit") }
   end
 
-  def contract_sheet
-    render Views::Shared::SheetFrame.new(
-      frame_id: Views::Shared::ContractForm.frame_id(@event_venue),
-      src:      event_venue_contracts_path(@event_venue),
-      title:    "Contract & Payment Terms"
-    ) { icon_trigger("document-text", "Contract & Payment Terms") }
-  end
-
-  def packages_sheet
-    render Views::Shared::SheetFrame.new(
-      frame_id: Views::Shared::PackagesForm.frame_id(@event_venue),
-      src:      event_venue_packages_path(@event_venue),
-      title:    "Packages"
-    ) { icon_trigger("rectangle-stack", "Packages") }
-  end
-
-  def contacts_sheet
-    render Views::Shared::SheetFrame.new(
-      frame_id: Views::Shared::ContactPersonsList.frame_id(@event_venue),
-      src:      event_venue_contact_persons_path(@event_venue),
-      title:    "Contact Persons"
-    ) { icon_trigger("user-group", "Contact Persons") }
-  end
-
   def icon_trigger(icon, label)
     SheetTrigger do
       Tooltip do
@@ -155,6 +61,36 @@ class Views::EventVenues::Row < Views::Base
           end
         end
         TooltipContent { label }
+      end
+    end
+  end
+
+  def delete_dialog
+    AlertDialog do
+      AlertDialogTrigger do
+        Tooltip do
+          TooltipTrigger do
+            Button(variant: :ghost, size: :sm, icon: true, class: "text-destructive hover:text-destructive", aria: { label: "Delete" }) do
+              heroicon "trash", variant: :outline, options: { class: "size-4" }
+            end
+          end
+          TooltipContent { "Delete" }
+        end
+      end
+      AlertDialogContent do
+        AlertDialogHeader do
+          AlertDialogTitle { "Remove venue assignment?" }
+          AlertDialogDescription { "This will remove #{@event_venue.name} as the #{@event_venue.role} venue. This action cannot be undone." }
+        end
+        AlertDialogFooter do
+          AlertDialogCancel(size: :sm) { "Cancel" }
+          Form(action: event_venue_path(@event_venue), method: :post,
+               data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
+            input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+            input(type: :hidden, name: "_method", value: "delete")
+            Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
+          end
+        end
       end
     end
   end

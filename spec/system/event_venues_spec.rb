@@ -82,18 +82,16 @@ RSpec.describe "EventVenues", type: :system do
     end
   end
 
-  describe "booking and cancelling from the row", js: true do
+  describe "booking and cancelling from the show page", js: true do
     context "when prospective" do
       let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony, actual_cost: 20_000) }
 
-      before { visit event_venues_path }
+      before { visit event_venue_path(event_venue) }
 
       it "shows a Book button that marks the venue booked" do
-        within("#event-venue-row-#{event_venue.id}") { click_button "Book" }
+        click_button "Book"
 
-        within("#event-venue-row-#{event_venue.id}") do
-          expect(page).to have_css("td", text: "Booked")
-        end
+        expect(page).to have_css("#event-venue-header-#{event_venue.id}", text: "Booked")
         expect(event_venue.reload.status).to eq("booked")
         expect(event_venue.booked_at).not_to be_nil
       end
@@ -102,29 +100,40 @@ RSpec.describe "EventVenues", type: :system do
     context "when prospective without an actual cost" do
       let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony, actual_cost: nil) }
 
-      before { visit event_venues_path }
+      before { visit event_venue_path(event_venue) }
 
       it "disables the Book button" do
-        within("#event-venue-row-#{event_venue.id}") do
-          expect(page).to have_button("Book", disabled: true)
-        end
+        expect(page).to have_button("Book", disabled: true)
       end
     end
 
     context "when booked" do
       let!(:event_venue) { create(:event_venue, :booked, event: event, name: "Grand Ballroom", role: :ceremony) }
 
-      before { visit event_venues_path }
+      before { visit event_venue_path(event_venue) }
 
       it "shows a Cancel button that marks the venue cancelled after confirmation" do
-        within("#event-venue-row-#{event_venue.id}") { click_button "Cancel" }
+        click_button "Cancel"
         find("[role='alertdialog'] button", text: "Cancel booking").trigger("click")
 
-        within("#event-venue-row-#{event_venue.id}") do
-          expect(page).to have_css("td", text: "Cancelled")
-        end
+        expect(page).to have_css("#event-venue-header-#{event_venue.id}", text: "Cancelled")
         expect(event_venue.reload.status).to eq("cancelled")
         expect(event_venue.cancelled_at).not_to be_nil
+      end
+    end
+
+    context "when deleting from the actions menu" do
+      let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony) }
+
+      before { visit event_venue_path(event_venue) }
+
+      it "removes the assignment and returns to the index" do
+        click_button "Actions"
+        click_button "Delete"
+        find("[role='alertdialog'] button", text: "Delete").trigger("click")
+
+        expect(page).to have_current_path(event_venues_path)
+        expect(EventVenue.exists?(event_venue.id)).to be(false)
       end
     end
   end
@@ -145,9 +154,8 @@ RSpec.describe "EventVenues", type: :system do
         click_button "Assign Venue"
       end
 
-      expect(page).to have_css("td", text: "Grand Ballroom")
-      expect(page).to have_css("td", text: "Ceremony")
-      expect(page.first("tbody tr").text).to include("Grand Ballroom")
+      expect(page).to have_css("h1", text: "Grand Ballroom")
+      expect(page).to have_current_path(event_venue_path(EventVenue.order(:created_at).last))
     end
   end
 
@@ -200,8 +208,9 @@ RSpec.describe "EventVenues", type: :system do
         event_venue.contracts.attach(io: StringIO.new("bytes"), filename: "existing-#{index}.png", content_type: "image/png")
       end
 
-      visit event_venues_path
-      within("#event-venue-row-#{event_venue.id}") { click_button "Contract & Payment Terms" }
+      visit event_venue_path(event_venue)
+      click_button "Actions"
+      click_button "Contract & Payment Terms"
       expect(page).to have_css("h3", text: "Contract & Payment Terms")
     end
 

@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class Views::EventSuppliers::ShowHeader < Views::Base
+  MENU_ITEM_CLASS = "flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 " \
+                    "text-sm hover:bg-accent hover:text-accent-foreground"
+
   def initialize(event_supplier:)
     @event_supplier = event_supplier
   end
@@ -13,39 +16,9 @@ class Views::EventSuppliers::ShowHeader < Views::Base
         Badge(variant: status_badge_variant) { @event_supplier.status.humanize }
       end
 
-      unless @event_supplier.status_cancelled?
-        div(class: "flex items-center gap-2") do
-          div(class: "hidden sm:flex items-center gap-2") do
-            edit_sheet { button_trigger("pencil-square", "Edit", variant: :primary) }
-
-            if @event_supplier.status_booked?
-              contract_sheet { button_trigger("document-text", "Contract") }
-            end
-
-            packages_sheet { button_trigger("rectangle-stack", "Packages") }
-            contacts_sheet { button_trigger("user-group", "Contact Persons") }
-          end
-
-          div(class: "sm:hidden") do
-            DropdownMenu do
-              DropdownMenuTrigger do
-                Button(variant: :ghost, icon: true, aria: { label: "Actions" }) do
-                  heroicon "ellipsis-vertical", variant: :outline, options: { class: "size-4" }
-                end
-              end
-              DropdownMenuContent do
-                edit_sheet { menu_trigger("pencil-square", "Edit") }
-
-                if @event_supplier.status_booked?
-                  contract_sheet { menu_trigger("document-text", "Contract & Payment Terms") }
-                end
-
-                packages_sheet { menu_trigger("rectangle-stack", "Packages") }
-                contacts_sheet { menu_trigger("user-group", "Contact Persons") }
-              end
-            end
-          end
-        end
+      div(class: "flex items-center gap-2") do
+        status_action
+        actions_menu
       end
     end
   end
@@ -53,6 +26,32 @@ class Views::EventSuppliers::ShowHeader < Views::Base
   def self.dom_id(event_supplier) = "event-supplier-header-#{event_supplier.id}"
 
   private
+
+  def actions_menu
+    DropdownMenu do
+      DropdownMenuTrigger do
+        Button(variant: :outline, icon: true, aria: { label: "Actions" }) do
+          heroicon "ellipsis-vertical", variant: :outline, options: { class: "size-4" }
+        end
+      end
+      DropdownMenuContent do
+        unless @event_supplier.status_cancelled?
+          edit_sheet { menu_trigger("pencil-square", "Edit") }
+
+          if @event_supplier.status_booked?
+            contract_sheet { menu_trigger("document-text", "Contract & Payment Terms") }
+          end
+
+          packages_sheet { menu_trigger("rectangle-stack", "Packages") }
+          contacts_sheet { menu_trigger("user-group", "Contact Persons") }
+
+          DropdownMenuSeparator()
+        end
+
+        delete_dialog
+      end
+    end
+  end
 
   def edit_sheet(&trigger)
     render Views::Shared::SheetFrame.new(
@@ -86,22 +85,102 @@ class Views::EventSuppliers::ShowHeader < Views::Base
     ), &trigger
   end
 
-  def button_trigger(icon, label, variant: :outline)
-    SheetTrigger do
-      Button(variant: variant, class: "gap-1.5") do
+  def menu_trigger(icon, label)
+    SheetTrigger(
+      class: "block w-full",
+      data:  { action: "click->ruby-ui--dropdown-menu#close" }
+    ) do
+      button(type: "button", role: "menuitem", class: MENU_ITEM_CLASS) do
         heroicon icon, variant: :outline, options: { class: "size-4" }
         plain label
       end
     end
   end
 
-  def menu_trigger(icon, label)
-    SheetTrigger(
-      class: "flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground",
-      data:  { action: "click->ruby-ui--sheet#open click->ruby-ui--dropdown-menu#close" }
-    ) do
-      heroicon icon, variant: :outline, options: { class: "size-4" }
-      plain label
+  def status_action
+    if @event_supplier.status_prospective?
+      book_action
+    elsif @event_supplier.status_booked?
+      cancel_dialog
+    end
+  end
+
+  def book_action
+    if @event_supplier.actual_cost.present?
+      status_form("booked") do
+        Button(type: :submit, variant: :success) { "Book" }
+      end
+    else
+      Tooltip do
+        TooltipTrigger(class: "cursor-not-allowed") do
+          Button(variant: :success, disabled: true) { "Book" }
+        end
+        TooltipContent { "Add an Actual Cost before booking" }
+      end
+    end
+  end
+
+  def cancel_dialog
+    AlertDialog do
+      AlertDialogTrigger do
+        Button(variant: :destructive) { "Cancel" }
+      end
+      AlertDialogContent do
+        AlertDialogHeader do
+          AlertDialogTitle { "Cancel this booking?" }
+          AlertDialogDescription { "This marks #{@event_supplier.name} as cancelled." }
+        end
+        AlertDialogFooter do
+          AlertDialogCancel(size: :sm) { "Keep booking" }
+          status_form("cancelled", data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
+            Button(type: :submit, variant: :destructive, size: :sm) { "Cancel booking" }
+          end
+        end
+      end
+    end
+  end
+
+  def delete_dialog
+    AlertDialog do
+      AlertDialogTrigger(
+        class: "block",
+        data:  { action: "click->ruby-ui--dropdown-menu#close" }
+      ) do
+        button(type: "button", role: "menuitem", class: "#{MENU_ITEM_CLASS} text-destructive") do
+          heroicon "trash", variant: :outline, options: { class: "size-4" }
+          plain "Delete"
+        end
+      end
+      AlertDialogContent do
+        AlertDialogHeader do
+          AlertDialogTitle { "Delete supplier?" }
+          AlertDialogDescription do
+            plain("This will permanently delete \"#{@event_supplier.name}\". This action cannot be undone.")
+          end
+        end
+        AlertDialogFooter do
+          AlertDialogCancel(size: :sm) { "Cancel" }
+          Form(
+            action: event_supplier_path(@event_supplier),
+            method: :post,
+            data:   { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }
+          ) do
+            input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+            input(type: :hidden, name: "_method", value: "delete")
+            input(type: :hidden, name: "return_to", value: "index", autocomplete: "off")
+            Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
+          end
+        end
+      end
+    end
+  end
+
+  def status_form(status, **attrs, &block)
+    Form(action: event_supplier_path(@event_supplier), method: :post, **attrs) do
+      input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+      input(type: :hidden, name: "_method", value: "patch")
+      input(type: :hidden, name: "event_supplier[status]", value: status)
+      block.call
     end
   end
 

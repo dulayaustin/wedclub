@@ -47,8 +47,19 @@ RSpec.describe "EventSuppliers", type: :request do
       get event_suppliers_path
 
       expect(response.body).to include(%(src="#{edit_event_supplier_path(event_supplier)}"))
-      expect(response.body).to include(%(src="#{event_supplier_contact_persons_path(event_supplier)}"))
       expect(response.body).not_to include(%(id="#{Views::EventSuppliers::Form.dom_id(event_supplier)}"))
+    end
+
+    it "keeps the relocated action sheets off the row and on the show page" do
+      get event_suppliers_path
+
+      expect(response.body).not_to include(%(src="#{event_supplier_contact_persons_path(event_supplier)}"))
+      expect(response.body).not_to include(%(src="#{event_supplier_packages_path(event_supplier)}"))
+
+      get event_supplier_path(event_supplier)
+
+      expect(response.body).to include(%(src="#{event_supplier_contact_persons_path(event_supplier)}"))
+      expect(response.body).to include(%(src="#{event_supplier_packages_path(event_supplier)}"))
     end
 
     it "keeps the index query count flat as suppliers are added" do
@@ -426,12 +437,22 @@ RSpec.describe "EventSuppliers", type: :request do
 
   describe "POST /event_suppliers" do
     context "with valid params" do
-      it "creates an event_supplier and redirects" do
+      it "creates an event_supplier and redirects to its show page" do
         expect {
           post event_suppliers_path, params: { event_supplier: { name: "DJ Max", status: "prospective" } }
         }.to change(EventSupplier, :count).by(1)
 
-        expect(response).to redirect_to(event_suppliers_path)
+        expect(response).to redirect_to(event_supplier_path(EventSupplier.order(:created_at).last))
+      end
+
+      it "answers a turbo stream request with a redirect stream to the show page" do
+        post event_suppliers_path,
+             params:  { event_supplier: { name: "DJ Max", status: "prospective" } },
+             headers: { "Accept" => Mime[:turbo_stream].to_s }
+
+        expect(response.body).to include(%(action="redirect"))
+        expect(response.body).to include(%(url="#{event_supplier_path(EventSupplier.order(:created_at).last)}"))
+        expect(flash[:notice]).to eq("Supplier added.")
       end
     end
 
@@ -519,6 +540,25 @@ RSpec.describe "EventSuppliers", type: :request do
       }.to change(EventSupplier, :count).by(-1)
 
       expect(response).to redirect_to(event_suppliers_path)
+    end
+
+    it "answers a show page delete with a redirect stream back to the index" do
+      delete event_supplier_path(event_supplier),
+             params:  { return_to: "index" },
+             headers: { "Accept" => Mime[:turbo_stream].to_s }
+
+      expect(response.body).to include(%(action="redirect"))
+      expect(response.body).to include(%(url="#{event_suppliers_path}"))
+      expect(flash[:notice]).to eq("Supplier deleted.")
+    end
+
+    it "removes the row in place when deleted from the index" do
+      delete event_supplier_path(event_supplier),
+             headers: { "Accept" => Mime[:turbo_stream].to_s }
+
+      expect(response.body).to include(%(action="remove"))
+      expect(response.body).to include(Views::EventSuppliers::Row.dom_id(event_supplier))
+      expect(response.body).not_to include(%(action="redirect"))
     end
   end
 end
