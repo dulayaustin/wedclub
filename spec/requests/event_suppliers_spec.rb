@@ -367,13 +367,31 @@ RSpec.describe "EventSuppliers", type: :request do
       )
     end
 
-    it "embeds an inline PDF viewer with a download fallback for pdf contracts" do
+    it "renders an inline PDF viewer with open and download links for pdf contracts" do
       attach_contract(filename: "contract.pdf", content_type: "application/pdf")
 
       get event_supplier_path(event_supplier)
 
-      expect(response.body).to match(/<embed[^>]+type="application\/pdf"/)
+      expect(response.body).to match(/<iframe[^>]+data-pdf-preview-target="viewer"/)
+      expect(response.body).to match(/data-pdf-preview-target="fallback"/)
+      expect(response.body).to include("Open contract.pdf")
       expect(response.body).to include("Download contract.pdf")
+    end
+
+    it "renders the PDF viewer for alternate pdf content types" do
+      attach_contract(filename: "contract.pdf", content_type: "application/x-pdf")
+
+      get event_supplier_path(event_supplier)
+
+      expect(response.body).to match(/<iframe[^>]+data-pdf-preview-target="viewer"/)
+    end
+
+    it "renders the PDF viewer when a pdf is stored with a generic content type" do
+      attach_contract(filename: "contract.pdf", content_type: "application/octet-stream")
+
+      get event_supplier_path(event_supplier)
+
+      expect(response.body).to match(/<iframe[^>]+data-pdf-preview-target="viewer"/)
     end
 
     it "renders a download card for non-previewable contracts" do
@@ -383,7 +401,7 @@ RSpec.describe "EventSuppliers", type: :request do
       get event_supplier_path(event_supplier)
 
       expect(response.body).to include("contract.docx")
-      expect(response.body).not_to match(/<embed[^>]+contract\.docx/)
+      expect(response.body).not_to match(/<iframe[^>]+contract\.docx/)
       expect(response.body).not_to match(/<img[^>]+contract\.docx/)
     end
 
@@ -398,7 +416,7 @@ RSpec.describe "EventSuppliers", type: :request do
       # The "Packages" preview heading renders once, not per file.
       expect(response.body.scan(%r{mb-1">Packages</p>}).size).to eq(1)
       expect(response.body).to match(/<img[^>]+pkg-a\.png/)
-      expect(response.body).to match(/<embed[^>]+type="application\/pdf"/)
+      expect(response.body).to match(/<iframe[^>]+pkg-b\.pdf/)
     end
 
     it "omits the preview markup when nothing is attached" do
@@ -407,7 +425,7 @@ RSpec.describe "EventSuppliers", type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).not_to match(%r{mb-1">Contract</p>})
       expect(response.body).not_to match(%r{mb-1">Packages</p>})
-      expect(response.body).not_to match(/<embed/)
+      expect(response.body).not_to match(/<iframe/)
     end
   end
 
