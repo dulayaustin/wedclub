@@ -17,7 +17,7 @@ class Views::EventSuppliers::ShowHeader < Views::Base
       end
 
       div(class: "flex items-center gap-2") do
-        status_action
+        book_action if @event_supplier.status_prospective?
         actions_menu
       end
     end
@@ -46,6 +46,8 @@ class Views::EventSuppliers::ShowHeader < Views::Base
           contacts_sheet { menu_trigger("user-group", "Contact Persons") }
 
           DropdownMenuSeparator()
+
+          cancel_dialog if @event_supplier.status_booked?
         end
 
         delete_dialog
@@ -97,14 +99,6 @@ class Views::EventSuppliers::ShowHeader < Views::Base
     end
   end
 
-  def status_action
-    if @event_supplier.status_prospective?
-      book_action
-    elsif @event_supplier.status_booked?
-      cancel_dialog
-    end
-  end
-
   def book_action
     if @event_supplier.actual_cost.present?
       status_form("booked") do
@@ -121,9 +115,15 @@ class Views::EventSuppliers::ShowHeader < Views::Base
   end
 
   def cancel_dialog
-    AlertDialog do
-      AlertDialogTrigger do
-        Button(variant: :destructive) { "Cancel" }
+    AlertDialog(class: "block w-full") do
+      AlertDialogTrigger(
+        class: "block w-full",
+        data:  { action: "click->ruby-ui--dropdown-menu#close" }
+      ) do
+        button(type: "button", role: "menuitem", class: MENU_ITEM_CLASS) do
+          heroicon "x-circle", variant: :outline, options: { class: "size-4" }
+          plain "Cancel Booking"
+        end
       end
       AlertDialogContent do
         AlertDialogHeader do
@@ -141,9 +141,9 @@ class Views::EventSuppliers::ShowHeader < Views::Base
   end
 
   def delete_dialog
-    AlertDialog do
+    AlertDialog(class: "block w-full") do
       AlertDialogTrigger(
-        class: "block",
+        class: "block w-full",
         data:  { action: "click->ruby-ui--dropdown-menu#close" }
       ) do
         button(type: "button", role: "menuitem", class: "#{MENU_ITEM_CLASS} text-destructive") do

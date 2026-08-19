@@ -141,8 +141,9 @@ RSpec.describe "EventSuppliers", type: :system do
 
       before { visit event_supplier_path(event_supplier) }
 
-      it "shows a Cancel button that marks the supplier cancelled after confirmation" do
-        click_button "Cancel"
+      it "offers Cancel Booking in the actions menu and cancels after confirmation" do
+        click_button "Actions"
+        click_button "Cancel Booking"
         find("[role='alertdialog'] button", text: "Cancel booking").trigger("click")
 
         expect(page).to have_css("#event-supplier-header-#{event_supplier.id}", text: "Cancelled")

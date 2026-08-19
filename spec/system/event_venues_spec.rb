@@ -112,8 +112,9 @@ RSpec.describe "EventVenues", type: :system do
 
       before { visit event_venue_path(event_venue) }
 
-      it "shows a Cancel button that marks the venue cancelled after confirmation" do
-        click_button "Cancel"
+      it "offers Cancel Booking in the actions menu and cancels after confirmation" do
+        click_button "Actions"
+        click_button "Cancel Booking"
         find("[role='alertdialog'] button", text: "Cancel booking").trigger("click")
 
         expect(page).to have_css("#event-venue-header-#{event_venue.id}", text: "Cancelled")
