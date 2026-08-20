@@ -54,7 +54,7 @@ class Views::EventVenues::ShowHeader < Views::Base
           cancel_dialog if @event_venue.status_booked?
         end
 
-        delete_dialog
+        delete_dialog unless @event_venue.status_booked?
       end
     end
   end

@@ -53,7 +53,7 @@ class Views::EventSuppliers::ShowHeader < Views::Base
           cancel_dialog if @event_supplier.status_booked?
         end
 
-        delete_dialog
+        delete_dialog unless @event_supplier.status_booked?
       end
     end
   end
