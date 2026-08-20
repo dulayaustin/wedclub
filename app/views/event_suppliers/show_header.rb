@@ -31,8 +31,8 @@ class Views::EventSuppliers::ShowHeader < Views::Base
   def actions_menu
     DropdownMenu do
       DropdownMenuTrigger do
-        Button(variant: :outline, icon: true, aria: { label: "Actions" }) do
-          heroicon "ellipsis-vertical", variant: :outline, options: { class: "size-4" }
+        Button(variant: :ghost, icon: true, aria: { label: "Actions" }) do
+          heroicon "bars-3", variant: :outline, options: { class: "size-4" }
         end
       end
       DropdownMenuContent do

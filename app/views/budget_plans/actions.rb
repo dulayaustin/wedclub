@@ -62,7 +62,7 @@ class Views::BudgetPlans::Actions < Views::Base
       DropdownMenu do
         DropdownMenuTrigger do
           Button(variant: :ghost, icon: true, aria: { label: "Budget actions" }) do
-            heroicon "ellipsis-vertical", variant: :outline, options: { class: "size-4" }
+            heroicon "bars-3", variant: :outline, options: { class: "size-4" }
           end
         end
         DropdownMenuContent do
