@@ -137,7 +137,7 @@ class Views::EventVenues::ShowHeader < Views::Base
         class: "block w-full",
         data:  { action: "click->ruby-ui--dropdown-menu#close" }
       ) do
-        button(type: "button", role: "menuitem", class: MENU_ITEM_CLASS) do
+        button(type: "button", role: "menuitem", class: "#{MENU_ITEM_CLASS} text-destructive") do
           heroicon "x-circle", variant: :outline, options: { class: "size-4" }
           plain "Cancel Booking"
         end
