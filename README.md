@@ -22,6 +22,7 @@ ground up.
 - [Linting & security](#linting--security)
 - [Deployment](#deployment)
 - [Where to find things](#where-to-find-things)
+- [License](#license)
 
 ---
 
@@ -379,3 +380,6 @@ your load balancer / uptime checks.
 
 ---
 
+## License
+
+Copyright (c) 2026 Austin Dulay. All rights reserved. See [LICENSE](LICENSE).
