@@ -32,7 +32,7 @@ class Views::EventVenues::ShowHeader < Views::Base
   def actions_menu
     DropdownMenu do
       DropdownMenuTrigger do
-        Button(variant: :outline, icon: true, aria: { label: "Actions" }) do
+        Button(variant: :ghost, icon: true, aria: { label: "Actions" }) do
           heroicon "ellipsis-vertical", variant: :outline, options: { class: "size-4" }
         end
       end
@@ -54,7 +54,7 @@ class Views::EventVenues::ShowHeader < Views::Base
           cancel_dialog if @event_venue.status_booked?
         end
 
-        delete_dialog
+        delete_dialog unless @event_venue.status_booked?
       end
     end
   end
@@ -137,7 +137,7 @@ class Views::EventVenues::ShowHeader < Views::Base
         class: "block w-full",
         data:  { action: "click->ruby-ui--dropdown-menu#close" }
       ) do
-        button(type: "button", role: "menuitem", class: MENU_ITEM_CLASS) do
+        button(type: "button", role: "menuitem", class: "#{MENU_ITEM_CLASS} text-destructive") do
           heroicon "x-circle", variant: :outline, options: { class: "size-4" }
           plain "Cancel Booking"
         end

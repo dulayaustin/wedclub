@@ -165,28 +165,43 @@ RSpec.describe "EventSuppliers", type: :system do
   end
 
   describe "the show page actions menu", js: true do
-    let!(:event_supplier) do
-      create(:event_supplier, event: event, name: "Bloom Florists",
-                              status: :booked, booked_at: 2.days.ago, actual_cost: 20_000)
+    context "when booked" do
+      let!(:event_supplier) do
+        create(:event_supplier, event: event, name: "Bloom Florists",
+                                status: :booked, booked_at: 2.days.ago, actual_cost: 20_000)
+      end
+
+      before { visit event_supplier_path(event_supplier) }
+
+      it "opens the relocated sheets from the dropdown" do
+        click_button "Actions"
+        click_button "Contact Persons"
+
+        expect(page).to have_css("h3", text: "Contact Persons")
+      end
+
+      it "offers Cancel Booking instead of Delete" do
+        click_button "Actions"
+
+        expect(page).to have_button("Cancel Booking")
+        expect(page).not_to have_button("Delete")
+      end
     end
 
-    before { visit event_supplier_path(event_supplier) }
+    context "when prospective" do
+      let!(:event_supplier) { create(:event_supplier, event: event, name: "Bloom Florists") }
 
-    it "opens the relocated sheets from the dropdown" do
-      click_button "Actions"
-      click_button "Contact Persons"
+      before { visit event_supplier_path(event_supplier) }
 
-      expect(page).to have_css("h3", text: "Contact Persons")
-    end
+      it "deletes the supplier and returns to the index" do
+        click_button "Actions"
+        click_button "Delete"
+        find("[role='alertdialog'] button", text: "Delete").trigger("click")
 
-    it "deletes the supplier and returns to the index" do
-      click_button "Actions"
-      click_button "Delete"
-      find("[role='alertdialog'] button", text: "Delete").trigger("click")
-
-      expect(page).to have_current_path(event_suppliers_path)
-      expect(page).not_to have_css("td", text: "Bloom Florists")
-      expect(EventSupplier.exists?(event_supplier.id)).to be(false)
+        expect(page).to have_current_path(event_suppliers_path)
+        expect(page).not_to have_css("td", text: "Bloom Florists")
+        expect(EventSupplier.exists?(event_supplier.id)).to be(false)
+      end
     end
   end
 

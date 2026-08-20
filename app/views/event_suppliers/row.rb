@@ -37,7 +37,7 @@ class Views::EventSuppliers::Row < Views::Base
       TableCell(class: "text-right align-top md:align-middle") do
         div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
           edit_sheet unless @event_supplier.status_cancelled?
-          delete_dialog
+          delete_dialog unless @event_supplier.status_booked?
         end
       end
     end
