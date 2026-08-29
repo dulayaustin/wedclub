@@ -6,23 +6,26 @@ class Views::ChecklistItems::Row < Views::Base
   end
 
   def view_template
-    div(id: "checklist-item-#{@item.id}", data: { id: @item.id }, class: "flex items-start gap-3 p-3 bg-background") do
-      render_drag_handle
-      render_toggle
-      div(class: "min-w-0 flex-1") do
-        p(class: content_classes) { @item.content }
-        if @item.due_date || @item.assigned_to.present?
-          div(class: "mt-1 flex flex-wrap items-center gap-2") do
-            if @item.due_date
-              Badge(variant: :outline) { "Due #{format_event_date(@item.due_date, zone: @item.time_zone)}" }
-            end
-            if @item.assigned_to.present?
-              Badge(variant: :secondary) { @item.assigned_to }
+    AccordionItem(id: "checklist-item-#{@item.id}", data: { id: @item.id }, class: "border-b-0 bg-background") do
+      div(class: "flex items-start gap-3 p-3") do
+        render_drag_handle
+        render_toggle
+        div(class: "min-w-0 flex-1") do
+          p(class: content_classes) { @item.content }
+          if @item.due_date || @item.assigned_to.present?
+            div(class: "mt-1 flex flex-wrap items-center gap-2") do
+              if @item.due_date
+                Badge(variant: :outline) { "Due #{format_event_date(@item.due_date, zone: @item.time_zone)}" }
+              end
+              if @item.assigned_to.present?
+                Badge(variant: :secondary) { @item.assigned_to }
+              end
             end
           end
         end
+        render_actions
       end
-      render_actions
+      render_notes if @item.notes.present?
     end
   end
 
@@ -61,8 +64,33 @@ class Views::ChecklistItems::Row < Views::Base
     end
   end
 
+  def render_notes_trigger
+    Tooltip do
+      TooltipTrigger do
+        AccordionTrigger(
+          class: "w-auto flex-none cursor-pointer gap-1 rounded-md px-2 py-1 text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:no-underline",
+          aria:  { label: "Notes" }
+        ) do
+          heroicon "document-text", variant: :outline, options: { class: "size-4" }
+          AccordionIcon(class: "opacity-50 size-3.5")
+        end
+      end
+      TooltipContent { "Notes" }
+    end
+  end
+
+  def render_notes
+    AccordionContent do
+      div(class: "pb-3 pl-17 pr-3") do
+        p(class: "whitespace-pre-line break-words text-sm text-muted-foreground") { @item.notes }
+      end
+    end
+  end
+
   def render_actions
     div(class: "flex shrink-0 items-center gap-1") do
+      render_notes_trigger if @item.notes.present?
+
       render Views::Shared::SheetFrame.new(
         frame_id: Views::ChecklistItems::Form.frame_id(checklist: @item.checklist, checklist_item: @item),
         src:      edit_checklist_item_path(@item),

@@ -177,10 +177,10 @@ class ChecklistItemsController < ApplicationController
   end
 
   def create_item_params
-    params.expect(checklist_item: [ :content, :checklist_group_id, :due_date, :assigned_to ])
+    params.expect(checklist_item: [ :content, :checklist_group_id, :due_date, :assigned_to, :notes ])
   end
 
   def update_item_params
-    params.expect(checklist_item: [ :content, :checklist_group_id, :due_date, :assigned_to, :done ])
+    params.expect(checklist_item: [ :content, :checklist_group_id, :due_date, :assigned_to, :notes, :done ])
   end
 end

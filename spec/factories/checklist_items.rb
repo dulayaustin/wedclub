@@ -4,5 +4,9 @@ FactoryBot.define do
 
     content { Faker::Lorem.sentence }
     done { false }
+
+    trait :with_notes do
+      notes { Faker::Lorem.paragraph }
+    end
   end
 end

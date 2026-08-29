@@ -7,6 +7,7 @@
 #  content            :text             not null
 #  done               :boolean          default(FALSE), not null
 #  due_date           :date
+#  notes              :text
 #  position           :integer          default(0), not null
 #  created_at         :datetime         not null
 #  updated_at         :datetime         not null

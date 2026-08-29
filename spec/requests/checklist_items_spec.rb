@@ -34,6 +34,12 @@ RSpec.describe "ChecklistItems", type: :request do
       expect(response).to redirect_to(checklist_path(checklist))
     end
 
+    it "stores notes on the item" do
+      post checklist_checklist_items_path(checklist),
+           params: { checklist_item: { content: "Bring the rings", notes: "Ask the best man to hold them." } }
+      expect(checklist.checklist_items.last.notes).to eq("Ask the best man to hold them.")
+    end
+
     it "adds an item into a specific group" do
       group = create(:checklist_group, checklist: checklist)
       post checklist_checklist_items_path(checklist),
@@ -68,9 +74,10 @@ RSpec.describe "ChecklistItems", type: :request do
     end
 
     it "updates other fields" do
-      patch checklist_item_path(item), params: { checklist_item: { content: "Updated", assigned_to: "Best man" } }
+      patch checklist_item_path(item), params: { checklist_item: { content: "Updated", assigned_to: "Best man", notes: "Hand them over before the ceremony." } }
       expect(item.reload.content).to eq("Updated")
       expect(item.assigned_to).to eq("Best man")
+      expect(item.notes).to eq("Hand them over before the ceremony.")
     end
   end
 
