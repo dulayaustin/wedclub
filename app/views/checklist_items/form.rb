@@ -97,6 +97,17 @@ class Views::ChecklistItems::Form < Views::Base
         end
       end
 
+      FormField do
+        FormFieldLabel(for: "checklist_item_notes") { "Notes" }
+        Textarea(
+          id: "checklist_item_notes",
+          name: "checklist_item[notes]",
+          rows: 3,
+          placeholder: "Anything else worth remembering about this item"
+        ) { @item.notes.to_s }
+        FormFieldError { @item.errors[:notes].first }
+      end
+
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end

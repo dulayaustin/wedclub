@@ -21,6 +21,7 @@ class Views::ChecklistItems::Row < Views::Base
             end
           end
         end
+        render_notes if @item.notes.present?
       end
       render_actions
     end
@@ -59,6 +60,10 @@ class Views::ChecklistItems::Row < Views::Base
         ]
       )
     end
+  end
+
+  def render_notes
+    p(class: "mt-1 whitespace-pre-line break-words text-sm text-muted-foreground") { @item.notes }
   end
 
   def render_actions

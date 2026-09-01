@@ -36,6 +36,24 @@ RSpec.describe "Checklists", type: :system do
     end
   end
 
+  describe "item notes" do
+    it "renders the notes under the item" do
+      item = create(:checklist_item, checklist: checklist, content: "Wedding rings",
+                                     notes: "Ask the best man to hold them.")
+      visit checklist_path(checklist)
+
+      expect(page).to have_css("#checklist-item-#{item.id}", text: "Ask the best man to hold them.")
+    end
+
+    it "renders nothing extra when the item has no notes" do
+      item = create(:checklist_item, checklist: checklist, content: "Wedding rings")
+      visit checklist_path(checklist)
+
+      expect(page).to have_css("#checklist-item-#{item.id}", text: "Wedding rings")
+      expect(find("#checklist-item-#{item.id}")).to have_css("p", count: 1)
+    end
+  end
+
   describe "reordering by drag and drop", js: true do
     let!(:group) { create(:checklist_group, checklist: checklist, name: "Documents") }
     let!(:first)  { create(:checklist_item, checklist: checklist, content: "First") }
