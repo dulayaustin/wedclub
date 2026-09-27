@@ -13,8 +13,9 @@ class Views::Events::ShowContent < Views::Base
   def view_template
     div(id: self.class.dom_id(@event)) do
       div(class: "grid grid-cols-1 lg:grid-cols-3 gap-6") do
-        div(class: "lg:col-span-2") do
+        div(class: "lg:col-span-2 space-y-6") do
           render_details_card
+          render_upcoming_payments_card
         end
 
         div(class: "space-y-6") do
@@ -100,6 +101,72 @@ class Views::Events::ShowContent < Views::Base
 
         Link(href: event_suppliers_path, variant: :ghost, size: :sm, class: "px-0") { "View all suppliers →" }
       end
+    end
+  end
+
+  def render_upcoming_payments_card
+    Card do
+      CardHeader do
+        CardTitle { "Upcoming Payments" }
+      end
+      CardContent do
+        if @overview.upcoming_payments.empty?
+          Text(class: "text-sm text-muted-foreground") { "No upcoming payments." }
+        else
+          render_upcoming_payments_table
+        end
+      end
+    end
+  end
+
+  def render_upcoming_payments_table
+    Table do
+      TableHeader do
+        TableRow do
+          TableHead { "Supplier" }
+          TableHead { "Due Date" }
+          TableHead(class: "text-right") { "Amount" }
+        end
+      end
+      TableBody do
+        @overview.upcoming_payments.each do |payment|
+          render_upcoming_payment_row(payment)
+        end
+      end
+    end
+  end
+
+  def render_upcoming_payment_row(payment)
+    TableRow(
+      class: "cursor-pointer",
+      data:  {
+        controller:         "row-link",
+        action:             "click->row-link#navigate",
+        row_link_url_value: payable_path(payment.payable)
+      }
+    ) do
+      TableCell do
+        a(href: payable_path(payment.payable), class: "font-medium hover:underline break-words") { payment.payable.name }
+        if payment.payment_term.description.present?
+          p(class: "text-sm text-muted-foreground") { payment.payment_term.description }
+        end
+      end
+      TableCell do
+        div(class: "flex flex-wrap items-center gap-2") do
+          span { format_event_date(payment.due_date, zone: @event.time_zone) }
+          Badge(variant: :destructive) { "Overdue" } if payment.overdue?
+        end
+      end
+      TableCell(class: "text-right whitespace-nowrap") do
+        format_currency(payment.amount, currency: @event.currency).presence || "—"
+      end
+    end
+  end
+
+  def payable_path(payable)
+    case payable
+    when EventSupplier then event_supplier_path(payable)
+    when EventVenue    then event_venue_path(payable)
     end
   end
 

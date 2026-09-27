@@ -13,6 +13,17 @@ RSpec.describe "Events", type: :request do
     post account_session_path, params: { account_id: account.id }
   end
 
+  def count_queries
+    count = 0
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |_, _, _, _, payload|
+      count += 1 unless payload[:name].in?([ "SCHEMA", "TRANSACTION" ]) || payload[:cached]
+    end
+    yield
+    count
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscription)
+  end
+
   describe "GET /events/:id" do
     it "returns http success for owned event" do
       get event_path(event)
@@ -23,6 +34,26 @@ RSpec.describe "Events", type: :request do
       other_event = create(:event)
       get event_path(other_event)
       expect(response).to have_http_status(:not_found)
+    end
+
+    it "keeps the overview query count flat as payment terms are added" do
+      create(:event_venue, event: event, role: :ceremony, actual_cost: 50_000)
+      create_list(:event_supplier, 2, :booked, event: event, actual_cost: 10_000).each do |supplier|
+        create(:payment_term, payable: supplier)
+      end
+
+      baseline = count_queries { get event_path(event) }
+
+      create(:event_venue, event: event, role: :reception, actual_cost: 50_000).tap do |venue|
+        create(:payment_term, :after_booked, payable: venue)
+      end
+      create_list(:event_supplier, 6, :booked, event: event, actual_cost: 10_000).each do |supplier|
+        create_list(:payment_term, 2, payable: supplier).each do |payment_term|
+          create(:remittance, payable: supplier, payment_term: payment_term, amount: 100)
+        end
+      end
+
+      expect(count_queries { get event_path(event) }).to eq(baseline)
     end
   end
 

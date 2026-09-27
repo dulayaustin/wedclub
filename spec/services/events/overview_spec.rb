@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Events::Overview do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:account) { create(:account, time_zone: "Asia/Manila", currency: "PHP") }
   let(:event)   { create(:event, account: account, event_date: Date.new(2026, 6, 6)) }
 
@@ -64,6 +66,80 @@ RSpec.describe Events::Overview do
       create(:guest, event: other_event)
 
       expect(snapshot.guest_count).to eq(0)
+    end
+  end
+
+  describe "upcoming payments" do
+    let(:supplier) { create(:event_supplier, event: event, status: :booked, name: "Bloom Florals", actual_cost: 10_000) }
+    let(:venue)    { create(:event_venue, event: event, role: :ceremony, status: :booked, name: "St. Peter's", actual_cost: 50_000) }
+
+    around { |example| travel_to(Time.zone.local(2026, 5, 1, 12)) { example.run } }
+
+    def upcoming = snapshot.upcoming_payments
+
+    it "orders supplier and venue terms by nearest due date" do
+      later   = create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 5, 20))
+      soonest = create(:payment_term, :fixed, payable: venue, due_date: Date.new(2026, 5, 5))
+      middle  = create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 5, 10))
+
+      expect(upcoming.map(&:payment_term)).to eq([ soonest, middle, later ])
+      expect(upcoming.map(&:payable)).to eq([ venue, supplier, supplier ])
+    end
+
+    it "lists at most five payments" do
+      terms = (1..7).map { |day| create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 5, day + 1)) }
+
+      expect(upcoming.map(&:payment_term)).to eq(terms.first(5))
+    end
+
+    it "reports the remaining amount after partial payments" do
+      term = create(:payment_term, :fixed, payable: supplier, amount_value: 1_000, due_date: Date.new(2026, 5, 10))
+      create(:remittance, payable: supplier, payment_term: term, amount: 400)
+
+      expect(upcoming.first.amount).to eq(600)
+    end
+
+    it "resolves percentage terms against the payable's cost" do
+      create(:payment_term, :percentage, payable: supplier, percentage: 50, due_date: Date.new(2026, 5, 10))
+
+      expect(upcoming.first.amount).to eq(5_000)
+    end
+
+    it "excludes fully paid terms" do
+      term = create(:payment_term, :fixed, payable: supplier, amount_value: 1_000, due_date: Date.new(2026, 5, 10))
+      create(:remittance, payable: supplier, payment_term: term, amount: 1_000)
+
+      expect(upcoming).to be_empty
+    end
+
+    it "excludes terms of cancelled payables" do
+      cancelled = create(:event_supplier, :cancelled, event: event)
+      create(:payment_term, :fixed, payable: cancelled, due_date: Date.new(2026, 5, 10))
+
+      expect(upcoming).to be_empty
+    end
+
+    it "excludes terms belonging to another event" do
+      other_supplier = create(:event_supplier, event: create(:event, account: account))
+      create(:payment_term, :fixed, payable: other_supplier, due_date: Date.new(2026, 5, 10))
+
+      expect(upcoming).to be_empty
+    end
+
+    it "excludes terms without a resolvable due date" do
+      undated_event    = create(:event, account: account, event_date: nil)
+      undated_supplier = create(:event_supplier, event: undated_event)
+      create(:payment_term, :fixed, :before_event, payable: undated_supplier)
+
+      expect(described_class.new(event: undated_event).call.upcoming_payments).to be_empty
+    end
+
+    it "includes unpaid overdue terms first and flags them" do
+      overdue = create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 4, 20))
+      pending = create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 5, 10))
+
+      expect(upcoming.map(&:payment_term)).to eq([ overdue, pending ])
+      expect(upcoming.map(&:overdue?)).to eq([ true, false ])
     end
   end
 end
