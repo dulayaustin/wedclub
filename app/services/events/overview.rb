@@ -5,12 +5,19 @@ module Events
   # act on, so this returns a plain Snapshot rather than the Result(success:)
   # pattern used by EventSuppliers::Create and friends.
   class Overview
+    UPCOMING_PAYMENTS_LIMIT = 5
+
     Snapshot = Data.define(
       :guest_count,
       :venues_by_role,
       :supplier_counts,
-      :supplier_total
+      :supplier_total,
+      :upcoming_payments
     )
+
+    UpcomingPayment = Data.define(:payment_term, :payable, :due_date, :amount, :overdue) do
+      def overdue? = overdue
+    end
 
     def initialize(event:)
       @event = event
@@ -18,10 +25,11 @@ module Events
 
     def call
       Snapshot.new(
-        guest_count:     @event.guests.count,
-        venues_by_role:  @event.event_venues.index_by(&:role),
-        supplier_counts: supplier_counts,
-        supplier_total:  suppliers.size
+        guest_count:       @event.guests.count,
+        venues_by_role:    @event.event_venues.index_by(&:role),
+        supplier_counts:   supplier_counts,
+        supplier_total:    suppliers.size,
+        upcoming_payments: upcoming_payments
       )
     end
 
@@ -33,6 +41,47 @@ module Events
 
     def supplier_counts
       suppliers.group_by(&:status).transform_values(&:size)
+    end
+
+    def upcoming_payments
+      active_payables
+        .flat_map { |payable| payable.payment_terms.filter_map { |payment_term| build_upcoming_payment(payable, payment_term) } }
+        .sort_by { |payment| [ payment.due_date, payment.payment_term.position, payment.payment_term.id ] }
+        .first(UPCOMING_PAYMENTS_LIMIT)
+    end
+
+    def active_payables
+      venues    = @event.event_venues.where.not(status: :cancelled).includes(payment_terms: :remittances)
+      suppliers = @event.event_suppliers.where.not(status: :cancelled).includes(payment_terms: :remittances)
+      venues.to_a + suppliers.to_a
+    end
+
+    def build_upcoming_payment(payable, payment_term)
+      due_date = local_date(payment_term.due_date)
+      return nil if due_date.blank?
+
+      total = payment_term.absolute_amount
+      paid  = payment_term.remittances.sum(&:amount)
+      return nil if total.present? && total.positive? && paid >= total
+
+      UpcomingPayment.new(
+        payment_term: payment_term,
+        payable:      payable,
+        due_date:     due_date,
+        amount:       total.present? ? total - paid : nil,
+        overdue:      due_date < today
+      )
+    end
+
+    def local_date(value)
+      return nil if value.blank?
+      return value if value.is_a?(Date) && !value.is_a?(DateTime)
+
+      value.in_time_zone(@event.time_zone).to_date
+    end
+
+    def today
+      @today ||= @event.in_zone { Time.zone.today }
     end
   end
 end

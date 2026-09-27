@@ -62,6 +62,34 @@ RSpec.describe "Events", type: :system do
         expect(page).to have_text("1 booked")
         expect(page).to have_link("View all suppliers →", href: event_suppliers_path)
       end
+
+      it "shows an empty upcoming payments card" do
+        expect(page).to have_text("Upcoming Payments")
+        expect(page).to have_text("No upcoming payments.")
+      end
+    end
+
+    describe "upcoming payments" do
+      let!(:supplier) { create(:event_supplier, event: event, name: "Bloom Florals", status: :booked, actual_cost: 20_000) }
+
+      before do
+        create(:payment_term, :fixed, payable: supplier, description: "Downpayment", amount_value: 5_000, due_date: Date.current + 10)
+        visit event_path(event)
+      end
+
+      it "lists the supplier, due date and amount" do
+        expect(page).to have_link("Bloom Florals", href: event_supplier_path(supplier))
+        expect(page).to have_text("Downpayment")
+        expect(page).to have_text((Date.current + 10).strftime("%b %-d, %Y"))
+        expect(page).to have_text("5,000.00")
+        expect(page).not_to have_text("No upcoming payments.")
+      end
+
+      it "opens the supplier page when any part of the row is clicked", js: true do
+        find("td", text: "5,000.00").click
+
+        expect(page).to have_current_path(event_supplier_path(supplier))
+      end
     end
   end
 
