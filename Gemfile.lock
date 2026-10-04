@@ -179,7 +179,7 @@ GEM
     heroicons (2.2.0)
       nokogiri
       railties (>= 5.2)
-    httparty (0.24.2)
+    httparty (0.24.3)
       csv
       mini_mime (>= 1.0.0)
       multi_xml (>= 0.5.2)
@@ -365,7 +365,7 @@ GEM
     regexp_parser (2.12.0)
     reline (0.7.0)
       io-console (~> 0.5)
-    resend (1.16.0)
+    resend (1.17.0)
       base64
       httparty (>= 0.22.0)
     responders (3.2.0)
