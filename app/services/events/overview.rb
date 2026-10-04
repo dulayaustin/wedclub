@@ -5,7 +5,7 @@ module Events
   # act on, so this returns a plain Snapshot rather than the Result(success:)
   # pattern used by EventSuppliers::Create and friends.
   class Overview
-    UPCOMING_PAYMENTS_LIMIT = 5
+    UPCOMING_PAYMENTS_LIMIT = 10
 
     Snapshot = Data.define(
       :guest_count,

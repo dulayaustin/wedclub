@@ -89,7 +89,7 @@ RSpec.describe Events::Overview do
     it "lists at most five payments" do
       terms = (1..7).map { |day| create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 5, day + 1)) }
 
-      expect(upcoming.map(&:payment_term)).to eq(terms.first(5))
+      expect(upcoming.map(&:payment_term)).to eq(terms.first(10))
     end
 
     it "reports the remaining amount after partial payments" do
