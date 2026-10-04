@@ -35,6 +35,48 @@ RSpec.describe "Subdomain routing", type: :request do
       get "/users/sign_in", params: { foo: "bar" }
       expect(response).to redirect_to("http://www.lvh.me/users/sign_in?foo=bar")
     end
+
+    it "redirects permanently" do
+      get "/"
+      expect(response).to have_http_status(:moved_permanently)
+    end
+  end
+
+  describe "public pages requested on the bare apex" do
+    before { host! "lvh.me" }
+
+    it "permanently redirects the landing page to www" do
+      get "/"
+      expect(response).to have_http_status(:moved_permanently)
+      expect(response).to redirect_to("http://www.lvh.me/")
+    end
+
+    it "permanently redirects sign-up to www" do
+      get new_user_registration_path
+      expect(response).to have_http_status(:moved_permanently)
+      expect(response).to redirect_to("http://www.lvh.me/users/sign_up")
+    end
+  end
+
+  describe "search engine indexing of the app surface" do
+    let(:account) { create(:account) }
+    let!(:event) { create(:event, account: account) }
+
+    it "marks app subdomain responses noindex" do
+      account.account_users.create!(user: user)
+      sign_in user
+      host! "app.lvh.me"
+      post account_session_path, params: { account_id: account.id }
+      get event_path(event)
+      expect(response).to have_http_status(:ok)
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex, nofollow")
+    end
+
+    it "leaves www responses indexable" do
+      host! "www.lvh.me"
+      get "/"
+      expect(response.headers["X-Robots-Tag"]).to be_nil
+    end
   end
 
   describe "public pages requested on the www subdomain" do

@@ -1,0 +1,28 @@
+# frozen_string_literal: true
+
+class Views::Shared::PublicHeader < Views::Base
+  def view_template
+    header(class: "border-b border-border") do
+      div(class: "max-w-5xl mx-auto w-full px-4 h-16 flex items-center justify-between") do
+        render_logo
+        div(class: "flex items-center gap-2") do
+          if current_user.present?
+            render Views::Home::ProfileMenu.new(user: current_user)
+          else
+            Link(href: new_user_session_path, variant: :ghost, size: :sm) { "Sign In" }
+            Link(href: new_user_registration_path, variant: :primary, size: :sm) { "Get Started" }
+          end
+        end
+      end
+    end
+  end
+
+  private
+
+  def render_logo
+    a(href: root_path, class: "inline-flex items-center gap-2 text-foreground no-underline") do
+      div(class: "h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold") { "W" }
+      span(class: "font-semibold text-lg") { "wedclub" }
+    end
+  end
+end
