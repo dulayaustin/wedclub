@@ -7,7 +7,7 @@ services:
       dockerfile: .devcontainer/Dockerfile
 
     volumes:
-    - ../../wedclub:/workspaces/wedclub:cached
+      - ../../wedclub:/workspaces/wedclub:cached
 
     # Overrides default command so things don't shut down after the process ends.
     command: sleep infinity
@@ -18,20 +18,24 @@ services:
     # Use "forwardPorts" in **devcontainer.json** to forward an app port locally.
     # (Adding the "ports" property to this file will not forward from a Codespace.)
     depends_on:
-    - postgres
+      - postgres
+
+    ports:
+      - "4000:4000"
+      - "8025:8025"
 
   postgres:
     image: postgres:16.1
     restart: unless-stopped
     networks:
-    - default
+      - default
     ports:
-    - "5433:5432"
+      - "5433:5432"
     volumes:
-    - postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql/data
     environment:
-        POSTGRES_USER: postgres
-        POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
 
 volumes:
   postgres-data:

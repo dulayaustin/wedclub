@@ -73,6 +73,9 @@ preinstalled and version-matched, with no manual setup on your host.
 Postgres runs as a separate `postgres` service (reachable at host `postgres`, the `DB_HOST`
 env var); there's nothing to install or start yourself.
 
+Not using VS Code? See [docs/devcontainer-without-vscode.md](docs/devcontainer-without-vscode.md)
+for running it with the Dev Container CLI.
+
 ### Alternative: local setup
 
 If you'd rather not use the Dev Container, you'll need:
