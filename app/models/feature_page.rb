@@ -12,9 +12,9 @@ class FeaturePage
       name: "Budget planner",
       icon: "calculator",
       summary: "Set a total budget in pesos, allocate it across venues and suppliers, and see what is paid and still due.",
-      title: "Free Wedding Budget Planner Philippines | wedclub",
+      title: "Wedding Budget Planner | wedclub",
       meta_description: "Plan your wedding budget in pesos for free. Set a total budget, allocate it across venues and suppliers, and see what is spent, paid and still due.",
-      heading: "Free wedding budget planner",
+      heading: "Wedding Budget Planner",
       intro: "Set one total budget for the wedding, split it across your church, reception and every supplier, and watch the numbers update as you book and pay. wedclub replaces the budget spreadsheet with a planner that always adds up.",
       sections: [
         Section.new(
@@ -54,9 +54,9 @@ class FeaturePage
       name: "Guest list manager",
       icon: "users",
       summary: "Group guests, track RSVPs, and count adults and kids for both sides of the family.",
-      title: "Free Wedding Guest List Manager & RSVP Tracker | wedclub",
+      title: "Wedding Guest List Manager & RSVP Tracker | wedclub",
       meta_description: "Build your wedding guest list for free. Group guests, track RSVPs, and count adults and kids for the bride's and groom's sides in one place.",
-      heading: "Free wedding guest list manager and RSVP tracker",
+      heading: "Wedding Guest List Manager & RSVP Tracker",
       intro: "Filipino weddings have big guest lists: relatives from both sides, ninongs and ninangs, officemates, barkada. wedclub keeps every name in one list that you can sort, group and count in seconds.",
       sections: [
         Section.new(
@@ -88,9 +88,9 @@ class FeaturePage
       name: "Wedding checklist",
       icon: "clipboard-document-check",
       summary: "Build your own checklist, tick off tasks, and watch your progress up to the big day.",
-      title: "Free Wedding Checklist Philippines | wedclub",
+      title: "Wedding Checklist | wedclub",
       meta_description: "A free, editable wedding checklist for the Philippines. Group tasks, tick them off, and track your progress from engagement to wedding day.",
-      heading: "Free wedding checklist for planning",
+      heading: "Wedding Checklist",
       intro: "From booking the church, securing the marriage license and confirming the last supplier, there is a lot to remember. Build your checklist in wedclub and see at a glance how far along you are.",
       sections: [
         Section.new(
@@ -122,9 +122,9 @@ class FeaturePage
       name: "Venues & suppliers",
       icon: "map-pin",
       summary: "Compare prospects, book the church and reception, and keep contracts and contacts together.",
-      title: "Wedding Venue & Supplier Organizer, Free | wedclub",
+      title: "Wedding Venue & Supplier Organizer | wedclub",
       meta_description: "Organize wedding venues and suppliers for free. Compare prospects, store contracts and packages, and keep every contact person in one place.",
-      heading: "Free wedding venue and supplier organizer",
+      heading: "Wedding Venue & Supplier Organizer",
       intro: "Caterer, photographer, coordinator, florist, lights and sounds: a typical wedding has a dozen suppliers or more. wedclub keeps every one of them, from first inquiry to booking, in one organized list.",
       sections: [
         Section.new(
@@ -156,9 +156,9 @@ class FeaturePage
       name: "Payment tracker",
       icon: "banknotes",
       summary: "Set reservation fees and installments, log payments, and get reminded before they are due.",
-      title: "Wedding Payment Schedule Tracker, Free | wedclub",
+      title: "Wedding Payment Schedule Tracker | wedclub",
       meta_description: "Track wedding supplier payments for free. Set reservation fees, installments and final balances, log payments, and get reminders before they are due.",
-      heading: "Free wedding payment schedule tracker",
+      heading: "Wedding Payment Schedule Tracker",
       intro: "Reservation fee, downpayment, second installment, full payment a month before the wedding: every supplier has its own schedule. wedclub tracks them all so no payment slips through the cracks.",
       sections: [
         Section.new(
