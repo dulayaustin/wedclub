@@ -34,8 +34,8 @@ RSpec.describe "Home", type: :request do
 
       it "shows the profile menu with the user's identity and sign out" do
         get root_path
-        expect(response.body).to include(user.full_name)
-        expect(response.body).to include(user.email)
+        expect(response.body).to include(ERB::Util.html_escape(user.full_name))
+        expect(response.body).to include(ERB::Util.html_escape(user.email))
         expect(response.body).to include("Sign Out")
       end
 

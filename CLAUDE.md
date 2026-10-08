@@ -317,3 +317,19 @@ The app serves Philippine wedding planners today but is architected for multi-ti
 
 **JS controllers doing date math**
 - Pass dates pre-converted to the event zone from the Phlex view (`.in_time_zone(zone).to_date.iso8601`). JS itself stays zone-naive — see `app/javascript/controllers/due_date_override_controller.js` and the `anchor_value` helper in `app/views/payment_terms/form.rb` for the pattern.
+
+### Flaky tests
+
+A spec that fails intermittently is a bug, either in the spec or in the harness. **Find the cause before you change anything.** Deleting, skipping or retrying a spec just to get a green build is not a fix.
+
+**Triage first.** Pull the failure from CI (`gh run view <id> --log-failed`) and check whether the same spec fails across runs or a different spec fails each time with the same error:
+
+- **Same error, different spec each run → harness problem.** Fix the driver/config, not the spec that happened to be running. Example: `Ferrum::ProcessTimeoutError` ("Browser did not produce websocket url") means Chromium was slow to boot on the runner; `process_timeout` in `CUPRITE_OPTIONS` (`spec/support/capybara.rb`) controls this.
+- **Same spec, random data → assertion problem.** Make the assertion deterministic (see below).
+
+**Never match random Faker values as raw substrings of an HTML body.**
+
+- Phlex HTML-escapes output, so a name like `O'Keefe` renders as `O&#39;Keefe`, and a company like `Smith & Sons` renders as `Smith &amp; Sons`. Wrap the expected value in `ERB::Util.html_escape(...)`, or parse the body with Nokogiri and compare text.
+- Short fixed strings (`"Ada"`, `"Sam"`) collide with Faker data elsewhere on the page (`"Adams"`, `"Canada"`), and the collision breaks `not_to include` in particular. Assert on structure instead. For example, collect the row ids with Nokogiri and compare them to `Views::Resource::Row.dom_id(record)` (see `spec/requests/guests_spec.rb`, `GET /guests`).
+
+**Removing a spec is the last resort.** Do it only when the behaviour cannot be tested deterministically, and when you do, replace the coverage at a lower level (request or model spec). Explain the removal in the PR description.
