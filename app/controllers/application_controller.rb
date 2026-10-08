@@ -1,6 +1,7 @@
 class ApplicationController < ActionController::Base
   include AccountSessionable
   include SubdomainHost
+  include PageMetadata
   include TurboStreamRendering
   include SheetFramable
 
@@ -8,6 +9,7 @@ class ApplicationController < ActionController::Base
   allow_browser versions: :modern
 
   before_action :scope_session_to_registrable_domain
+  before_action :mark_app_surface_noindex
   before_action :authenticate_user!
   around_action :use_event_time_zone
 

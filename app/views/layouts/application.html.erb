@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html lang="en-PH">
   <head>
-    <title><%= content_for(:title) || "wedclub" %></title>
+    <%= render Views::Shared::MetaTags.new(page_meta: page_meta, base_url: canonical_base_url) %>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="wedclub">

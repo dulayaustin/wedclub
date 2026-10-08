@@ -29,6 +29,10 @@ module SubdomainHost
     request.session_options[:domain] = ".#{request.domain}" if multi_surface_host?
   end
 
+  def mark_app_surface_noindex
+    response.set_header("X-Robots-Tag", "noindex, nofollow") if multi_surface_host? && request.subdomain == "app"
+  end
+
   def multi_surface_host?
     MULTI_SURFACE_DOMAINS.include?(request.domain)
   end

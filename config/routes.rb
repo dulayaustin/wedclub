@@ -17,6 +17,19 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   root "home#index"
 
+  get "robots.txt", to: "seo#robots", format: false, as: :robots
+  get "sitemap.xml", to: "seo#sitemap", format: false, as: :sitemap
+
+  %w[
+    wedding-budget-planner
+    wedding-guest-list-manager
+    wedding-checklist
+    wedding-supplier-tracker
+    wedding-payment-tracker
+  ].each do |slug|
+    get slug, to: "feature_pages#show", defaults: { slug: slug }, as: "#{slug.underscore}_feature"
+  end
+
   # Cascading address dropdown data (Country -> State -> City). See
   # AddressOptionsController and Views::Shared::AddressSection.
   get "address_options", to: "address_options#index"

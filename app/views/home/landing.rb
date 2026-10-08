@@ -1,50 +1,41 @@
 # frozen_string_literal: true
 
 class Views::Home::Landing < Views::Base
-  FEATURES = [
-    {
-      icon: "users",
-      title: "Guest management",
-      body: "Track RSVPs, organize guests into categories, and keep every list up to date in one place."
-    },
-    {
-      icon: "map-pin",
-      title: "Venues & suppliers",
-      body: "Compare venues, book suppliers, and manage every vendor relationship from booking to event day."
-    },
-    {
-      icon: "banknotes",
-      title: "Payments & terms",
-      body: "Set payment terms, log payments, and stay on top of what's due so nothing slips through the cracks."
-    }
+  TITLE = "Wedding Planner App | wedclub"
+  DESCRIPTION = "Plan your wedding for free with wedclub: budget planner, guest list and RSVP tracker, " \
+                "checklist, venues, suppliers and payment reminders in one app."
+
+  FAQS = [
+    FeaturePage::Faq.new(
+      question: "Is wedclub really free?",
+      answer: "Yes. You can sign up and plan your whole wedding on wedclub without paying anything, and there is no credit card required."
+    ),
+    FeaturePage::Faq.new(
+      question: "Who is wedclub for?",
+      answer: "Couples planning their own wedding and wedding planners or coordinators managing weddings for their clients. You can invite collaborators so everyone works from the same plan."
+    ),
+    FeaturePage::Faq.new(
+      question: "Does it work for weddings in the Philippines?",
+      answer: "wedclub is built in and for the Philippines: budgets are in pesos, times default to Philippine time, and it handles separate church and reception venues out of the box."
+    ),
+    FeaturePage::Faq.new(
+      question: "What can I plan with wedclub?",
+      answer: "Your budget, guest list and RSVPs, checklists, ceremony and reception venues, suppliers with their contracts and packages, and every payment schedule, with reminders before payments are due."
+    )
   ].freeze
 
   def view_template
     div(class: "min-h-screen flex flex-col bg-background") do
-      render_nav
+      render Views::Shared::PublicHeader.new
       render_hero
       render_features
-      render_footer
+      render_free_forever
+      render Views::Shared::PublicFaq.new(faqs: FAQS)
+      render Views::Shared::PublicFooter.new
     end
   end
 
   private
-
-  def render_nav
-    header(class: "border-b border-border") do
-      div(class: "max-w-5xl mx-auto w-full px-4 h-16 flex items-center justify-between") do
-        render_logo
-        div(class: "flex items-center gap-2") do
-          if current_user.present?
-            render Views::Home::ProfileMenu.new(user: current_user)
-          else
-            Link(href: new_user_session_path, variant: :ghost, size: :sm) { "Sign In" }
-            Link(href: new_user_registration_path, variant: :primary, size: :sm) { "Get Started" }
-          end
-        end
-      end
-    end
-  end
 
   def render_hero
     section(class: "flex-1 flex items-center") do
@@ -53,8 +44,8 @@ class Views::Home::Landing < Views::Base
           "Plan unforgettable weddings, effortlessly"
         end
         Text(class: "text-lg text-muted-foreground mb-8") do
-          "With wedclub, wedding planners get one home for guests, venues, suppliers, and payments \n
-          So you can focus on the celebration, not the spreadsheets."
+          "wedclub gives couples and wedding planners one home for the budget, guest list, checklist, venues. " \
+            "So you can focus on the celebration, not the spreadsheets."
         end
         div(class: "flex items-center justify-center gap-3") do
           if current_user.present?
@@ -71,34 +62,33 @@ class Views::Home::Landing < Views::Base
   def render_features
     section(class: "border-t border-border bg-card/30") do
       div(class: "max-w-5xl mx-auto w-full px-4 py-16") do
-        div(class: "grid gap-6 sm:grid-cols-3") do
-          FEATURES.each do |feature|
-            div(class: "bg-card border border-border rounded-lg p-6") do
-              div(class: "h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-4") do
-                heroicon feature[:icon], variant: :outline, options: { class: "size-5" }
-              end
-              Heading(level: 3, class: "text-lg mb-2") { feature[:title] }
-              Text(class: "text-sm text-muted-foreground") { feature[:body] }
-            end
-          end
+        Heading(level: 2, class: "text-2xl font-semibold text-center mb-8") { "Everything you need to plan a wedding" }
+        div(class: "grid gap-6 sm:grid-cols-2 lg:grid-cols-3") do
+          FeaturePage.all.each { |feature_page| render_feature_card(feature_page) }
         end
       end
     end
   end
 
-  def render_footer
-    footer(class: "border-t border-border") do
-      div(class: "max-w-5xl mx-auto w-full px-4 py-8 flex items-center justify-between") do
-        Text(class: "text-sm text-muted-foreground") { "© #{Date.current.year} wedclub" }
-        Link(href: new_user_session_path, variant: :ghost, size: :sm) { "Sign In" } unless current_user.present?
+  def render_feature_card(feature_page)
+    a(href: feature_page.path, class: "block bg-card border border-border rounded-lg p-6 no-underline text-foreground hover:border-primary transition-colors") do
+      div(class: "h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-4") do
+        heroicon feature_page.icon, variant: :outline, options: { class: "size-5" }
       end
+      Heading(level: 3, class: "text-lg mb-2") { feature_page.name }
+      Text(class: "text-sm text-muted-foreground") { feature_page.summary }
     end
   end
 
-  def render_logo
-    a(href: root_path, class: "inline-flex items-center gap-2 text-foreground no-underline") do
-      div(class: "h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold") { "W" }
-      span(class: "font-semibold text-lg") { "wedclub" }
+  def render_free_forever
+    section(class: "border-t border-border") do
+      div(class: "max-w-3xl mx-auto w-full px-4 py-16 text-center") do
+        Heading(level: 2, class: "text-2xl font-semibold mb-3") { "Free to use, no catch" }
+        Text(class: "text-muted-foreground") do
+          "No subscription, no credit card, no limit on guests or suppliers. Invite your partner, family or " \
+            "coordinator and plan together at no cost."
+        end
+      end
     end
   end
 end
