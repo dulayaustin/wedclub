@@ -14,11 +14,11 @@ class FeaturePage
       summary: "Set a total budget in pesos, allocate it across venues and suppliers, and see what is paid and still due.",
       title: "Free Wedding Budget Planner Philippines | wedclub",
       meta_description: "Plan your wedding budget in pesos for free. Set a total budget, allocate it across venues and suppliers, and see what is spent, paid and still due.",
-      heading: "Free wedding budget planner for Filipino weddings",
+      heading: "Free wedding budget planner",
       intro: "Set one total budget for the wedding, split it across your church, reception and every supplier, and watch the numbers update as you book and pay. wedclub replaces the budget spreadsheet with a planner that always adds up.",
       sections: [
         Section.new(
-          heading: "Allocate your budget in pesos",
+          heading: "Allocate your budget",
           body: "Start with the amount you and your families have agreed on, then give each line a target: ceremony venue, reception venue, caterer, photo and video, hair and makeup, flowers, gown and barong. wedclub shows how much of the total is already allocated and how much is left to assign."
         ),
         Section.new(
@@ -90,8 +90,8 @@ class FeaturePage
       summary: "Build your own checklist, tick off tasks, and watch your progress up to the big day.",
       title: "Free Wedding Checklist Philippines | wedclub",
       meta_description: "A free, editable wedding checklist for the Philippines. Group tasks, tick them off, and track your progress from engagement to wedding day.",
-      heading: "Free wedding checklist for planning in the Philippines",
-      intro: "From booking the church and attending the pre-Cana seminar to securing the marriage license and confirming the last supplier, there is a lot to remember. Build your checklist in wedclub and see at a glance how far along you are.",
+      heading: "Free wedding checklist for planning",
+      intro: "From booking the church, securing the marriage license and confirming the last supplier, there is a lot to remember. Build your checklist in wedclub and see at a glance how far along you are.",
       sections: [
         Section.new(
           heading: "Make the checklist yours",

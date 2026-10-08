@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 class Views::Home::Landing < Views::Base
-  TITLE = "Free Wedding Planner App Philippines | wedclub"
+  TITLE = "Wedding Planner App | wedclub"
   DESCRIPTION = "Plan your wedding for free with wedclub: budget planner, guest list and RSVP tracker, " \
-                "checklist, venues, suppliers and payment reminders in one app for Filipino weddings."
+                "checklist, venues, suppliers and payment reminders in one app."
 
   FAQS = [
     FeaturePage::Faq.new(
@@ -41,11 +41,11 @@ class Views::Home::Landing < Views::Base
     section(class: "flex-1 flex items-center") do
       div(class: "max-w-3xl mx-auto w-full px-4 py-20 text-center") do
         Heading(level: 1, class: "text-4xl sm:text-5xl font-bold tracking-tight mb-4") do
-          "The free wedding planner for Filipino weddings"
+          "Plan unforgettable weddings, effortlessly"
         end
         Text(class: "text-lg text-muted-foreground mb-8") do
-          "wedclub gives couples and wedding planners one home for the budget, guest list, checklist, venues, " \
-            "suppliers and payments. So you can focus on the celebration, not the spreadsheets."
+          "wedclub gives couples and wedding planners one home for the budget, guest list, checklist, venues. " \
+            "So you can focus on the celebration, not the spreadsheets."
         end
         div(class: "flex items-center justify-center gap-3") do
           if current_user.present?
