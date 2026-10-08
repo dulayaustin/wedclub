@@ -42,7 +42,7 @@ RSpec.describe "Settings", type: :request do
     it "renders the members panel" do
       get settings_path, params: { panel: "members" }
       expect(response.body).to include('id="account-members"')
-      expect(response.body).to include(user.full_name)
+      expect(response.body).to include(ERB::Util.html_escape(user.full_name))
     end
 
     it "renders the guest categories panel" do

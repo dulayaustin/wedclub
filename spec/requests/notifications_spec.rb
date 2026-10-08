@@ -114,7 +114,7 @@ RSpec.describe "Notifications", type: :request do
       get event_path(event)
 
       expect(response.body).to include("notification-bell")
-      expect(response.body).to include(notification.title)
+      expect(response.body).to include(ERB::Util.html_escape(notification.title))
     end
 
     it "marks unread rows with the new-notification dot" do
@@ -153,7 +153,7 @@ RSpec.describe "Notifications", type: :request do
 
       get event_path(event)
 
-      expect(response.body).to include(notification.title)
+      expect(response.body).to include(ERB::Util.html_escape(notification.title))
       expect(response.body).not_to include('aria-label="Unread"')
     end
   end

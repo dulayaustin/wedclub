@@ -76,32 +76,37 @@ RSpec.describe "Guests", type: :request do
     let!(:declined_guest) { create(:guest, :declined, event: event, first_name: "Sam", last_name: "Declined") }
     let!(:silent_guest) { create(:guest, event: event, first_name: "Pat", last_name: "Silent") }
 
+    def listed_row_ids
+      Nokogiri::HTML(response.body).css("tbody tr[id^='guest-row-']").map { |row| row["id"] }
+    end
+
+    def row_ids_for(*guests)
+      guests.map { |listed_guest| Views::Guests::Row.dom_id(listed_guest) }
+    end
+
     it "lists every guest by default" do
       get guests_path
-      expect(response.body).to include("Attending", "Declined", "Silent")
+      expect(listed_row_ids).to match_array(row_ids_for(attending_guest, declined_guest, silent_guest))
     end
 
     it "filters down to guests who are attending" do
       get guests_path(rsvp: "attending")
-      expect(response.body).to include("Ada")
-      expect(response.body).not_to include("Sam", "Pat")
+      expect(listed_row_ids).to eq(row_ids_for(attending_guest))
     end
 
     it "filters down to guests who declined" do
       get guests_path(rsvp: "declined")
-      expect(response.body).to include("Sam")
-      expect(response.body).not_to include("Ada", "Pat")
+      expect(listed_row_ids).to eq(row_ids_for(declined_guest))
     end
 
     it "filters down to guests who have not replied" do
       get guests_path(rsvp: "no_reply")
-      expect(response.body).to include("Pat")
-      expect(response.body).not_to include("Ada", "Sam")
+      expect(listed_row_ids).to eq(row_ids_for(silent_guest))
     end
 
     it "falls back to all guests for an unknown filter" do
       get guests_path(rsvp: "bogus")
-      expect(response.body).to include("Ada", "Sam", "Pat")
+      expect(listed_row_ids).to match_array(row_ids_for(attending_guest, declined_guest, silent_guest))
     end
 
     it "shows a count on each filter" do
