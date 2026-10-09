@@ -20,6 +20,9 @@ Rails.application.routes.draw do
   get "robots.txt", to: "seo#robots", format: false, as: :robots
   get "sitemap.xml", to: "seo#sitemap", format: false, as: :sitemap
 
+  get "privacy", to: "legal_pages#privacy", as: :privacy
+  get "terms", to: "legal_pages#terms", as: :terms
+
   %w[
     wedding-budget-planner
     wedding-guest-list-manager

@@ -36,7 +36,7 @@ RSpec.describe "Collaborations", type: :request do
       it "creates the user, joins the account, and redirects to the event" do
         expect do
           post accept_collaboration_path(token: invite.token), params: {
-            user: { first_name: "Gary", last_name: "Groom", password: "password123", password_confirmation: "password123" }
+            user: { first_name: "Gary", last_name: "Groom", password: "password123", password_confirmation: "password123", terms_accepted: "1" }
           }
         end.to change(User, :count).by(1)
 
@@ -49,11 +49,22 @@ RSpec.describe "Collaborations", type: :request do
       it "auto-confirms the invited user without sending a confirmation email" do
         expect do
           post accept_collaboration_path(token: invite.token), params: {
-            user: { first_name: "Gary", last_name: "Groom", password: "password123", password_confirmation: "password123" }
+            user: { first_name: "Gary", last_name: "Groom", password: "password123", password_confirmation: "password123", terms_accepted: "1" }
           }
         end.not_to have_enqueued_mail(Devise::Mailer, :confirmation_instructions)
 
         expect(User.find_by(email: "groom@example.com")).to be_confirmed
+      end
+
+      it "requires the new user to accept the terms and privacy policy" do
+        expect do
+          post accept_collaboration_path(token: invite.token), params: {
+            user: { first_name: "Gary", last_name: "Groom", password: "password123", password_confirmation: "password123", terms_accepted: "0" }
+          }
+        end.not_to change(User, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(invite.reload).not_to be_accepted
       end
     end
 

@@ -40,8 +40,10 @@ RSpec.describe "SEO", type: :request do
       expect(response.media_type).to eq("application/xml")
     end
 
-    it "lists the home page and every feature page on www" do
-      expected = [ "http://www.lvh.me/" ] + FeaturePage.all.map { |feature_page| "http://www.lvh.me#{feature_page.path}" }
+    it "lists the home page, every feature page and the legal pages on www" do
+      expected = [ "http://www.lvh.me/" ] +
+        FeaturePage.all.map { |feature_page| "http://www.lvh.me#{feature_page.path}" } +
+        [ "http://www.lvh.me/privacy", "http://www.lvh.me/terms" ]
       expect(locations).to match_array(expected)
     end
   end

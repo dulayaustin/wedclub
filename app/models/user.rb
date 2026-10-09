@@ -15,6 +15,7 @@
 #  reset_password_sent_at :datetime
 #  reset_password_token   :string
 #  sort_preferences       :jsonb            not null
+#  terms_accepted_at      :datetime
 #  unconfirmed_email      :string
 #  created_at             :datetime         not null
 #  updated_at             :datetime         not null
@@ -48,10 +49,15 @@ class User < ApplicationRecord
   has_many :caused_activities, class_name: "Activity",
            foreign_key: :actor_id, dependent: :nullify
 
+  attribute :terms_accepted, :boolean
+
   normalizes :phone, with: ->(phone) { phone.strip.presence }
+
+  before_create :record_terms_acceptance, if: :terms_accepted
 
   validates :first_name, presence: true
   validates :last_name, presence: true
+  validates :terms_accepted, acceptance: { message: "must be accepted to create an account" }, on: :create
   validate  :avatar_content_type, if: -> { avatar.attached? }
   validate  :avatar_byte_size,    if: -> { avatar.attached? }
 
@@ -81,6 +87,10 @@ class User < ApplicationRecord
   end
 
   private
+
+  def record_terms_acceptance
+    self.terms_accepted_at = Time.current
+  end
 
   def avatar_content_type
     return if ALLOWED_AVATAR_CONTENT_TYPES.include?(avatar.content_type)

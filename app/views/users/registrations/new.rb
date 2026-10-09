@@ -107,6 +107,8 @@ class Views::Users::Registrations::New < Views::Base
               end
             end
 
+            render Views::Shared::LegalConsentField.new(user: @user)
+
             Button(type: :submit, variant: :primary, class: "w-full") { "Sign Up" }
           end
 

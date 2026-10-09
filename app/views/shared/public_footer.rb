@@ -9,9 +9,15 @@ class Views::Shared::PublicFooter < Views::Base
             a(href: feature_page.path, class: "text-sm text-muted-foreground hover:text-foreground") { feature_page.name }
           end
         end
-        div(class: "flex items-center justify-between") do
+        div(class: "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between") do
           Text(class: "text-sm text-muted-foreground") { "© #{Date.current.year} wedclub · Free wedding planner made in the Philippines" }
-          Link(href: new_user_session_path, variant: :ghost, size: :sm) { "Sign In" } unless current_user.present?
+          div(class: "flex items-center gap-4") do
+            nav(aria_label: "Legal", class: "flex gap-4") do
+              a(href: privacy_path, class: "text-sm text-muted-foreground hover:text-foreground") { "Privacy Policy" }
+              a(href: terms_path, class: "text-sm text-muted-foreground hover:text-foreground") { "Terms of Service" }
+            end
+            Link(href: new_user_session_path, variant: :ghost, size: :sm) { "Sign In" } unless current_user.present?
+          end
         end
       end
     end

@@ -62,6 +62,7 @@ RSpec.describe "Registrations", type: :system do
         fill_in "user_password_confirmation", with: "password123"
         choose "Bride"
         fill_in "event_title", with: "Doe & Smith Wedding"
+        check "user_terms_accepted"
         click_button "Sign Up"
 
         expect(page).to have_current_path(new_user_session_path)

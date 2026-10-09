@@ -65,6 +65,6 @@ class CollaborationsController < ApplicationController
   end
 
   def invite_user_params
-    params.expect(user: [ :first_name, :last_name, :password, :password_confirmation ])
+    params.expect(user: [ :first_name, :last_name, :password, :password_confirmation, :terms_accepted ])
   end
 end
