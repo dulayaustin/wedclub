@@ -17,7 +17,8 @@ RSpec.describe "Users::Registrations", type: :request do
           email: "jane@example.com",
           password: "password123",
           password_confirmation: "password123",
-          phone: "+63 917 123 4567"
+          phone: "+63 917 123 4567",
+          terms_accepted: "1"
         },
         event: {
           title: "Smith & Jones Wedding",
@@ -68,6 +69,22 @@ RSpec.describe "Users::Registrations", type: :request do
       it "stores a blank phone as null" do
         post user_registration_path, params: valid_params.deep_merge(user: { phone: "" })
         expect(User.last.phone).to be_nil
+      end
+
+      it "records when the user accepted the terms and privacy policy" do
+        post user_registration_path, params: valid_params
+        expect(User.last.terms_accepted_at).to be_within(1.minute).of(Time.current)
+      end
+    end
+
+    context "without accepting the terms" do
+      it "rejects the sign-up without creating any records" do
+        expect {
+          post user_registration_path, params: valid_params.deep_merge(user: { terms_accepted: "0" })
+        }.not_to change(User, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("must be accepted to create an account")
       end
     end
 

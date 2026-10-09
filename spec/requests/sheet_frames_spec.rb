@@ -53,7 +53,8 @@ RSpec.describe "Sheet frame panels", type: :request do
       "event edit"              => [ edit_event_path(event), Views::Events::Form.frame_id(event) ],
       "profile edit"            => [ edit_profile_path, Views::Users::Form.frame_id ],
       "account edit"            => [ edit_account_path(account), Views::Accounts::Form.frame_id ],
-      "collaborator invite"     => [ new_account_collaborator_path(account), Views::Accounts::CollaboratorForm.frame_id ]
+      "collaborator invite"     => [ new_account_collaborator_path(account), Views::Accounts::CollaboratorForm.frame_id ],
+      "profile deletion"        => [ new_profile_deletion_path, Views::Users::DeletionForm.frame_id ]
     }
   end
 

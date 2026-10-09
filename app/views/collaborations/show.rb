@@ -112,6 +112,8 @@ class Views::Collaborations::Show < Views::Base
         autocomplete: "new-password"
       )
 
+      render Views::Shared::LegalConsentField.new(user: @user)
+
       Button(type: :submit, variant: :primary, class: "w-full") { "Join account" }
     end
   end
