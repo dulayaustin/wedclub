@@ -144,9 +144,10 @@ class Views::LegalPages::Terms < Views::LegalPages::Base
   def render_termination
     legal_section("Ending your use of wedclub") do
       paragraph do
-        plain "You may stop using the Service at any time, and you may ask us to delete your account by emailing "
+        plain "You may stop using the Service at any time and delete your account yourself from Settings › Profile, or by emailing "
         email_link(PRIVACY_EMAIL)
-        plain ". Deleting your account removes the events you own; transfer ownership first if a collaborator should keep them."
+        plain ". Deleting your account permanently removes the accounts you own together with their events. "
+        plain "If other people are members of an account you own, you must first make one of them the owner, so their planning records are not lost."
       end
       paragraph do
         plain "We may suspend or close an account that breaches these Terms, puts other users or the Service at risk, or where required by law. "

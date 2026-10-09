@@ -31,10 +31,35 @@ class Views::Settings::ProfilePanel < Views::Base
           end
         end
       end
+
+      render_danger_zone
     end
   end
 
   private
+
+  def render_danger_zone
+    Card(class: "border-destructive/40") do
+      CardContent(class: "pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between") do
+        div do
+          Heading(level: 3, class: "text-base font-semibold") { "Delete account" }
+          Text(size: "2", weight: "muted") { "Permanently delete your login, profile and the accounts you own." }
+        end
+        render Views::Shared::SheetFrame.new(
+          frame_id: Views::Users::DeletionForm.frame_id,
+          src:      new_profile_deletion_path,
+          title:    "Delete your account"
+        ) do
+          SheetTrigger do
+            Button(variant: :destructive, class: "gap-1.5 shrink-0") do
+              heroicon "trash", variant: :outline, options: { class: "size-4" }
+              plain "Delete account"
+            end
+          end
+        end
+      end
+    end
+  end
 
   def render_avatar
     Avatar(size: :xl) do

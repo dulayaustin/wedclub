@@ -32,6 +32,10 @@ class Users::RegistrationsController < Devise::RegistrationsController
     end
   end
 
+  def destroy
+    redirect_to app_home, alert: "Delete your account from Settings › Profile."
+  end
+
   protected
 
   def configure_sign_up_params

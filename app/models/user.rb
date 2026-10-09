@@ -44,7 +44,7 @@ class User < ApplicationRecord
   has_many :sent_collaborator_invites, class_name: "AccountCollaboratorInvite",
            foreign_key: :inviter_id, dependent: :destroy
   has_many :accepted_collaborator_invites, class_name: "AccountCollaboratorInvite",
-           foreign_key: :accepted_by_id, dependent: :nullify
+           foreign_key: :accepted_by_id, dependent: :destroy
   has_many :notifications, dependent: :destroy
   has_many :caused_activities, class_name: "Activity",
            foreign_key: :actor_id, dependent: :nullify
@@ -80,6 +80,14 @@ class User < ApplicationRecord
     return unless sort_preferences.key?(resource.to_s)
 
     update_column(:sort_preferences, sort_preferences.except(resource.to_s))
+  end
+
+  def owned_accounts
+    accounts.where(account_users: { owner: true })
+  end
+
+  def shared_owned_accounts
+    owned_accounts.where(id: AccountUser.group(:account_id).having("COUNT(*) > 1").select(:account_id))
   end
 
   def initials

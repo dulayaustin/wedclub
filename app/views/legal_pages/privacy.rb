@@ -150,12 +150,13 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
     legal_section("How long we keep your data") do
       bullet_list([
         "Account and event data is kept for as long as your account is active, so you can return to your planning records after the wedding.",
-        "When you ask us to delete your account, we delete or anonymise your personal data within thirty (30) days. Copies in encrypted backups are overwritten in the normal backup cycle, within ninety (90) days.",
+        "When you delete your account from Settings › Profile, your personal data is deleted immediately. If you ask us by email instead, we do it within thirty (30) days. Copies in encrypted backups are overwritten in the normal backup cycle, within ninety (90) days.",
         "Server logs are kept for a short period, normally no longer than thirty (30) days, unless needed to investigate a security incident.",
         "We may keep limited records for longer where the law requires it or to establish, exercise or defend legal claims."
       ])
       paragraph do
-        plain "Event data shared by several collaborators remains available to the account owner after a collaborator leaves. Deleting an account removes the events that account owns."
+        plain "Deleting your account also deletes the accounts you own and their events. If other people are members of an account you own, you must first make one of them the owner, so their planning records are not lost. "
+        plain "Planning records you added to someone else's account stay with that account."
       end
     end
   end
@@ -218,6 +219,9 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
         plain " from the email address on your account and tell us which right you want to exercise. "
         plain "We may ask you to confirm your identity before acting on the request. "
         plain "We will respond within fifteen (15) working days and act on valid requests free of charge."
+      end
+      paragraph do
+        plain "You can correct your details from Settings › Profile and delete your account yourself from the same page at any time."
       end
       paragraph do
         plain "If you are not satisfied with our response, you may lodge a complaint with the National Privacy Commission at "

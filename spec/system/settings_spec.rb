@@ -62,6 +62,21 @@ RSpec.describe "Settings modal", type: :system, js: true do
     expect(user.reload.full_name).to eq("Grace Hopper")
   end
 
+  it "deletes the account from the profile Delete account sheet" do
+    open_settings
+
+    within("#profile-details") { click_button "Delete account" }
+    expect(page).to have_css("h3", text: "Delete your account")
+
+    fill_in "profile_deletion_password", with: "password123"
+    fill_in "profile_deletion_confirmation", with: "DELETE"
+    click_button "Permanently delete my account"
+
+    expect(page).to have_current_path(root_path)
+    expect(page).to have_text("Your account has been deleted.")
+    expect(User.exists?(user.id)).to be(false)
+  end
+
   it "saves an address from the profile Edit sheet" do
     open_settings
 
