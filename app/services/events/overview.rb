@@ -5,8 +5,6 @@ module Events
   # act on, so this returns a plain Snapshot rather than the Result(success:)
   # pattern used by EventSuppliers::Create and friends.
   class Overview
-    UPCOMING_PAYMENTS_LIMIT = 10
-
     Snapshot = Data.define(
       :guest_count,
       :venues_by_role,
@@ -47,7 +45,6 @@ module Events
       active_payables
         .flat_map { |payable| payable.payment_terms.filter_map { |payment_term| build_upcoming_payment(payable, payment_term) } }
         .sort_by { |payment| [ payment.due_date, payment.payment_term.position, payment.payment_term.id ] }
-        .first(UPCOMING_PAYMENTS_LIMIT)
     end
 
     def active_payables
@@ -58,7 +55,7 @@ module Events
 
     def build_upcoming_payment(payable, payment_term)
       due_date = local_date(payment_term.due_date)
-      return nil if due_date.blank?
+      return nil if due_date.blank? || due_date > upcoming_payments_horizon
 
       total = payment_term.absolute_amount
       paid  = payment_term.remittances.sum(&:amount)
@@ -82,6 +79,10 @@ module Events
 
     def today
       @today ||= @event.in_zone { Time.zone.today }
+    end
+
+    def upcoming_payments_horizon
+      @upcoming_payments_horizon ||= today.next_month.end_of_month
     end
   end
 end

@@ -86,10 +86,30 @@ RSpec.describe Events::Overview do
       expect(upcoming.map(&:payable)).to eq([ venue, supplier, supplier ])
     end
 
-    it "lists at most five payments" do
-      terms = (1..7).map { |day| create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 5, day + 1)) }
+    it "lists every payment due this month and next month" do
+      terms = (1..12).map { |day| create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 5, day + 1)) }
 
-      expect(upcoming.map(&:payment_term)).to eq(terms.first(10))
+      expect(upcoming.map(&:payment_term)).to eq(terms)
+    end
+
+    it "includes terms due on the last day of next month" do
+      boundary = create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 6, 30))
+
+      expect(upcoming.map(&:payment_term)).to eq([ boundary ])
+    end
+
+    it "excludes terms due after next month" do
+      create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 7, 1))
+
+      expect(upcoming).to be_empty
+    end
+
+    it "keeps the whole of next month in view late in the current month" do
+      travel_to(Time.zone.local(2026, 5, 31, 12))
+      included = create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 6, 30))
+      create(:payment_term, :fixed, payable: supplier, due_date: Date.new(2026, 7, 1))
+
+      expect(upcoming.map(&:payment_term)).to eq([ included ])
     end
 
     it "reports the remaining amount after partial payments" do
