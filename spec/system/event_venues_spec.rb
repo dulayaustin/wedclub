@@ -168,6 +168,26 @@ RSpec.describe "EventVenues", type: :system do
     end
   end
 
+  describe "assigning a venue from its role page", js: true do
+    before { visit event_venue_role_path(role: "ceremony") }
+
+    it "shows the role as read-only and opens the new venue's show page" do
+      click_button "Add Ceremony details"
+      expect(page).to have_css("h3", text: "Assign Ceremony Venue")
+
+      within("form#event-venue-add-form") do
+        expect(page).to have_no_css("button", text: "Select a role")
+        expect(page).to have_field("event_venue_role_display", with: "Ceremony", disabled: true)
+        fill_in "event_venue_name", with: "Grand Ballroom"
+        find("input#event_venue_venue_type", visible: false).set("hall")
+        click_button "Assign Venue"
+      end
+
+      expect(page).to have_css("h1", text: "Grand Ballroom")
+      expect(page).to have_current_path(event_venue_path(EventVenue.find_by!(role: :ceremony)))
+    end
+  end
+
   describe "navigating from the row", js: true do
     let!(:event_venue) { create(:event_venue, event: event, name: "Grand Ballroom", role: :ceremony, actual_cost: 20_000) }
 
@@ -198,6 +218,8 @@ RSpec.describe "EventVenues", type: :system do
       expect(page).to have_css("h3", text: "Edit Venue Assignment")
 
       within("form#event-venue-edit-form-#{event_venue.id}") do
+        expect(page).to have_field("event_venue_role_display", with: "Ceremony", disabled: true)
+        expect(page).to have_no_css("button", text: "Select a role")
         fill_in "event_venue_name", with: "Beachfront Resort"
         click_button "Update Assignment"
       end

@@ -53,7 +53,7 @@ class EventVenuesController < ApplicationController
   def create
     result = EventVenues::Create.new(
       event:              current_event,
-      event_venue_params: event_venue_params
+      event_venue_params: create_event_venue_params
     ).call
 
     if result.success?
@@ -64,7 +64,7 @@ class EventVenuesController < ApplicationController
   end
 
   def update
-    if @event_venue.update(event_venue_params)
+    if @event_venue.update(update_event_venue_params)
       respond_with_updated(@event_venue)
     else
       respond_with_form_error(@event_venue, alert: "Could not update venue.")
@@ -183,15 +183,14 @@ class EventVenuesController < ApplicationController
 
   # A venue reached through its own show page only ever offers the role it was opened for.
   def roles_for(event_venue)
-    return available_roles_for_edit if event_venue.persisted?
-    return [ event_venue.role ].compact if scoped_to_show?
+    return [ event_venue.role ].compact if event_venue.persisted? || scoped_to_show?
 
     available_roles
   end
 
   def scoped_to_show? = params[:return_to] == "venue"
 
-  def event_venue_params
+  def create_event_venue_params
     permitted = params.expect(
       event_venue: [
         :name, :venue_type, :website,
@@ -207,13 +206,10 @@ class EventVenuesController < ApplicationController
     permitted
   end
 
+  def update_event_venue_params = create_event_venue_params.except(:role)
+
   def available_roles
     taken = current_event.event_venues.pluck(:role)
-    EventVenue.roles.keys.reject { |role| taken.include?(role) }
-  end
-
-  def available_roles_for_edit
-    taken = current_event.event_venues.where.not(id: @event_venue.id).pluck(:role)
     EventVenue.roles.keys.reject { |role| taken.include?(role) }
   end
 end
