@@ -68,6 +68,16 @@ RSpec.describe "EventVenues", type: :request do
         expect(event_venue.status).to eq("booked")
       end
     end
+
+    context "attempting to change the role" do
+      it "keeps the original role" do
+        patch event_venue_path(event_venue),
+              params: { event_venue: { name: "Beachfront Resort", role: "reception" } }
+
+        expect(event_venue.reload.role).to eq("ceremony")
+        expect(event_venue.name).to eq("Beachfront Resort")
+      end
+    end
   end
 
   describe "GET /event_venues — sorting" do

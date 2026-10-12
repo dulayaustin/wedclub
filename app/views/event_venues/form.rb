@@ -77,22 +77,10 @@ class Views::EventVenues::Form < Views::Base
           FormFieldError { @event_venue.errors[:actual_cost].first }
         end
 
-        FormField do
-          FormFieldLabel(required: true) { "Role" }
-          Select do
-            SelectInput(name: "event_venue[role]", value: @event_venue.role.to_s, id: "event_venue_role")
-            SelectTrigger do
-              SelectValue(placeholder: "Select a role", id: "event_venue_role") { @event_venue.role&.humanize }
-            end
-            SelectContent(outlet_id: "event_venue_role") do
-              SelectGroup do
-                @available_roles.each do |role|
-                  SelectItem(value: role) { role.humanize }
-                end
-              end
-            end
-          end
-          FormFieldError { @event_venue.errors[:role].first }
+        if role_fixed?
+          fixed_role_field
+        else
+          role_field
         end
       end
 
@@ -160,6 +148,37 @@ class Views::EventVenues::Form < Views::Base
 
   def form_url     = @event_venue.persisted? ? event_venue_path(@event_venue) : event_venues_path
   def submit_label = @event_venue.persisted? ? "Update Assignment" : "Assign Venue"
+
+  def role_fixed? = @return_to_show || @event_venue.persisted?
+
+  def fixed_role_field
+    FormField do
+      FormFieldLabel(for: "event_venue_role_display") { "Role" }
+      input(type: :hidden, name: "event_venue[role]", value: @event_venue.role.to_s, autocomplete: "off") if @event_venue.new_record?
+      Input(id: "event_venue_role_display", type: :text, value: @event_venue.role&.humanize.to_s, disabled: true)
+      FormFieldError { @event_venue.errors[:role].first }
+    end
+  end
+
+  def role_field
+    FormField do
+      FormFieldLabel(required: true) { "Role" }
+      Select do
+        SelectInput(name: "event_venue[role]", value: @event_venue.role.to_s, id: "event_venue_role")
+        SelectTrigger do
+          SelectValue(placeholder: "Select a role", id: "event_venue_role") { @event_venue.role&.humanize }
+        end
+        SelectContent(outlet_id: "event_venue_role") do
+          SelectGroup do
+            @available_roles.each do |role|
+              SelectItem(value: role) { role.humanize }
+            end
+          end
+        end
+      end
+      FormFieldError { @event_venue.errors[:role].first }
+    end
+  end
 
   def start_at_input_value
     time = @event_venue.start_at || @event_venue.event&.event_date
