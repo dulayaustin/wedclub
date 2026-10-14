@@ -64,6 +64,14 @@ module AccountSessionable
     @limited_access = current_account_user&.limited_access? || false
   end
 
+  def visible_event_suppliers
+    limited_access? ? current_event.event_suppliers.not_status_cancelled : current_event.event_suppliers
+  end
+
+  def visible_event_venues
+    limited_access? ? current_event.event_venues.not_status_cancelled : current_event.event_venues
+  end
+
   def require_full_access
     return unless limited_access?
 

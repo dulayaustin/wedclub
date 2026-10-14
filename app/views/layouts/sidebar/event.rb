@@ -225,7 +225,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
   end
 
   def event_venues_by_role
-    @event_venues_by_role ||= current_event ? current_event.event_venues.index_by(&:role) : {}
+    @event_venues_by_role ||= current_event ? visible_event_venues.index_by(&:role) : {}
   end
 
   def venue_href(role)

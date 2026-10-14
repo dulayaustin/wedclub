@@ -22,6 +22,8 @@ RSpec.describe "Limited coordinator access", type: :request do
   let!(:guest_category)    { event.guest_categories.first || create(:guest_category, event: event) }
   let!(:supplier_category) { event.supplier_categories.first }
   let!(:budget_item)       { create(:budget_item, event: event) }
+  let!(:cancelled_supplier) { create(:event_supplier, :cancelled, event: event, name: "Dropped Caterer") }
+  let!(:cancelled_venue)    { create(:event_venue, :cancelled, event: event, role: :reception, name: "Old Garden Hall") }
 
   def sign_in_as(user)
     sign_in user
@@ -177,6 +179,34 @@ RSpec.describe "Limited coordinator access", type: :request do
       expect(response.body).not_to include(edit_supplier_category_path(supplier_category))
     end
 
+    it "leaves cancelled suppliers and venues out of the lists" do
+      get event_suppliers_path
+      expect(response.body).to include("Bloom Florists")
+      expect(response.body).not_to include("Dropped Caterer")
+
+      get event_venues_path
+      expect(response.body).not_to include(ERB::Util.html_escape(cancelled_venue.name))
+    end
+
+    it "refuses to open a cancelled supplier or venue" do
+      get event_supplier_path(cancelled_supplier)
+      expect(response).to redirect_to(event_suppliers_path)
+
+      get event_venue_path(cancelled_venue)
+      expect(response).to redirect_to(event_venues_path)
+    end
+
+    it "treats a cancelled venue's role as unassigned" do
+      get event_venue_role_path("reception")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("No details yet.")
+
+      get event_path(event)
+      expect(response.body).to include("Not assigned")
+      expect(response.body).not_to include(event_venue_path(cancelled_venue))
+      expect(response.body).not_to include("1 cancelled")
+    end
+
     it "keeps checklists editable" do
       get checklists_path
 
@@ -201,6 +231,14 @@ RSpec.describe "Limited coordinator access", type: :request do
       expect(response.body).to include(edit_event_supplier_path(event_supplier))
 
       get budget_plan_path
+      expect(response).to have_http_status(:success)
+    end
+
+    it "keeps cancelled suppliers and venues" do
+      get event_suppliers_path
+      expect(response.body).to include("Dropped Caterer")
+
+      get event_venue_path(cancelled_venue)
       expect(response).to have_http_status(:success)
     end
   end
