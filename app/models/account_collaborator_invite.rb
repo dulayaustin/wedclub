@@ -29,6 +29,8 @@
 #  fk_rails_...  (inviter_id => users.id)
 #
 class AccountCollaboratorInvite < ApplicationRecord
+  EXPIRES_IN = 14.days
+
   belongs_to :account
   belongs_to :inviter, class_name: "User"
   belongs_to :accepted_by, class_name: "User", optional: true
@@ -57,7 +59,7 @@ class AccountCollaboratorInvite < ApplicationRecord
   end
 
   def set_expiry
-    self.expires_at ||= 14.days.from_now
+    self.expires_at ||= EXPIRES_IN.from_now
   end
 
   def recipient_not_already_member

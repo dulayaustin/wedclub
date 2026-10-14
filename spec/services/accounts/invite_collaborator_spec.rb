@@ -42,5 +42,19 @@ RSpec.describe Accounts::InviteCollaborator do
         expect(result.invite.token).not_to eq(first.token)
       end.not_to change(AccountCollaboratorInvite, :count)
     end
+
+    it 'renews an expired invite so it is pending again' do
+      expired_invite = described_class.new(account: account, inviter: owner,
+                                           params: { email: 'late@example.com', role: 'bride' }).call.invite
+      expired_invite.update!(expires_at: 1.day.ago)
+
+      result = described_class.new(account: account, inviter: owner,
+                                   params: { email: 'late@example.com', role: 'bride' }).call
+
+      expect(result).to be_success
+      expect(result.invite.id).to eq(expired_invite.id)
+      expect(result.invite.expires_at).to be > 13.days.from_now
+      expect(account.account_collaborator_invites.pending).to include(expired_invite)
+    end
   end
 end
