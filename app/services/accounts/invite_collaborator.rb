@@ -18,7 +18,7 @@ module Accounts
       invite.role         = @params[:role]
       invite.access_level = @params[:access_level].presence || AccountCollaboratorInvite.default_access_level_for(invite.role)
       invite.inviter      = @inviter
-      invite.regenerate_token if invite.persisted?
+      renew(invite) if invite.persisted?
 
       if invite.save
         AccountCollaboratorMailer.invite(invite).deliver_later
@@ -26,6 +26,13 @@ module Accounts
       else
         Result.new(success: false, invite: invite, error: invite.errors.full_messages.to_sentence)
       end
+    end
+
+    private
+
+    def renew(invite)
+      invite.expires_at = AccountCollaboratorInvite::EXPIRES_IN.from_now
+      invite.token = AccountCollaboratorInvite.generate_unique_secure_token
     end
   end
 end
