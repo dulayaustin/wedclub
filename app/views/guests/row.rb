@@ -25,7 +25,7 @@ class Views::Guests::Row < Views::Base
 
   def view_template
     TableRow(id: self.class.dom_id(@guest)) do
-      TableCell(class: "w-px align-top md:align-middle") { render_rsvp_control }
+      TableCell(class: "w-px align-top md:align-middle") { limited_access? ? render_rsvp_status : render_rsvp_control }
       TableCell(class: "align-top md:align-middle") do
         div(class: "font-medium md:font-normal") do
           plain @guest.first_name
@@ -113,6 +113,21 @@ class Views::Guests::Row < Views::Base
     end
   end
 
+  def render_rsvp_status
+    option = RSVP_OPTIONS.find { |rsvp_option| rsvp_option.status == @guest.rsvp_status }
+
+    Tooltip do
+      TooltipTrigger do
+        span(
+          role: "img",
+          aria: { label: option.label },
+          class: [ "inline-flex size-8 items-center justify-center rounded-md border border-input", option.active_classes ]
+        ) { heroicon option.icon, variant: :outline, options: { class: "size-4" } }
+      end
+      render_rsvp_tooltip(option, active: true)
+    end
+  end
+
   def render_rsvp_button(option)
     active = @guest.rsvp_status == option.status
 
@@ -120,7 +135,6 @@ class Views::Guests::Row < Views::Base
       TooltipTrigger do
         Button(
           type: :submit,
-          disabled: limited_access?,
           variant: :ghost,
           size: :sm,
           icon: true,
@@ -133,12 +147,16 @@ class Views::Guests::Row < Views::Base
           ]
         ) { heroicon option.icon, variant: :outline, options: { class: "size-4" } }
       end
-      TooltipContent(class: "px-2.5 py-1.5") do
-        div(class: "text-xs font-medium") { active ? option.state : option.action }
-        if active && @guest.rsvp_at
-          div(class: "text-xs text-muted-foreground") do
-            "Replied #{format_event_datetime(@guest.rsvp_at, zone: @guest.time_zone)}"
-          end
+      render_rsvp_tooltip(option, active: active)
+    end
+  end
+
+  def render_rsvp_tooltip(option, active:)
+    TooltipContent(class: "px-2.5 py-1.5") do
+      div(class: "text-xs font-medium") { active ? option.state : option.action }
+      if active && @guest.rsvp_at
+        div(class: "text-xs text-muted-foreground") do
+          "Replied #{format_event_datetime(@guest.rsvp_at, zone: @guest.time_zone)}"
         end
       end
     end

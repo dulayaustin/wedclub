@@ -122,7 +122,10 @@ RSpec.describe "Limited coordinator access", type: :request do
       expect(response.body).not_to include(edit_event_supplier_path(event_supplier))
     end
 
-    it "shows supplier details and contacts without cost, payments or actions" do
+    it "shows supplier details and contacts without cost, payments, files or actions" do
+      event_supplier.contracts.attach(io: StringIO.new("bytes"), filename: "signed-contract.pdf", content_type: "application/pdf")
+      event_supplier.packages.attach(io: StringIO.new("bytes"), filename: "package-menu.png", content_type: "image/png")
+
       get event_supplier_path(event_supplier)
 
       expect(response).to have_http_status(:success)
@@ -130,6 +133,9 @@ RSpec.describe "Limited coordinator access", type: :request do
       expect(response.body).not_to include("Actual Cost")
       expect(response.body).not_to include("48,250")
       expect(response.body).not_to include("Contract &amp; Payment Terms")
+      expect(response.body).not_to include("Packages")
+      expect(response.body).not_to include("package-menu.png")
+      expect(response.body).not_to include("signed-contract.pdf")
       expect(response.body).not_to include(event_supplier_contact_persons_path(event_supplier))
     end
 
@@ -154,14 +160,13 @@ RSpec.describe "Limited coordinator access", type: :request do
     it "lists guests read-only" do
       get guests_path
 
-      document = Nokogiri::HTML(response.body)
-      rsvp_buttons = document.css("##{Views::Guests::Row.dom_id(guest)} button[name='guest[rsvp_status]']")
+      row = Nokogiri::HTML(response.body).at_css("##{Views::Guests::Row.dom_id(guest)}")
 
       expect(response).to have_http_status(:success)
       expect(response.body).not_to include("Add Guest")
       expect(response.body).not_to include(edit_guest_path(guest))
-      expect(rsvp_buttons).to be_present
-      expect(rsvp_buttons).to all(satisfy { |button| button.key?("disabled") })
+      expect(row.css("button[name='guest[rsvp_status]']")).to be_empty
+      expect(row.at_css("[role='img'][aria-label='No reply']")).to be_present
     end
 
     it "shows categories without management actions" do
@@ -188,8 +193,11 @@ RSpec.describe "Limited coordinator access", type: :request do
       expect(response.body).to include(%(href="#{budget_plan_path}"))
       expect(response.body).to include(%(href="#{financial_report_path}"))
 
+      event_supplier.packages.attach(io: StringIO.new("bytes"), filename: "package-menu.png", content_type: "image/png")
+
       get event_supplier_path(event_supplier)
       expect(response.body).to include("Actual Cost")
+      expect(response.body).to include("package-menu.png")
       expect(response.body).to include(edit_event_supplier_path(event_supplier))
 
       get budget_plan_path

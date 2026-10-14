@@ -104,6 +104,8 @@ class Views::EventVenues::ShowContent < Views::Base
   end
 
   def packages
+    return [] if limited_access?
+
     @packages ||= persisted_attachments(@event_venue, :packages)
   end
 
