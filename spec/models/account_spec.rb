@@ -84,28 +84,4 @@ RSpec.describe Account, type: :model do
       expect(captured).to eq('Asia/Tokyo')
     end
   end
-
-  describe '#default_access_level_for' do
-    let(:account) { create(:account) }
-
-    %w[bride groom].each do |owner_role|
-      it "limits a coordinator joining a #{owner_role}-owned account" do
-        create(:account_user, :owner, account: account, role: owner_role)
-
-        expect(account.default_access_level_for(:coordinator)).to eq('limited')
-      end
-    end
-
-    it 'gives the couple full access' do
-      create(:account_user, :owner, account: account, role: :bride)
-
-      expect(account.default_access_level_for(:groom)).to eq('full')
-    end
-
-    it 'gives a coordinator full access in a coordinator-owned account' do
-      create(:account_user, :owner, account: account, role: :coordinator)
-
-      expect(account.default_access_level_for(:coordinator)).to eq('full')
-    end
-  end
 end

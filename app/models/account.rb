@@ -35,15 +35,6 @@ class Account < ApplicationRecord
     account_users.find_by(owner: true)
   end
 
-  def couple_owned?
-    membership = owner_membership
-    membership.present? && (membership.bride? || membership.groom?)
-  end
-
-  def default_access_level_for(role)
-    role.to_s == "coordinator" && couple_owned? ? "limited" : "full"
-  end
-
   def full_access_users
     account_users.includes(:user).reject(&:limited_access?).map(&:user)
   end

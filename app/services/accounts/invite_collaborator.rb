@@ -16,7 +16,7 @@ module Accounts
       email = @params[:email].to_s.strip.downcase
       invite = @account.account_collaborator_invites.find_or_initialize_by(email: email, accepted_at: nil)
       invite.role         = @params[:role]
-      invite.access_level = @params[:access_level].presence || @account.default_access_level_for(invite.role)
+      invite.access_level = @params[:access_level].presence || AccountCollaboratorInvite.default_access_level_for(invite.role)
       invite.inviter      = @inviter
       invite.regenerate_token if invite.persisted?
 

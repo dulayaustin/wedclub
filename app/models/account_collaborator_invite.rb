@@ -48,6 +48,10 @@ class AccountCollaboratorInvite < ApplicationRecord
   validates :role, presence: true
   validate :recipient_not_already_member, on: :create
 
+  def self.default_access_level_for(role)
+    role.to_s == "coordinator" ? "limited" : "full"
+  end
+
   def expired?  = expires_at.present? && expires_at.past?
   def accepted? = accepted_at.present?
   def pending?  = !accepted? && !expired?

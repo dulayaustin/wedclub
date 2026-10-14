@@ -103,7 +103,7 @@ class Accounts::CollaboratorsController < ApplicationController
   end
 
   def blank_invite
-    AccountCollaboratorInvite.new(access_level: @account.default_access_level_for(:coordinator))
+    AccountCollaboratorInvite.new(access_level: AccountCollaboratorInvite.default_access_level_for(:coordinator))
   end
 
   def collaborator_params

@@ -26,12 +26,13 @@ RSpec.describe Accounts::InviteCollaborator do
     end
 
     it 'falls back to the default access level for the role' do
-      account.account_users.find_by(user: owner).update!(role: :bride)
+      coordinator = described_class.new(account: account, inviter: owner,
+                                        params: { email: 'c@example.com', role: 'coordinator' }).call.invite
+      groom = described_class.new(account: account, inviter: owner,
+                                  params: { email: 'g@example.com', role: 'groom' }).call.invite
 
-      result = described_class.new(account: account, inviter: owner,
-                                   params: { email: 'c@example.com', role: 'coordinator' }).call
-
-      expect(result.invite).to be_access_level_limited
+      expect(coordinator).to be_access_level_limited
+      expect(groom).to be_access_level_full
     end
 
     it 'rejects an unknown access level' do
