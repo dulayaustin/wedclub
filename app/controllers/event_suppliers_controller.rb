@@ -13,6 +13,7 @@ class EventSuppliersController < ApplicationController
 
   before_action :require_account
   before_action :require_event
+  before_action :require_full_access, only: [ :new, :edit, :create, :update, :destroy ]
   before_action :set_event_supplier, only: [ :show, :edit, :update, :destroy ]
   before_action :require_turbo_frame, only: [ :new, :edit ]
 
@@ -77,7 +78,7 @@ class EventSuppliersController < ApplicationController
   private
 
   def set_event_supplier
-    @event_supplier = current_event.event_suppliers.find_by(id: params[:id])
+    @event_supplier = visible_event_suppliers.find_by(id: params[:id])
     redirect_to index_path, alert: "Supplier not found." unless @event_supplier
   end
 
@@ -153,7 +154,7 @@ class EventSuppliersController < ApplicationController
   end
 
   def sorted_event_suppliers
-    current_event.event_suppliers
+    visible_event_suppliers
       .left_joins(:supplier_category)
       .preload(:supplier_category, :payment_terms)
       .order(current_sort.clause, id: :desc)

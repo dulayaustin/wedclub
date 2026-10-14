@@ -6,7 +6,11 @@ class Accounts::CollaboratorsController < ApplicationController
   def new
     render_sheet_panel(
       frame_id: Views::Accounts::CollaboratorForm.frame_id,
-      content:  Views::Accounts::CollaboratorForm.new(account: @account, form_id: Views::Accounts::CollaboratorForm.dom_id)
+      content:  Views::Accounts::CollaboratorForm.new(
+        account: @account,
+        invite:  blank_invite,
+        form_id: Views::Accounts::CollaboratorForm.dom_id
+      )
     )
   end
 
@@ -53,7 +57,7 @@ class Accounts::CollaboratorsController < ApplicationController
       format.turbo_stream do
         render turbo_stream: [
           members_list_stream,
-          collaborator_form_stream(AccountCollaboratorInvite.new),
+          collaborator_form_stream(blank_invite),
           toast_stream(notice)
         ]
       end
@@ -98,7 +102,11 @@ class Accounts::CollaboratorsController < ApplicationController
     )
   end
 
+  def blank_invite
+    AccountCollaboratorInvite.new(access_level: AccountCollaboratorInvite.default_access_level_for(:coordinator))
+  end
+
   def collaborator_params
-    params.expect(account_collaborator_invite: [ :email, :role ])
+    params.expect(account_collaborator_invite: [ :email, :role, :access_level ])
   end
 end

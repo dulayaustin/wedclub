@@ -5,6 +5,7 @@ class FinancialReportsController < ApplicationController
 
   before_action :require_account
   before_action :require_event
+  before_action :require_full_access
 
   def show
     render Views::FinancialReports::Show.new(

@@ -308,6 +308,52 @@ RSpec.describe "Settings modal", type: :system, js: true do
     expect(page).to have_button("Invite")
   end
 
+  describe "inviting a collaborator" do
+    def open_invite_sheet
+      open_settings
+      click_link "Members"
+      click_button "Invite"
+      expect(page).to have_field("collaborator_email")
+    end
+
+    def choose_option(combobox_index, value)
+      within("##{Views::Accounts::CollaboratorForm.dom_id}") do
+        all("[role='combobox']")[combobox_index].click
+        find("[role='option'][data-value='#{value}']").click
+      end
+    end
+
+    def access_level_input
+      find("input[name='account_collaborator_invite[access_level]']", visible: false)
+    end
+
+    it "presets access from the selected role" do
+      open_invite_sheet
+
+      expect(access_level_input.value).to eq("limited")
+      expect(page).to have_css("#collaborator_access_level", text: "Limited access")
+
+      choose_option(0, "bride")
+      expect(page).to have_css("#collaborator_access_level", text: "Full access")
+      expect(access_level_input.value).to eq("full")
+
+      choose_option(0, "coordinator")
+      expect(page).to have_css("#collaborator_access_level", text: "Limited access")
+      expect(access_level_input.value).to eq("limited")
+    end
+
+    it "sends the access level chosen after the role" do
+      open_invite_sheet
+
+      fill_in "collaborator_email", with: "planner@example.com"
+      choose_option(1, "full")
+      click_button "Send Invite"
+
+      expect(page).to have_text("Invite sent to planner@example.com.")
+      expect(AccountCollaboratorInvite.find_by(email: "planner@example.com")).to be_access_level_full
+    end
+  end
+
   it "keeps pending invites in their own card" do
     create(:account_collaborator_invite, account: account, inviter: user)
 

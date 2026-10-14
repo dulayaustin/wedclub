@@ -9,7 +9,7 @@ class Views::EventVenues::Index < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new(title: "Venues", actions: method(:render_add_button)) do
+    render Views::Layouts::Sidebar::Event.new(title: "Venues", actions: (method(:render_add_button) unless limited_access?)) do
       Table do
         TableHeader(class: "hidden md:table-header-group") do
           TableRow do
@@ -18,9 +18,11 @@ class Views::EventVenues::Index < Views::Base
             sortable_head("Status", "status")
             sortable_head("Start", "start_at")
             sortable_head("End", "end_at")
-            sortable_head("Cost", "cost")
-            TableHead(class: "w-px") do
-              span(class: "sr-only") { "Actions" }
+            unless limited_access?
+              sortable_head("Cost", "cost")
+              TableHead(class: "w-px") do
+                span(class: "sr-only") { "Actions" }
+              end
             end
           end
         end

@@ -75,4 +75,15 @@ RSpec.describe AccountCollaboratorInvite, type: :model do
       end.to raise_error(ActiveRecord::RecordNotUnique)
     end
   end
+
+  describe '.default_access_level_for' do
+    it 'limits a coordinator' do
+      expect(described_class.default_access_level_for(:coordinator)).to eq('limited')
+    end
+
+    it 'gives the bride and groom full access' do
+      expect(described_class.default_access_level_for(:bride)).to eq('full')
+      expect(described_class.default_access_level_for('groom')).to eq('full')
+    end
+  end
 end

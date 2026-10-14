@@ -28,8 +28,10 @@ class Views::EventVenues::ShowContent < Views::Base
                   end
                   detail_item("Start", icon: "calendar") { format_event_datetime(@event_venue.start_at, zone: @event_venue.time_zone).presence || "—" }
                   detail_item("End", icon: "calendar-days") { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone).presence || "—" }
-                  detail_item("Actual Cost", icon: "banknotes") do
-                    format_currency(@event_venue.actual_cost, currency: @event_venue.currency).presence || "—"
+                  unless limited_access?
+                    detail_item("Actual Cost", icon: "banknotes") do
+                      format_currency(@event_venue.actual_cost, currency: @event_venue.currency).presence || "—"
+                    end
                   end
                   if @event_venue.status_booked?
                     detail_item("Booked At", icon: "check-circle") { format_event_date(@event_venue.booked_at, zone: @event_venue.time_zone) }
@@ -47,7 +49,7 @@ class Views::EventVenues::ShowContent < Views::Base
             render Views::Shared::ContactsList.new(contactable: @event_venue)
           end
 
-          unless @event_venue.status_prospective?
+          unless @event_venue.status_prospective? || limited_access?
             div(class: "lg:col-span-2") do
               render Views::Shared::PaymentsSection.new(
                 payable:    @event_venue,
@@ -96,10 +98,14 @@ class Views::EventVenues::ShowContent < Views::Base
   private
 
   def contracts
+    return [] if limited_access?
+
     @contracts ||= persisted_attachments(@event_venue, :contracts)
   end
 
   def packages
+    return [] if limited_access?
+
     @packages ||= persisted_attachments(@event_venue, :packages)
   end
 

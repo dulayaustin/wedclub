@@ -21,6 +21,12 @@ RSpec.describe Accounts::TransferOwnership do
         expect(member_membership.reload).to be_owner
       end
 
+      it 'gives the new owner full access' do
+        member_membership.update!(access_level: :limited)
+        result
+        expect(member_membership.reload).to be_access_level_full
+      end
+
       it 'demotes the previous owner' do
         result
         expect(owner_membership.reload).not_to be_owner

@@ -40,7 +40,7 @@ module Notifications
       hits = PaymentTerms::DueScan.new(account: account).call.hits
       return if hits.empty?
 
-      users = account.users.to_a
+      users = account.full_access_users
 
       hits.each do |hit|
         activity = create_activity(account, hit)

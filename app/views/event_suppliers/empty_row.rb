@@ -6,7 +6,7 @@ class Views::EventSuppliers::EmptyRow < Views::Base
   def view_template
     TableRow(id: self.class.dom_id) do
       TableCell(class: "text-center text-muted-foreground py-8", colspan: "5") do
-        "No suppliers yet. Add your first supplier!"
+        limited_access? ? "No suppliers yet." : "No suppliers yet. Add your first supplier!"
       end
     end
   end

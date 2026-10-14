@@ -25,18 +25,35 @@ class Views::Accounts::MemberRow < Views::Base
             span(class: "font-medium") { user.full_name }
             Badge(variant: :outline) { @account_user.role.humanize }
             Badge(variant: :success) { "Owner" } if @account_user.owner?
+            Badge(variant: :sky) { "Limited access" } if @account_user.limited_access?
           end
           p(class: "text-sm text-muted-foreground break-words") { user.email }
         end
       end
 
       if @viewer_is_owner && !@account_user.owner?
-        div(class: "sm:shrink-0") { render_transfer_action(user) }
+        div(class: "flex flex-wrap gap-2 sm:shrink-0") do
+          render_access_action
+          render_transfer_action(user)
+        end
       end
     end
   end
 
   private
+
+  def render_access_action
+    next_access_level = @account_user.access_level_limited? ? "full" : "limited"
+
+    Form(action: account_member_path(@account, @account_user), method: :post) do
+      input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+      input(type: :hidden, name: "_method", value: "patch")
+      input(type: :hidden, name: "account_user[access_level]", value: next_access_level)
+      Button(type: :submit, variant: :outline, size: :sm, class: "shrink-0") do
+        next_access_level == "full" ? "Give full access" : "Limit access"
+      end
+    end
+  end
 
   def render_transfer_action(user)
     AlertDialog do

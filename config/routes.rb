@@ -47,6 +47,7 @@ Rails.application.routes.draw do
   resources :accounts, only: [ :edit, :update ] do
     member { post :transfer_ownership }
     resources :collaborators, only: [ :new, :create, :destroy ], module: :accounts
+    resources :members, only: [ :update ], module: :accounts
   end
 
   resources :collaborations, only: [ :show ], param: :token do

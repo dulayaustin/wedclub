@@ -65,7 +65,7 @@ class EventsController < ApplicationController
   end
 
   def overview
-    Events::Overview.new(event: @event).call
+    Events::Overview.new(event: @event, include_cancelled: !limited_access?).call
   end
 
   def event_params

@@ -25,18 +25,20 @@ class Views::EventVenues::Row < Views::Base
 
         div(class: "md:hidden mt-1 space-y-1") do
           div { venue_link }
-          cost_block
+          cost_block unless limited_access?
         end
       end
       TableCell(class: "hidden md:table-cell") { venue_link }
       TableCell(class: "hidden md:table-cell") { status_badge }
       TableCell(class: "hidden md:table-cell") { format_event_datetime(@event_venue.start_at, zone: @event_venue.time_zone) }
       TableCell(class: "hidden md:table-cell") { format_event_datetime(@event_venue.end_at, zone: @event_venue.time_zone) }
-      TableCell(class: "hidden md:table-cell") { cost_block }
-      TableCell(class: "text-right align-top md:align-middle") do
-        div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
-          edit_sheet unless @event_venue.status_cancelled?
-          delete_dialog unless @event_venue.status_booked?
+      unless limited_access?
+        TableCell(class: "hidden md:table-cell") { cost_block }
+        TableCell(class: "text-right align-top md:align-middle") do
+          div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
+            edit_sheet unless @event_venue.status_cancelled?
+            delete_dialog unless @event_venue.status_booked?
+          end
         end
       end
     end

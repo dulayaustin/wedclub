@@ -24,6 +24,13 @@ RSpec.describe "Accounts::Collaborators", type: :request do
 
         expect(response).to redirect_to(root_path)
       end
+
+      it "stores the chosen access level" do
+        post account_collaborators_path(account),
+             params: { account_collaborator_invite: { email: "planner@example.com", role: "coordinator", access_level: "limited" } }
+
+        expect(AccountCollaboratorInvite.find_by(email: "planner@example.com")).to be_access_level_limited
+      end
     end
 
     context "as a non-owner member" do

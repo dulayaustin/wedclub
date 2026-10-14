@@ -10,12 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_09_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_14_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "account_collaborator_invites", force: :cascade do |t|
     t.datetime "accepted_at"
+    t.integer "access_level", default: 0, null: false
     t.bigint "accepted_by_id"
     t.bigint "account_id", null: false
     t.datetime "created_at", null: false
@@ -33,6 +34,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_120000) do
   end
 
   create_table "account_users", force: :cascade do |t|
+    t.integer "access_level", default: 0, null: false
     t.bigint "account_id", null: false
     t.datetime "created_at", null: false
     t.boolean "owner", default: false, null: false

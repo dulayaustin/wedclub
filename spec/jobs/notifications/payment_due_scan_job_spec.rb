@@ -44,6 +44,16 @@ RSpec.describe Notifications::PaymentDueScanJob, type: :job do
       expect(Notification.pluck(:account_id).uniq).to eq([ account.id ])
     end
 
+    it "leaves out members with limited access" do
+      coordinator = create(:user)
+      account.account_users.create!(user: coordinator, role: :coordinator, access_level: :limited)
+      add_term_due_today
+
+      described_class.perform_now
+
+      expect(Notification.pluck(:user_id)).not_to include(coordinator.id)
+    end
+
     it "builds a title, body and link from the payable" do
       add_term_due_today
       described_class.perform_now

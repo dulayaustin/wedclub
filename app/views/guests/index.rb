@@ -19,7 +19,7 @@ class Views::Guests::Index < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new(title: "Guest List", actions: method(:render_add_sheet)) do
+    render Views::Layouts::Sidebar::Event.new(title: "Guest List", actions: (method(:render_add_sheet) unless limited_access?)) do
       render_filters
 
       Table do

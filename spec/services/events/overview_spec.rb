@@ -54,6 +54,25 @@ RSpec.describe Events::Overview do
     end
   end
 
+  describe "without cancelled bookings" do
+    def snapshot = described_class.new(event: event, include_cancelled: false).call
+
+    it "leaves cancelled venues unassigned" do
+      create(:event_venue, :cancelled, event: event, role: :reception)
+
+      expect(snapshot.venues_by_role["reception"]).to be_nil
+    end
+
+    it "counts only suppliers that are not cancelled" do
+      create(:event_supplier, :booked, event: event)
+      create(:event_supplier, :cancelled, event: event)
+
+      result = snapshot
+      expect(result.supplier_total).to eq(1)
+      expect(result.supplier_counts).to eq("booked" => 1)
+    end
+  end
+
   describe "guests" do
     it "counts the event's guests" do
       create_list(:guest, 3, event: event)

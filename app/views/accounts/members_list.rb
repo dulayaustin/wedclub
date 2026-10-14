@@ -79,6 +79,7 @@ class Views::Accounts::MembersList < Views::Base
           p(class: "font-medium break-words") { invite.email }
           div(class: "mt-1 flex flex-wrap items-center gap-1") do
             Badge(variant: :outline) { invite.role.humanize }
+            Badge(variant: :sky) { "Limited access" } if invite.access_level_limited?
             Badge(variant: :warning) { "Pending" }
           end
         end

@@ -15,7 +15,7 @@ class Views::Events::ShowContent < Views::Base
       div(class: "grid grid-cols-1 lg:grid-cols-3 gap-6") do
         div(class: "lg:col-span-2 space-y-6") do
           render_details_card
-          render_upcoming_payments_card
+          render_upcoming_payments_card unless limited_access?
         end
 
         div(class: "space-y-6") do

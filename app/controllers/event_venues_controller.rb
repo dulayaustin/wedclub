@@ -15,6 +15,7 @@ class EventVenuesController < ApplicationController
 
   before_action :require_account
   before_action :require_event
+  before_action :require_full_access, only: [ :new, :edit, :create, :update, :destroy ]
   before_action :set_event_venue, only: [ :show, :edit, :update, :destroy ]
   before_action :require_turbo_frame, only: [ :new, :edit ]
 
@@ -44,7 +45,7 @@ class EventVenuesController < ApplicationController
   end
 
   def by_role
-    venue = current_event.event_venues.find_by(role: params[:role])
+    venue = visible_event_venues.find_by(role: params[:role])
     return redirect_to event_venue_path(venue) if venue
 
     render Views::EventVenues::NoDetails.new(role: params[:role])
@@ -84,7 +85,7 @@ class EventVenuesController < ApplicationController
   private
 
   def set_event_venue
-    @event_venue = current_event.event_venues.find_by(id: params[:id])
+    @event_venue = visible_event_venues.find_by(id: params[:id])
     redirect_to index_path, alert: "Venue assignment not found." unless @event_venue
   end
 
@@ -159,7 +160,7 @@ class EventVenuesController < ApplicationController
   end
 
   def sorted_event_venues
-    current_event.event_venues
+    visible_event_venues
       .preload(:address, :payment_terms)
       .order(current_sort.clause, id: :desc)
   end

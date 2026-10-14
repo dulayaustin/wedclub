@@ -17,14 +17,15 @@ module Events
       def overdue? = overdue
     end
 
-    def initialize(event:)
-      @event = event
+    def initialize(event:, include_cancelled: true)
+      @event             = event
+      @include_cancelled = include_cancelled
     end
 
     def call
       Snapshot.new(
         guest_count:       @event.guests.count,
-        venues_by_role:    @event.event_venues.index_by(&:role),
+        venues_by_role:    listed_venues.index_by(&:role),
         supplier_counts:   supplier_counts,
         supplier_total:    suppliers.size,
         upcoming_payments: upcoming_payments
@@ -34,7 +35,11 @@ module Events
     private
 
     def suppliers
-      @suppliers ||= @event.event_suppliers.to_a
+      @suppliers ||= (@include_cancelled ? @event.event_suppliers : @event.event_suppliers.not_status_cancelled).to_a
+    end
+
+    def listed_venues
+      @include_cancelled ? @event.event_venues : @event.event_venues.not_status_cancelled
     end
 
     def supplier_counts

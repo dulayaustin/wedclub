@@ -17,7 +17,7 @@ module Accounts
 
       @account.transaction do
         @account.account_users.where(owner: true).update_all(owner: false)
-        membership.update!(owner: true)
+        membership.update!(owner: true, access_level: :full)
       end
 
       Result.new(success: true, account: @account, error: nil)
