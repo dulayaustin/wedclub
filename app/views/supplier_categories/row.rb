@@ -12,6 +12,8 @@ class Views::SupplierCategories::Row < Views::Base
       TableCell { @supplier_category.name }
       TableCell { "#{suppliers_count} #{"supplier".pluralize(suppliers_count)}" }
       TableCell(class: "text-right") do
+        next if limited_access?
+
         div(class: "flex items-center justify-end gap-2") do
           render Views::Shared::SheetFrame.new(
             frame_id: Views::SupplierCategories::Form.frame_id(@supplier_category),

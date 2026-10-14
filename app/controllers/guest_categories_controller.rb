@@ -1,6 +1,7 @@
 class GuestCategoriesController < ApplicationController
   before_action :require_account
   before_action :require_event
+  before_action :require_full_access
   before_action :set_guest_category, only: [ :edit, :update, :destroy ]
   before_action :require_turbo_frame, only: [ :new, :edit ]
 

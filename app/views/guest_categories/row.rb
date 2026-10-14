@@ -12,6 +12,8 @@ class Views::GuestCategories::Row < Views::Base
       TableCell { @guest_category.name }
       TableCell { "#{guests_count} #{"guest".pluralize(guests_count)}" }
       TableCell(class: "text-right") do
+        next if limited_access?
+
         div(class: "flex items-center justify-end gap-2") do
           render Views::Shared::SheetFrame.new(
             frame_id: Views::GuestCategories::Form.frame_id(@guest_category),

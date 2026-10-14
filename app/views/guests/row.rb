@@ -47,6 +47,8 @@ class Views::Guests::Row < Views::Base
       TableCell(class: "hidden md:table-cell") { guest_of_badge }
       TableCell(class: "hidden md:table-cell") { category_name }
       TableCell(class: "text-right align-top md:align-middle") do
+        next if limited_access?
+
         div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
           render Views::Shared::SheetFrame.new(
             frame_id: Views::Guests::Form.frame_id(@guest),
@@ -118,6 +120,7 @@ class Views::Guests::Row < Views::Base
       TooltipTrigger do
         Button(
           type: :submit,
+          disabled: limited_access?,
           variant: :ghost,
           size: :sm,
           icon: true,

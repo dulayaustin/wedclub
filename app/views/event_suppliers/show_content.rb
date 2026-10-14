@@ -25,8 +25,10 @@ class Views::EventSuppliers::ShowContent < Views::Base
                       "—"
                     end
                   end
-                  detail_item("Actual Cost", icon: "banknotes") do
-                    format_currency(@event_supplier.actual_cost, currency: @event_supplier.currency).presence || "—"
+                  unless limited_access?
+                    detail_item("Actual Cost", icon: "banknotes") do
+                      format_currency(@event_supplier.actual_cost, currency: @event_supplier.currency).presence || "—"
+                    end
                   end
                   if @event_supplier.status_booked?
                     detail_item("Booked At", icon: "check-circle") { format_event_date(@event_supplier.booked_at, zone: @event_supplier.time_zone) }
@@ -44,7 +46,7 @@ class Views::EventSuppliers::ShowContent < Views::Base
             render Views::Shared::ContactsList.new(contactable: @event_supplier)
           end
 
-          unless @event_supplier.status_prospective?
+          unless @event_supplier.status_prospective? || limited_access?
             div(class: "lg:col-span-2") do
               render Views::Shared::PaymentsSection.new(
                 payable:    @event_supplier,
@@ -93,6 +95,8 @@ class Views::EventSuppliers::ShowContent < Views::Base
   private
 
   def contracts
+    return [] if limited_access?
+
     @contracts ||= persisted_attachments(@event_supplier, :contracts)
   end
 

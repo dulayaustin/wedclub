@@ -44,6 +44,17 @@ RSpec.describe Notifications::PaymentDueScanJob, type: :job do
       expect(Notification.pluck(:account_id).uniq).to eq([ account.id ])
     end
 
+    it "leaves out a coordinator who cannot see the couple's finances" do
+      coordinator = create(:user)
+      account.account_users.find_by(user: owner).update!(role: :bride)
+      account.account_users.create!(user: coordinator, role: :coordinator)
+      add_term_due_today
+
+      described_class.perform_now
+
+      expect(Notification.pluck(:user_id)).not_to include(coordinator.id)
+    end
+
     it "builds a title, body and link from the payable" do
       add_term_due_today
       described_class.perform_now

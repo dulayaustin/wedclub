@@ -3,6 +3,7 @@ class PaymentTermsController < ApplicationController
 
   before_action :require_account
   before_action :require_event
+  before_action :require_full_access
 
   def create
     payable = find_event_resource

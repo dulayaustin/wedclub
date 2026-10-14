@@ -52,6 +52,27 @@ module AccountSessionable
     end
   end
 
+  def current_account_user
+    return @current_account_user if defined?(@current_account_user)
+
+    @current_account_user = current_account&.account_users&.find_by(user: current_user)
+  end
+
+  def limited_access?
+    return @limited_access if defined?(@limited_access)
+
+    @limited_access = current_account_user&.limited_access? || false
+  end
+
+  def require_full_access
+    return unless limited_access?
+
+    respond_to do |format|
+      format.turbo_stream { head :forbidden }
+      format.html { redirect_to app_home, alert: "You don't have access to that." }
+    end
+  end
+
   def enter_account(account)
     return root_path unless account
 

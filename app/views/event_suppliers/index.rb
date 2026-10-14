@@ -9,16 +9,18 @@ class Views::EventSuppliers::Index < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new(title: "Suppliers", actions: method(:render_add_sheet)) do
+    render Views::Layouts::Sidebar::Event.new(title: "Suppliers", actions: (method(:render_add_sheet) unless limited_access?)) do
       Table do
         TableHeader(class: "hidden md:table-header-group") do
           TableRow do
             sortable_head("Name", "name")
             sortable_head("Category", "category")
             sortable_head("Status", "status")
-            sortable_head("Cost", "cost")
-            TableHead(class: "w-px") do
-              span(class: "sr-only") { "Actions" }
+            unless limited_access?
+              sortable_head("Cost", "cost")
+              TableHead(class: "w-px") do
+                span(class: "sr-only") { "Actions" }
+              end
             end
           end
         end

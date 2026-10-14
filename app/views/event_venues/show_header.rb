@@ -17,10 +17,12 @@ class Views::EventVenues::ShowHeader < Views::Base
         Badge(variant: status_badge_variant) { @event_venue.status.humanize }
       end
 
-      div(class: "flex items-center gap-2") do
-        book_action if @event_venue.status_prospective?
-        contract_action if @event_venue.status_booked?
-        actions_menu
+      unless limited_access?
+        div(class: "flex items-center gap-2") do
+          book_action if @event_venue.status_prospective?
+          contract_action if @event_venue.status_booked?
+          actions_menu
+        end
       end
     end
   end

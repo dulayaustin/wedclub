@@ -81,12 +81,14 @@ class Views::Layouts::Sidebar::Event < Views::Base
               sidebar_tooltip "Overview"
             end
           end
-          SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: budget_plan_path, active: active_link?(budget_plan_path)) do
-              heroicon "calculator", variant: :outline, options: { class: "size-4" }
-              span { "Budget" }
+          unless limited_access?
+            SidebarMenuItem do
+              SidebarMenuButton(as: :a, href: budget_plan_path, active: active_link?(budget_plan_path)) do
+                heroicon "calculator", variant: :outline, options: { class: "size-4" }
+                span { "Budget" }
+              end
+              sidebar_tooltip "Budget"
             end
-            sidebar_tooltip "Budget"
           end
           SidebarMenuItem do
             SidebarMenuButton(as: :a, href: event_suppliers_path, active: active_link?(event_suppliers_path)) do
@@ -138,12 +140,14 @@ class Views::Layouts::Sidebar::Event < Views::Base
             end
             sidebar_tooltip "Checklists"
           end
-          SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: financial_report_path, active: active_link?(financial_report_path)) do
-              heroicon "banknotes", variant: :outline, options: { class: "size-4" }
-              span { "Financial Report" }
+          unless limited_access?
+            SidebarMenuItem do
+              SidebarMenuButton(as: :a, href: financial_report_path, active: active_link?(financial_report_path)) do
+                heroicon "banknotes", variant: :outline, options: { class: "size-4" }
+                span { "Financial Report" }
+              end
+              sidebar_tooltip "Financial Report"
             end
-            sidebar_tooltip "Financial Report"
           end
         end
       end

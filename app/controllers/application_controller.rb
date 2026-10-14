@@ -16,7 +16,7 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
-  helper_method :current_account, :current_event, :current_account_owner?
+  helper_method :current_account, :current_event, :current_account_owner?, :limited_access?
 
   def use_event_time_zone(&block)
     zone = current_event&.time_zone

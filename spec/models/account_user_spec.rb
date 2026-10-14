@@ -38,4 +38,46 @@ RSpec.describe AccountUser, type: :model do
       }.not_to raise_error
     end
   end
+
+  describe '#limited_access?' do
+    let(:account) { create(:account) }
+
+    def add_member(role:, owner: false)
+      create(:account_user, account: account, user: create(:user), role: role, owner: owner)
+    end
+
+    %w[bride groom].each do |owner_role|
+      it "limits a coordinator invited to a #{owner_role}-owned account" do
+        add_member(role: owner_role, owner: true)
+
+        expect(add_member(role: :coordinator)).to be_limited_access
+      end
+    end
+
+    it 'does not limit the couple' do
+      add_member(role: :bride, owner: true)
+
+      expect(add_member(role: :groom)).not_to be_limited_access
+    end
+
+    it 'does not limit a coordinator who owns the account' do
+      expect(add_member(role: :coordinator, owner: true)).not_to be_limited_access
+    end
+
+    it 'does not limit a coordinator in a coordinator-owned account' do
+      add_member(role: :coordinator, owner: true)
+
+      expect(add_member(role: :coordinator)).not_to be_limited_access
+    end
+
+    it 'lifts the limit once the coordinator takes ownership' do
+      bride = add_member(role: :bride, owner: true)
+      coordinator = add_member(role: :coordinator)
+
+      bride.update!(owner: false)
+      coordinator.update!(owner: true)
+
+      expect(coordinator.reload).not_to be_limited_access
+    end
+  end
 end

@@ -28,7 +28,15 @@ class Account < ApplicationRecord
   validate  :time_zone_must_be_valid
 
   def owner
-    account_users.find_by(owner: true)&.user
+    owner_membership&.user
+  end
+
+  def owner_membership
+    account_users.find_by(owner: true)
+  end
+
+  def full_access_users
+    account_users.includes(:user).reject(&:limited_access?).map(&:user)
   end
 
   def owned_by?(user)
