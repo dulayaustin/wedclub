@@ -8,7 +8,7 @@ RSpec.describe "Limited coordinator access", type: :request do
   let!(:account) do
     create(:account).tap do |record|
       record.account_users.create!(user: bride, role: :bride, owner: true)
-      record.account_users.create!(user: coordinator, role: :coordinator)
+      record.account_users.create!(user: coordinator, role: :coordinator, access_level: :limited)
     end
   end
   let!(:event) { create(:event, account: account) }
@@ -77,7 +77,7 @@ RSpec.describe "Limited coordinator access", type: :request do
     }
   end
 
-  describe "as a coordinator invited by the couple" do
+  describe "as a member with limited access" do
     before { sign_in_as(coordinator) }
 
     it "refuses every restricted endpoint" do
@@ -243,9 +243,9 @@ RSpec.describe "Limited coordinator access", type: :request do
     end
   end
 
-  describe "as a coordinator in a coordinator-owned account" do
+  describe "as a coordinator given full access" do
     before do
-      account.account_users.find_by(user: bride).update!(role: :coordinator)
+      account.account_users.find_by(user: coordinator).update!(access_level: :full)
       sign_in_as(coordinator)
     end
 

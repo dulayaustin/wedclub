@@ -18,7 +18,7 @@ module Accounts
 
       account.transaction do
         unless account.account_users.exists?(user: @user)
-          account.account_users.create!(user: @user, role: @invite.role)
+          account.account_users.create!(user: @user, role: @invite.role, access_level: @invite.access_level)
         end
         @invite.update!(accepted_at: Time.current, accepted_by: @user)
       end

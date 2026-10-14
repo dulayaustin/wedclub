@@ -8,6 +8,7 @@ RSpec.describe AccountUser, type: :model do
 
   describe 'enums' do
     it { should define_enum_for(:role).with_values(coordinator: 0, bride: 1, groom: 2) }
+    it { should define_enum_for(:access_level).with_values(full: 0, limited: 1).with_prefix.validating }
   end
 
   describe 'ownership' do
@@ -42,42 +43,23 @@ RSpec.describe AccountUser, type: :model do
   describe '#limited_access?' do
     let(:account) { create(:account) }
 
-    def add_member(role:, owner: false)
-      create(:account_user, account: account, user: create(:user), role: role, owner: owner)
+    it 'is true for a member with limited access' do
+      expect(create(:account_user, account: account, access_level: :limited)).to be_limited_access
     end
 
-    %w[bride groom].each do |owner_role|
-      it "limits a coordinator invited to a #{owner_role}-owned account" do
-        add_member(role: owner_role, owner: true)
-
-        expect(add_member(role: :coordinator)).to be_limited_access
-      end
+    it 'is false for a member with full access' do
+      expect(create(:account_user, account: account, access_level: :full)).not_to be_limited_access
     end
 
-    it 'does not limit the couple' do
-      add_member(role: :bride, owner: true)
-
-      expect(add_member(role: :groom)).not_to be_limited_access
+    it 'is false for the owner whatever the stored access level' do
+      expect(create(:account_user, :owner, account: account, access_level: :limited)).not_to be_limited_access
     end
 
-    it 'does not limit a coordinator who owns the account' do
-      expect(add_member(role: :coordinator, owner: true)).not_to be_limited_access
-    end
+    it 'rejects an unknown access level' do
+      membership = build(:account_user, account: account, access_level: 'admin')
 
-    it 'does not limit a coordinator in a coordinator-owned account' do
-      add_member(role: :coordinator, owner: true)
-
-      expect(add_member(role: :coordinator)).not_to be_limited_access
-    end
-
-    it 'lifts the limit once the coordinator takes ownership' do
-      bride = add_member(role: :bride, owner: true)
-      coordinator = add_member(role: :coordinator)
-
-      bride.update!(owner: false)
-      coordinator.update!(owner: true)
-
-      expect(coordinator.reload).not_to be_limited_access
+      expect(membership).not_to be_valid
+      expect(membership.errors[:access_level]).to be_present
     end
   end
 end

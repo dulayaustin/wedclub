@@ -2,13 +2,14 @@
 #
 # Table name: account_users
 #
-#  id         :bigint           not null, primary key
-#  owner      :boolean          default(FALSE), not null
-#  role       :integer          default(0), not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  account_id :bigint           not null
-#  user_id    :bigint           not null
+#  id           :bigint           not null, primary key
+#  access_level :integer          default("full"), not null
+#  owner        :boolean          default(FALSE), not null
+#  role         :integer          default("coordinator"), not null
+#  created_at   :datetime         not null
+#  updated_at   :datetime         not null
+#  account_id   :bigint           not null
+#  user_id      :bigint           not null
 #
 # Indexes
 #
@@ -27,15 +28,9 @@ class AccountUser < ApplicationRecord
   belongs_to :user
 
   enum :role, { coordinator: 0, bride: 1, groom: 2 }
+  enum :access_level, { full: 0, limited: 1 }, prefix: true, validate: true
 
   def limited_access?
-    coordinator? && !owner? && couple_owned_account?
-  end
-
-  private
-
-  def couple_owned_account?
-    owner_membership = account.owner_membership
-    owner_membership.present? && (owner_membership.bride? || owner_membership.groom?)
+    !owner? && access_level_limited?
   end
 end

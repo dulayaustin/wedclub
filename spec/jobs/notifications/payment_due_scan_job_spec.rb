@@ -44,10 +44,9 @@ RSpec.describe Notifications::PaymentDueScanJob, type: :job do
       expect(Notification.pluck(:account_id).uniq).to eq([ account.id ])
     end
 
-    it "leaves out a coordinator who cannot see the couple's finances" do
+    it "leaves out members with limited access" do
       coordinator = create(:user)
-      account.account_users.find_by(user: owner).update!(role: :bride)
-      account.account_users.create!(user: coordinator, role: :coordinator)
+      account.account_users.create!(user: coordinator, role: :coordinator, access_level: :limited)
       add_term_due_today
 
       described_class.perform_now

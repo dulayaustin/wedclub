@@ -17,6 +17,14 @@ RSpec.describe Accounts::AcceptCollaboratorInvite do
       expect(invite.accepted_by).to eq(invitee)
     end
 
+    it 'carries the invite access level onto the membership' do
+      invite = create(:account_collaborator_invite, account: account, access_level: :limited, email: invitee.email)
+
+      described_class.new(invite: invite, user: invitee).call
+
+      expect(account.account_users.find_by(user: invitee)).to be_limited_access
+    end
+
     it 'is idempotent when the user is already a member' do
       invite = create(:account_collaborator_invite, account: account, email: invitee.email)
       create(:account_user, account: account, user: invitee)

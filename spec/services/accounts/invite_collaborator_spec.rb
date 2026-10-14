@@ -18,6 +18,30 @@ RSpec.describe Accounts::InviteCollaborator do
         .and have_enqueued_mail(AccountCollaboratorMailer, :invite)
     end
 
+    it 'stores the requested access level' do
+      result = described_class.new(account: account, inviter: owner,
+                                   params: { email: 'c@example.com', role: 'coordinator', access_level: 'limited' }).call
+
+      expect(result.invite).to be_access_level_limited
+    end
+
+    it 'falls back to the default access level for the role' do
+      account.account_users.find_by(user: owner).update!(role: :bride)
+
+      result = described_class.new(account: account, inviter: owner,
+                                   params: { email: 'c@example.com', role: 'coordinator' }).call
+
+      expect(result.invite).to be_access_level_limited
+    end
+
+    it 'rejects an unknown access level' do
+      result = described_class.new(account: account, inviter: owner,
+                                   params: { email: 'c@example.com', role: 'coordinator', access_level: 'admin' }).call
+
+      expect(result).not_to be_success
+      expect(result.invite.errors[:access_level]).to be_present
+    end
+
     it 'rejects an email that is already a member' do
       member = create(:user, email: 'member@example.com')
       create(:account_user, account: account, user: member)

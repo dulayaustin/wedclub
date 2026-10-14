@@ -4,9 +4,10 @@
 #
 #  id             :bigint           not null, primary key
 #  accepted_at    :datetime
+#  access_level   :integer          default("full"), not null
 #  email          :string           not null
 #  expires_at     :datetime         not null
-#  role           :integer          default(0), not null
+#  role           :integer          default("coordinator"), not null
 #  token          :string           not null
 #  created_at     :datetime         not null
 #  updated_at     :datetime         not null
@@ -34,6 +35,7 @@ class AccountCollaboratorInvite < ApplicationRecord
   belongs_to :accepted_by, class_name: "User", optional: true
 
   enum :role, { coordinator: 0, bride: 1, groom: 2 }
+  enum :access_level, { full: 0, limited: 1 }, prefix: true, validate: true
 
   has_secure_token :token
 

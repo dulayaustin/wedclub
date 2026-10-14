@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Accounts::CollaboratorForm < Views::Base
+  ACCESS_LEVEL_LABELS = { "full" => "Full access", "limited" => "Limited access" }.freeze
+
   def self.dom_id = "collaborator-add-form"
 
   def self.frame_id = "#{dom_id}-frame"
@@ -54,6 +56,25 @@ class Views::Accounts::CollaboratorForm < Views::Base
         FormFieldError { @invite.errors[:role].first }
       end
 
+      FormField do
+        FormFieldLabel { "Access" }
+        Select do
+          SelectInput(name: "account_collaborator_invite[access_level]", value: selected_access_level, id: "collaborator_access_level")
+          SelectTrigger do
+            SelectValue(placeholder: "Select access", id: "collaborator_access_level") { ACCESS_LEVEL_LABELS.fetch(selected_access_level) }
+          end
+          SelectContent(outlet_id: "collaborator_access_level") do
+            SelectGroup do
+              ACCESS_LEVEL_LABELS.each do |access_level, label|
+                SelectItem(value: access_level) { label }
+              end
+            end
+          end
+        end
+        FormFieldHint { "Limited access hides the budget, costs and payments, and makes suppliers, venues and guests read-only." }
+        FormFieldError { @invite.errors[:access_level].first }
+      end
+
       Button(type: :submit, variant: :primary, class: "w-full") { "Send Invite" }
     end
   end
@@ -62,5 +83,9 @@ class Views::Accounts::CollaboratorForm < Views::Base
 
   def selected_role
     @invite.role.presence || "coordinator"
+  end
+
+  def selected_access_level
+    @invite.access_level.presence || "full"
   end
 end
