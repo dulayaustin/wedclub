@@ -14,22 +14,9 @@ class Views::Events::ShowHeader < Views::Base
       end
 
       if current_account_owner?
-        render Views::Shared::SheetFrame.new(
-          frame_id: Views::Events::Form.frame_id(@event),
-          src:      edit_event_path(@event),
-          title:    "Edit Event"
-        ) do
-          # Edit is the only action here, so a single responsive trigger beats a
-          # mobile kebab menu — and rendering the form once keeps its field ids
-          # (event_title, event_theme, …) unique in the DOM.
-          SheetTrigger do
-            # aria-label carries the name below the sm breakpoint, where the
-            # visible label collapses and the button is icon-only.
-            Button(class: "gap-1.5", aria: { label: "Edit" }) do
-              heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
-              span(class: "hidden sm:inline") { "Edit" }
-            end
-          end
+        div(class: "flex shrink-0 items-center gap-2") do
+          render_team_sheet if current_business_owner?
+          render_edit_sheet
         end
       end
     end
@@ -38,6 +25,32 @@ class Views::Events::ShowHeader < Views::Base
   def self.dom_id(event) = "event-header-#{event.id}"
 
   private
+
+  def render_team_sheet
+    render Views::Events::MembersSheet.new(event: @event) do
+      SheetTrigger do
+        Button(variant: :outline, class: "gap-1.5", aria: { label: "Team" }) do
+          heroicon "user-group", variant: :outline, options: { class: "size-4" }
+          span(class: "hidden sm:inline") { "Team" }
+        end
+      end
+    end
+  end
+
+  def render_edit_sheet
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Events::Form.frame_id(@event),
+      src:      edit_event_path(@event),
+      title:    "Edit Event"
+    ) do
+      SheetTrigger do
+        Button(class: "gap-1.5", aria: { label: "Edit" }) do
+          heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+          span(class: "hidden sm:inline") { "Edit" }
+        end
+      end
+    end
+  end
 
   # Time.zone is already the event's zone here (ApplicationController wraps every
   # request in around_action :use_event_time_zone).

@@ -4,6 +4,7 @@
 #
 #  id         :bigint           not null, primary key
 #  currency   :string           default("PHP"), not null
+#  kind       :integer          default("couple"), not null
 #  name       :string           not null
 #  time_zone  :string           default("Asia/Manila"), not null
 #  created_at :datetime         not null
@@ -21,6 +22,8 @@ class Account < ApplicationRecord
   has_many :activities, dependent: :destroy
   has_many :notifications, dependent: :destroy
 
+  enum :kind, { couple: 0, business: 1 }, validate: true
+
   validates :name, presence: true
   validates :currency, presence: true,
                        inclusion: { in: CurrencyFormatting::SUPPORTED_CURRENCIES.keys }
@@ -35,12 +38,18 @@ class Account < ApplicationRecord
     account_users.find_by(owner: true)
   end
 
-  def full_access_users
-    account_users.includes(:user).reject(&:limited_access?).map(&:user)
-  end
-
   def owned_by?(user)
     account_users.exists?(user: user, owner: true)
+  end
+
+  def full_access_memberships
+    account_users.includes(:user).reject(&:limited_access?)
+  end
+
+  def visible_events_for(user, membership: account_users.find_by(user: user))
+    return events if couple? || membership&.owner?
+
+    events.where(id: EventMember.where(user: user).select(:event_id))
   end
 
   def in_zone(&block)

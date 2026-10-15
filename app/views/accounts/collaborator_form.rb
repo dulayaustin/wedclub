@@ -56,7 +56,7 @@ class Views::Accounts::CollaboratorForm < Views::Base
           end
           SelectContent(outlet_id: "collaborator_role") do
             SelectGroup do
-              AccountCollaboratorInvite.roles.each_key do |role|
+              AccountCollaboratorInvite.roles_for(@account).each do |role|
                 SelectItem(value: role) { role.humanize }
               end
             end

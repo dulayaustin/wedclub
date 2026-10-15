@@ -34,11 +34,20 @@ class Event < ApplicationRecord
   has_many :checklists, dependent: :destroy
   has_many :checklist_groups, through: :checklists
   has_many :checklist_items, through: :checklists
+  has_many :event_members, dependent: :destroy
+  has_many :members, through: :event_members, source: :user
 
   validates :title, presence: true
   validates :total_budget, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
 
   delegate :currency, :time_zone, :in_zone, to: :account, allow_nil: true
+
+  def notifiable_users(memberships: account.full_access_memberships)
+    return memberships.map(&:user) if account.couple?
+
+    assigned_user_ids = event_members.pluck(:user_id)
+    memberships.select { |membership| membership.owner? || assigned_user_ids.include?(membership.user_id) }.map(&:user)
+  end
 
   private
 

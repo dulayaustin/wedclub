@@ -17,6 +17,7 @@ class Components::Base < Phlex::HTML
   register_value_helper :current_user
   register_value_helper :current_account
   register_value_helper :current_account_owner?
+  register_value_helper :current_business_owner?
   register_value_helper :limited_access?
   register_value_helper :visible_event_venues
   register_value_helper :current_event

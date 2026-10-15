@@ -45,10 +45,18 @@ class Users::RegistrationsController < Devise::RegistrationsController
   private
 
   def account_params
-    { name: params.dig(:event, :title) }
+    return { name: params.dig(:event, :title), kind: :couple } unless coordinator_signup?
+
+    { name: params.dig(:account, :name), kind: :business }
+  end
+
+  def coordinator_signup?
+    account_user_params[:role] == "coordinator"
   end
 
   def event_params
+    return {} if coordinator_signup?
+
     params.expect(event: [ :title, :event_date ])
   end
 

@@ -24,11 +24,10 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class AccountUser < ApplicationRecord
+  include MembershipAttributes
+
   belongs_to :account
   belongs_to :user
-
-  enum :role, { coordinator: 0, bride: 1, groom: 2 }
-  enum :access_level, { full: 0, limited: 1 }, prefix: true, validate: true
 
   def limited_access?
     !owner? && access_level_limited?

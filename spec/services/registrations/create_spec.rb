@@ -87,5 +87,25 @@ RSpec.describe Registrations::Create do
         expect { call(event_params: bad_event_params) }.not_to change(Event, :count)
       end
     end
+
+    context 'for a business account' do
+      let(:business_account_params) { { name: "Bloom & Vow Weddings", kind: :business } }
+
+      it 'creates the account without an event' do
+        result = nil
+        expect { result = call(account_params: business_account_params, event_params: {}) }
+          .to change(Account, :count).by(1)
+          .and change(Event, :count).by(0)
+
+        expect(result).to be_success
+        expect(result.account).to be_business
+      end
+    end
+
+    context 'for a couple account without an event title' do
+      it 'fails without creating anything' do
+        expect { call(event_params: { title: "" }) }.not_to change(User, :count)
+      end
+    end
   end
 end

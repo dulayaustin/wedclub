@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Views::Events::Form < Views::Base
-  def self.dom_id(event) = "event-edit-form-#{event.id}"
+  def self.dom_id(event) = event.persisted? ? "event-edit-form-#{event.id}" : "event-add-form"
 
   def self.frame_id(event) = "#{dom_id(event)}-frame"
 
@@ -50,6 +50,6 @@ class Views::Events::Form < Views::Base
 
   private
 
-  def form_url     = event_path(@event)
-  def submit_label = "Save Changes"
+  def form_url     = @event.persisted? ? event_path(@event) : events_path
+  def submit_label = @event.persisted? ? "Save Changes" : "Add Event"
 end

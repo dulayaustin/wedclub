@@ -36,11 +36,21 @@ module AccountSessionable
   end
 
   def current_account_owner?
-    current_account&.owned_by?(current_user)
+    current_account_user&.owner? || false
   end
 
   def require_account_owner
     return if current_account_owner?
+
+    deny_non_owner
+  end
+
+  def current_business_owner?
+    current_account&.business? && current_account_owner?
+  end
+
+  def require_business_owner
+    return if current_business_owner?
 
     deny_non_owner
   end
@@ -53,12 +63,14 @@ module AccountSessionable
   end
 
   def current_account_user
+    return unless current_account
     return @current_account_user if defined?(@current_account_user)
 
-    @current_account_user = current_account&.account_users&.find_by(user: current_user)
+    @current_account_user = current_account.account_users.find_by(user: current_user)
   end
 
   def limited_access?
+    return false unless current_account
     return @limited_access if defined?(@limited_access)
 
     @limited_access = current_account_user&.limited_access? || false
@@ -87,8 +99,8 @@ module AccountSessionable
     set_account_session(account)
     clear_event_session
 
-    event = account.events.order(:created_at).first
-    return root_path unless event
+    event = account.visible_events_for(current_user).order(:created_at).first
+    return account.business? ? events_path : root_path unless event
 
     set_event_session(event)
     event_path(event)
@@ -96,23 +108,35 @@ module AccountSessionable
 
   def set_event_session(event)
     session[:event_id] = event.id
+    @current_event = event
   end
 
   def clear_event_session
     session.delete(:event_id)
+    @current_event = nil
+  end
+
+  def accessible_events
+    return Event.none unless current_account
+
+    @accessible_events ||= current_account.visible_events_for(current_user, membership: current_account_user)
   end
 
   def current_event
-    @current_event ||= current_account&.events&.find_by(id: session[:event_id])
+    @current_event ||= accessible_events.find_by(id: session[:event_id])
   end
 
   def require_event
     return if current_event
 
-    event = current_account&.events&.order(:created_at)&.first
+    event = accessible_events.order(:created_at).first
     if event
       set_event_session(event)
       @current_event = event
+    elsif current_business_owner?
+      redirect_to events_path, alert: "Add your first event to get started."
+    elsif current_account&.business?
+      redirect_to events_path, alert: "You haven't been assigned to an event yet."
     else
       redirect_to root_path, alert: "Please set up an event first."
     end

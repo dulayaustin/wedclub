@@ -1,8 +1,9 @@
 class SettingsController < ApplicationController
   before_action :require_account
-  before_action :require_event
+  before_action :require_event, if: :event_panel?
 
   PANELS = %w[profile account members guest_categories supplier_categories switch_account].freeze
+  EVENT_PANELS = %w[guest_categories supplier_categories].freeze
 
   def show
     render Views::Settings::Panel.new(panel: panel, body: body_view, account: current_account), layout: false
@@ -12,6 +13,10 @@ class SettingsController < ApplicationController
 
   def panel
     @panel ||= PANELS.include?(params[:panel]) ? params[:panel] : PANELS.first
+  end
+
+  def event_panel?
+    EVENT_PANELS.include?(panel)
   end
 
   def body_view

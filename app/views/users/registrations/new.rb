@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 class Views::Users::Registrations::New < Views::Base
-  def initialize(user:, account:, event:, account_user: AccountUser.new)
+  ROLE_OPTIONS = [ [ "bride", "Bride" ], [ "groom", "Groom" ], [ "coordinator", "Coordinator" ] ].freeze
+
+  def initialize(user:, account:, event:, account_user: AccountUser.new(role: nil))
     @user = user
     @account = account
     @event = event
@@ -21,7 +23,7 @@ class Views::Users::Registrations::New < Views::Base
         end
 
         div(class: "bg-card border border-border rounded-lg shadow-sm p-8") do
-          Form(action: user_registration_path, method: :post, class: "space-y-8", data: { turbo: "false" }) do
+          Form(action: user_registration_path, method: :post, class: "space-y-8", data: { turbo: "false", controller: "business-fields" }) do
             input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
 
             section(class: "space-y-4") do
@@ -75,35 +77,75 @@ class Views::Users::Registrations::New < Views::Base
               FormField do
                 FormFieldLabel(required: true) { "Your Role" }
                 div(class: "flex gap-4") do
-                  [ [ "bride", "Bride" ], [ "groom", "Groom" ] ].each do |value, label|
+                  ROLE_OPTIONS.each do |value, label|
                     div(class: "flex items-center gap-2") do
-                      RadioButton(id: "account_user_role_#{value}", name: "account_user[role]", value: value, required: true)
+                      RadioButton(
+                        id: "account_user_role_#{value}",
+                        name: "account_user[role]",
+                        value: value,
+                        required: true,
+                        checked: @account_user.role == value,
+                        data: { business_fields_target: "role", action: "change->business-fields#toggle" }
+                      )
                       FormFieldLabel(for: "account_user_role_#{value}") { label }
                     end
                   end
                 end
                 FormFieldError { @account_user.errors[:role].first }
               end
+
+              div(hidden: !coordinator?, data: { business_fields_target: "field" }) do
+                FormField do
+                  FormFieldLabel(for: "account_name", required: true) { "Business Name" }
+                  Input(
+                    id: "account_name",
+                    type: :text,
+                    name: "account[name]",
+                    value: (@account.name.to_s if coordinator?),
+                    placeholder: "Bloom & Vow Weddings",
+                    required: coordinator?,
+                    disabled: !coordinator?,
+                    data: { business_fields_target: "input" }
+                  )
+                  FormFieldError { @account.errors[:name].first if coordinator? }
+                end
+              end
             end
 
-            Separator()
+            div(class: "space-y-8", hidden: coordinator?, data: { business_fields_target: "eventSection" }) do
+              Separator()
 
-            section(class: "space-y-4") do
-              div(class: "space-y-1") do
-                Heading(level: 2) { "Your Event" }
-                Text(class: "text-sm text-muted-foreground") { "You can change these details later." }
-              end
+              section(class: "space-y-4") do
+                div(class: "space-y-1") do
+                  Heading(level: 2) { "Your Event" }
+                  Text(class: "text-sm text-muted-foreground") { "You can change these details later." }
+                end
 
-              FormField do
-                FormFieldLabel(for: "event_title", required: true) { "Event Name" }
-                Input(id: "event_title", type: :text, name: "event[title]", value: @event.title.to_s, placeholder: "Smith & Jones Wedding", required: true)
-                FormFieldError { @event.errors[:title].first || @account.errors[:name].first }
-              end
+                FormField do
+                  FormFieldLabel(for: "event_title", required: true) { "Event Name" }
+                  Input(
+                    id: "event_title",
+                    type: :text,
+                    name: "event[title]",
+                    value: @event.title.to_s,
+                    placeholder: "Smith & Jones Wedding",
+                    required: true,
+                    disabled: coordinator?
+                  )
+                  FormFieldError { @event.errors[:title].first || (@account.errors[:name].first unless coordinator?) }
+                end
 
-              FormField do
-                FormFieldLabel(for: "event_event_date") { "Event Date" }
-                Input(id: "event_event_date", type: :date, name: "event[event_date]", value: @event.event_date&.to_date&.to_s)
-                FormFieldError { @event.errors[:event_date].first }
+                FormField do
+                  FormFieldLabel(for: "event_event_date") { "Event Date" }
+                  Input(
+                    id: "event_event_date",
+                    type: :date,
+                    name: "event[event_date]",
+                    value: @event.event_date&.to_date&.to_s,
+                    disabled: coordinator?
+                  )
+                  FormFieldError { @event.errors[:event_date].first }
+                end
               end
             end
 
@@ -119,5 +161,11 @@ class Views::Users::Registrations::New < Views::Base
         end
       end
     end
+  end
+
+  private
+
+  def coordinator?
+    @account_user.coordinator?
   end
 end

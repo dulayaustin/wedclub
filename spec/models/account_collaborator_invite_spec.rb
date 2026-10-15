@@ -86,4 +86,17 @@ RSpec.describe AccountCollaboratorInvite, type: :model do
       expect(described_class.default_access_level_for('groom')).to eq('full')
     end
   end
+
+  describe 'roles offered by the account' do
+    it 'only invites coordinators into a business account' do
+      invite = build(:account_collaborator_invite, account: create(:account, :business), role: :bride)
+
+      expect(invite).not_to be_valid
+      expect(invite.errors[:role]).to include("is not available for this account")
+    end
+
+    it 'invites any role into a couple account' do
+      expect(build(:account_collaborator_invite, account: create(:account), role: :groom)).to be_valid
+    end
+  end
 end
