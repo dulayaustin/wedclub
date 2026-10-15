@@ -4,7 +4,7 @@ RSpec.describe "Sheet frame panels", type: :request do
   include Devise::Test::IntegrationHelpers
 
   let(:user)     { create(:user) }
-  let!(:account) { create(:account).tap { |record| record.account_users.create!(user: user, owner: true) } }
+  let!(:account) { create(:account, :business).tap { |record| record.account_users.create!(user: user, owner: true) } }
   let!(:event)   { create(:event, account: account) }
 
   let!(:event_supplier)   { create(:event_supplier, :booked, event: event) }
@@ -51,6 +51,8 @@ RSpec.describe "Sheet frame panels", type: :request do
       "budget item edit"        => [ edit_budget_item_path(budget_item), Views::BudgetItems::Form.frame_id(budget_item) ],
       "total budget"            => [ edit_budget_plan_path, Views::BudgetPlans::TotalBudgetForm.frame_id ],
       "event edit"              => [ edit_event_path(event), Views::Events::Form.frame_id(event) ],
+      "event new"               => [ new_event_path, Views::Events::Form.frame_id(Event.new) ],
+      "event team"              => [ event_members_path(event), Views::Events::MembersList.frame_id(event) ],
       "profile edit"            => [ edit_profile_path, Views::Users::Form.frame_id ],
       "account edit"            => [ edit_account_path(account), Views::Accounts::Form.frame_id ],
       "collaborator invite"     => [ new_account_collaborator_path(account), Views::Accounts::CollaboratorForm.frame_id ],

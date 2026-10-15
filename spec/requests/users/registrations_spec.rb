@@ -25,7 +25,7 @@ RSpec.describe "Users::Registrations", type: :request do
           event_date: 1.year.from_now.to_date.to_s
         },
         account_user: {
-          role: "coordinator"
+          role: "bride"
         }
       }
     end
@@ -74,6 +74,55 @@ RSpec.describe "Users::Registrations", type: :request do
       it "records when the user accepted the terms and privacy policy" do
         post user_registration_path, params: valid_params
         expect(User.last.terms_accepted_at).to be_within(1.minute).of(Time.current)
+      end
+    end
+
+    context "as a bride or groom" do
+      it "creates a couple account named after the event" do
+        post user_registration_path, params: valid_params
+
+        account = Account.last
+        expect(account).to be_couple
+        expect(account.name).to eq("Smith & Jones Wedding")
+        expect(account.account_users.sole).to have_attributes(role: "bride", owner: true)
+      end
+    end
+
+    context "as a coordinator" do
+      let(:coordinator_params) do
+        valid_params.deep_merge(account_user: { role: "coordinator" }, account: { name: "Bloom & Vow Weddings" })
+      end
+
+      it "creates a business account named after the business, owned by the coordinator" do
+        expect { post user_registration_path, params: coordinator_params }.to change(Account, :count).by(1)
+
+        account = Account.last
+        expect(account).to be_business
+        expect(account.name).to eq("Bloom & Vow Weddings")
+        expect(account.account_users.sole).to have_attributes(role: "coordinator", owner: true)
+      end
+
+      it "does not create an event, even if event fields are sent" do
+        expect {
+          post user_registration_path, params: coordinator_params
+        }.to change(Account, :count).by(1).and change(Event, :count).by(0)
+
+        expect(response).to redirect_to(new_user_session_path)
+      end
+
+      it "signs up without any event fields" do
+        expect {
+          post user_registration_path, params: coordinator_params.except(:event)
+        }.to change(Account, :count).by(1)
+      end
+
+      it "requires a business name" do
+        expect {
+          post user_registration_path, params: coordinator_params.deep_merge(account: { name: "" })
+        }.not_to change(User, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include(ERB::Util.html_escape("can't be blank"))
       end
     end
 

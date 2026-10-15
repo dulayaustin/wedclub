@@ -45,6 +45,16 @@ module AccountSessionable
     deny_non_owner
   end
 
+  def current_business_owner?
+    current_account&.business? && current_account_owner?
+  end
+
+  def require_business_owner
+    return if current_business_owner?
+
+    deny_non_owner
+  end
+
   def deny_non_owner(redirect: nil)
     respond_to do |format|
       format.turbo_stream { head :forbidden }
@@ -87,8 +97,8 @@ module AccountSessionable
     set_account_session(account)
     clear_event_session
 
-    event = account.events.order(:created_at).first
-    return root_path unless event
+    event = account.visible_events_for(current_user).order(:created_at).first
+    return account.business? ? events_path : root_path unless event
 
     set_event_session(event)
     event_path(event)
@@ -102,17 +112,27 @@ module AccountSessionable
     session.delete(:event_id)
   end
 
+  def accessible_events
+    return Event.none unless current_account
+
+    @accessible_events ||= current_account.visible_events_for(current_user)
+  end
+
   def current_event
-    @current_event ||= current_account&.events&.find_by(id: session[:event_id])
+    @current_event ||= accessible_events.find_by(id: session[:event_id])
   end
 
   def require_event
     return if current_event
 
-    event = current_account&.events&.order(:created_at)&.first
+    event = accessible_events.order(:created_at).first
     if event
       set_event_session(event)
       @current_event = event
+    elsif current_business_owner?
+      redirect_to events_path, alert: "Add your first event to get started."
+    elsif current_account&.business?
+      redirect_to events_path, alert: "You haven't been assigned to an event yet."
     else
       redirect_to root_path, alert: "Please set up an event first."
     end

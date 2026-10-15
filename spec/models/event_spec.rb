@@ -56,4 +56,34 @@ RSpec.describe Event, type: :model do
       expect(event.checklists.pluck(:name)).to match_array(Checklist::DEFAULT_CHECKLISTS)
     end
   end
+
+  describe '#notifiable_users' do
+    let(:owner)            { create(:user) }
+    let(:assigned_staff)   { create(:user) }
+    let(:unassigned_staff) { create(:user) }
+    let(:limited_staff)    { create(:user) }
+
+    def add_members(account)
+      account.account_users.create!(user: owner, role: :coordinator, owner: true)
+      account.account_users.create!(user: assigned_staff, role: :coordinator, access_level: :full)
+      account.account_users.create!(user: unassigned_staff, role: :coordinator, access_level: :full)
+      account.account_users.create!(user: limited_staff, role: :coordinator, access_level: :limited)
+    end
+
+    it 'notifies every full-access member of a couple account' do
+      account = create(:account).tap { |record| add_members(record) }
+      event = create(:event, account: account)
+
+      expect(event.notifiable_users).to contain_exactly(owner, assigned_staff, unassigned_staff)
+    end
+
+    it 'notifies the owner and assigned full-access staff of a business account' do
+      account = create(:account, :business).tap { |record| add_members(record) }
+      event = create(:event, account: account)
+      create(:event_member, event: event, user: assigned_staff)
+      create(:event_member, event: event, user: limited_staff)
+
+      expect(event.notifiable_users).to contain_exactly(owner, assigned_staff)
+    end
+  end
 end

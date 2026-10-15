@@ -5,8 +5,8 @@ class Views::Settings::Panel < Views::Base
     { key: "profile",             label: "Profile",             icon: "user-circle" },
     { key: "account",             label: "Account Details",     icon: "identification" },
     { key: "members",             label: "Members",             icon: "users" },
-    { key: "guest_categories",    label: "Guest Categories",    icon: "tag" },
-    { key: "supplier_categories", label: "Supplier Categories", icon: "tag" },
+    { key: "guest_categories",    label: "Guest Categories",    icon: "tag", event_scoped: true },
+    { key: "supplier_categories", label: "Supplier Categories", icon: "tag", event_scoped: true },
     { key: "switch_account",      label: "Switch Account",      icon: "arrows-right-left" }
   ].freeze
 
@@ -41,7 +41,7 @@ class Views::Settings::Panel < Views::Base
       aria: { label: "Settings sections" },
       class: "flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-60 md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-e"
     ) do
-      NAV.each { |item| render_nav_link(item) }
+      NAV.each { |item| render_nav_link(item) unless item[:event_scoped] && current_event.nil? }
     end
   end
 

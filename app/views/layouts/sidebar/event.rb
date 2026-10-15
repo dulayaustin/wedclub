@@ -72,83 +72,16 @@ class Views::Layouts::Sidebar::Event < Views::Base
       SidebarGroupLabel { "Event" }
       SidebarGroupContent do
         SidebarMenu do
-          if current_event
+          if current_account&.business?
             SidebarMenuItem do
-              SidebarMenuButton(as: :a, href: event_path(current_event), active: active_link?(event_path(current_event), exact: true)) do
-                heroicon "squares-2x2", variant: :outline, options: { class: "size-4" }
-                span { "Overview" }
+              SidebarMenuButton(as: :a, href: events_path, active: active_link?(events_path, exact: true)) do
+                heroicon "calendar-days", variant: :outline, options: { class: "size-4" }
+                span { "All Events" }
               end
-              sidebar_tooltip "Overview"
+              sidebar_tooltip "All Events"
             end
           end
-          unless limited_access?
-            SidebarMenuItem do
-              SidebarMenuButton(as: :a, href: budget_plan_path, active: active_link?(budget_plan_path)) do
-                heroicon "calculator", variant: :outline, options: { class: "size-4" }
-                span { "Budget" }
-              end
-              sidebar_tooltip "Budget"
-            end
-          end
-          SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: event_suppliers_path, active: active_link?(event_suppliers_path)) do
-              heroicon "briefcase", variant: :outline, options: { class: "size-4" }
-              span { "Suppliers" }
-            end
-            sidebar_tooltip "Suppliers"
-          end
-          SidebarMenuItem do
-            Collapsible(open: venues_menu_open?, class: "group/venues") do
-              SidebarMenuButton(as: :a, href: event_venues_path, active: active_link?(event_venues_path, exact: true)) do
-                heroicon "map-pin", variant: :outline, options: { class: "size-4" }
-                span { "Venues" }
-              end
-              sidebar_tooltip "Venues"
-              SidebarMenuAction(data: { action: "click->ruby-ui--collapsible#toggle" }) do
-                heroicon "chevron-up", variant: :outline, options: {
-                  class: "cursor-pointer transition-transform duration-200 " \
-                         "group-has-[[data-ruby-ui--collapsible-target=content]:not(.hidden)]/venues:rotate-180"
-                }
-              end
-              CollapsibleContent do
-                SidebarMenuSub do
-                  SidebarMenuSubItem do
-                    SidebarMenuSubButton(as: :a, href: venue_href("ceremony"), active: active_link?(venue_href("ceremony"))) do
-                      span { "Ceremony" }
-                    end
-                  end
-                  SidebarMenuSubItem do
-                    SidebarMenuSubButton(as: :a, href: venue_href("reception"), active: active_link?(venue_href("reception"))) do
-                      span { "Reception" }
-                    end
-                  end
-                end
-              end
-            end
-          end
-          SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: guests_path, active: active_link?(guests_path)) do
-              heroicon "users", variant: :outline, options: { class: "size-4" }
-              span { "Guests" }
-            end
-            sidebar_tooltip "Guests"
-          end
-          SidebarMenuItem do
-            SidebarMenuButton(as: :a, href: checklists_path, active: active_link?(checklists_path)) do
-              heroicon "clipboard-document-check", variant: :outline, options: { class: "size-4" }
-              span { "Checklists" }
-            end
-            sidebar_tooltip "Checklists"
-          end
-          unless limited_access?
-            SidebarMenuItem do
-              SidebarMenuButton(as: :a, href: financial_report_path, active: active_link?(financial_report_path)) do
-                heroicon "banknotes", variant: :outline, options: { class: "size-4" }
-                span { "Financial Report" }
-              end
-              sidebar_tooltip "Financial Report"
-            end
-          end
+          render_event_items if current_event
         end
       end
     end
@@ -160,6 +93,84 @@ class Views::Layouts::Sidebar::Event < Views::Base
         SidebarMenu do
           SidebarMenuItem { render_settings_dialog }
         end
+      end
+    end
+  end
+
+  def render_event_items
+    SidebarMenuItem do
+      SidebarMenuButton(as: :a, href: event_path(current_event), active: active_link?(event_path(current_event), exact: true)) do
+        heroicon "squares-2x2", variant: :outline, options: { class: "size-4" }
+        span { "Overview" }
+      end
+      sidebar_tooltip "Overview"
+    end
+    unless limited_access?
+      SidebarMenuItem do
+        SidebarMenuButton(as: :a, href: budget_plan_path, active: active_link?(budget_plan_path)) do
+          heroicon "calculator", variant: :outline, options: { class: "size-4" }
+          span { "Budget" }
+        end
+        sidebar_tooltip "Budget"
+      end
+    end
+    SidebarMenuItem do
+      SidebarMenuButton(as: :a, href: event_suppliers_path, active: active_link?(event_suppliers_path)) do
+        heroicon "briefcase", variant: :outline, options: { class: "size-4" }
+        span { "Suppliers" }
+      end
+      sidebar_tooltip "Suppliers"
+    end
+    SidebarMenuItem do
+      Collapsible(open: venues_menu_open?, class: "group/venues") do
+        SidebarMenuButton(as: :a, href: event_venues_path, active: active_link?(event_venues_path, exact: true)) do
+          heroicon "map-pin", variant: :outline, options: { class: "size-4" }
+          span { "Venues" }
+        end
+        sidebar_tooltip "Venues"
+        SidebarMenuAction(data: { action: "click->ruby-ui--collapsible#toggle" }) do
+          heroicon "chevron-up", variant: :outline, options: {
+            class: "cursor-pointer transition-transform duration-200 " \
+                   "group-has-[[data-ruby-ui--collapsible-target=content]:not(.hidden)]/venues:rotate-180"
+          }
+        end
+        CollapsibleContent do
+          SidebarMenuSub do
+            SidebarMenuSubItem do
+              SidebarMenuSubButton(as: :a, href: venue_href("ceremony"), active: active_link?(venue_href("ceremony"))) do
+                span { "Ceremony" }
+              end
+            end
+            SidebarMenuSubItem do
+              SidebarMenuSubButton(as: :a, href: venue_href("reception"), active: active_link?(venue_href("reception"))) do
+                span { "Reception" }
+              end
+            end
+          end
+        end
+      end
+    end
+    SidebarMenuItem do
+      SidebarMenuButton(as: :a, href: guests_path, active: active_link?(guests_path)) do
+        heroicon "users", variant: :outline, options: { class: "size-4" }
+        span { "Guests" }
+      end
+      sidebar_tooltip "Guests"
+    end
+    SidebarMenuItem do
+      SidebarMenuButton(as: :a, href: checklists_path, active: active_link?(checklists_path)) do
+        heroicon "clipboard-document-check", variant: :outline, options: { class: "size-4" }
+        span { "Checklists" }
+      end
+      sidebar_tooltip "Checklists"
+    end
+    unless limited_access?
+      SidebarMenuItem do
+        SidebarMenuButton(as: :a, href: financial_report_path, active: active_link?(financial_report_path)) do
+          heroicon "banknotes", variant: :outline, options: { class: "size-4" }
+          span { "Financial Report" }
+        end
+        sidebar_tooltip "Financial Report"
       end
     end
   end

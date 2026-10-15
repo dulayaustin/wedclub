@@ -84,4 +84,46 @@ RSpec.describe Account, type: :model do
       expect(captured).to eq('Asia/Tokyo')
     end
   end
+
+  describe '#visible_events_for' do
+    let(:owner)    { create(:user) }
+    let(:employee) { create(:user) }
+
+    context 'in a couple account' do
+      let(:account) { create(:account) }
+      let!(:event)  { create(:event, account: account) }
+
+      it 'shows every event to any member' do
+        account.account_users.create!(user: employee, role: :coordinator, access_level: :limited)
+
+        expect(account.visible_events_for(employee)).to contain_exactly(event)
+      end
+    end
+
+    context 'in a business account' do
+      let(:account) { create(:account, :business) }
+      let!(:assigned_event)   { create(:event, account: account) }
+      let!(:unassigned_event) { create(:event, account: account) }
+
+      before do
+        account.account_users.create!(user: owner, role: :coordinator, owner: true)
+        account.account_users.create!(user: employee, role: :coordinator)
+        create(:event_member, event: assigned_event, user: employee)
+      end
+
+      it 'shows every event to the owner' do
+        expect(account.visible_events_for(owner)).to contain_exactly(assigned_event, unassigned_event)
+      end
+
+      it 'shows an employee only the events they are assigned to' do
+        expect(account.visible_events_for(employee)).to contain_exactly(assigned_event)
+      end
+
+      it 'ignores assignments in other accounts' do
+        create(:event_member, user: employee)
+
+        expect(account.visible_events_for(employee)).to contain_exactly(assigned_event)
+      end
+    end
+  end
 end

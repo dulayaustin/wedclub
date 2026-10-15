@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_14_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_15_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -53,6 +53,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_14_000000) do
     t.string "name", null: false
     t.string "time_zone", default: "Asia/Manila", null: false
     t.datetime "updated_at", null: false
+    t.integer "kind", default: 0, null: false
   end
 
   create_table "active_storage_attachments", force: :cascade do |t|
@@ -188,6 +189,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_14_000000) do
     t.string "role"
     t.datetime "updated_at", null: false
     t.index ["contactable_type", "contactable_id"], name: "index_contact_people_on_contactable"
+  end
+
+  create_table "event_members", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.bigint "user_id", null: false
+    t.integer "role", default: 0, null: false
+    t.integer "access_level", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id", "user_id"], name: "index_event_members_on_event_id_and_user_id", unique: true
+    t.index ["event_id"], name: "index_event_members_on_event_id"
+    t.index ["user_id"], name: "index_event_members_on_user_id"
   end
 
   create_table "event_suppliers", force: :cascade do |t|
@@ -359,6 +372,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_14_000000) do
   add_foreign_key "checklist_items", "checklists"
   add_foreign_key "checklists", "events"
   add_foreign_key "contact_channels", "contact_people"
+  add_foreign_key "event_members", "events"
+  add_foreign_key "event_members", "users"
   add_foreign_key "event_suppliers", "events"
   add_foreign_key "event_suppliers", "supplier_categories"
   add_foreign_key "event_venues", "events"

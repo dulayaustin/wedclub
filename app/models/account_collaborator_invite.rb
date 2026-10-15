@@ -49,6 +49,11 @@ class AccountCollaboratorInvite < ApplicationRecord
   validates :email, presence: true, format: { with: Devise.email_regexp }
   validates :role, presence: true
   validate :recipient_not_already_member, on: :create
+  validate :role_offered_by_account
+
+  def self.roles_for(account)
+    account.business? ? %w[coordinator] : roles.keys
+  end
 
   def self.default_access_level_for(role)
     role.to_s == "coordinator" ? "limited" : "full"
@@ -66,6 +71,12 @@ class AccountCollaboratorInvite < ApplicationRecord
 
   def set_expiry
     self.expires_at ||= EXPIRES_IN.from_now
+  end
+
+  def role_offered_by_account
+    return if role.blank? || account.nil?
+
+    errors.add(:role, "is not available for this account") unless self.class.roles_for(account).include?(role)
   end
 
   def recipient_not_already_member

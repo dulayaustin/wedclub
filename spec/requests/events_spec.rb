@@ -30,10 +30,10 @@ RSpec.describe "Events", type: :request do
       expect(response).to have_http_status(:success)
     end
 
-    it "returns 404 for event belonging to another account" do
+    it "redirects to the events list for an event belonging to another account" do
       other_event = create(:event)
       get event_path(other_event)
-      expect(response).to have_http_status(:not_found)
+      expect(response).to redirect_to(events_path)
     end
 
     it "keeps the overview query count flat as payment terms are added" do
