@@ -58,6 +58,23 @@ RSpec.describe "Business account events", type: :request do
       expect(count_queries { get events_path }).to eq(baseline)
     end
 
+    it "shows the event being switched to in the sidebar on the same request" do
+      get event_path(assigned_event)
+      get event_path(unassigned_event)
+
+      sidebar_event = Nokogiri::HTML(response.body).at_css("##{Views::Layouts::Sidebar::Event.current_event_dom_id}")
+      expect(sidebar_event.text).to include(unassigned_event.title)
+      expect(response.body).to include(%(href="#{event_path(unassigned_event)}"))
+    end
+
+    it "marks the event being viewed on the events list" do
+      get event_path(unassigned_event)
+      get events_path
+
+      current_rows = Nokogiri::HTML(response.body).css("tr[aria-current='true']").map { |row| row["id"] }
+      expect(current_rows).to eq([ Views::Events::Row.dom_id(unassigned_event) ])
+    end
+
     it "creates an event" do
       expect {
         post events_path, params: { event: { title: "Cruz Wedding", event_date: "2027-02-14" } }, as: :turbo_stream
@@ -209,6 +226,14 @@ RSpec.describe "Business account events", type: :request do
       create(:event, account: couple_account)
       sign_in bride
       post account_session_path, params: { account_id: couple_account.id }
+    end
+
+    it "keeps the plain event sidebar without the Viewing block or All Events" do
+      get event_path(couple_account.events.sole)
+
+      document = Nokogiri::HTML(response.body)
+      expect(document.at_css("##{Views::Layouts::Sidebar::Event.current_event_dom_id}")).to be_nil
+      expect(document.css("a[href='#{events_path}']")).to be_empty
     end
 
     it "does not allow creating more events" do

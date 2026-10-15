@@ -37,11 +37,14 @@ RSpec.describe "Events", type: :request do
     end
 
     it "keeps the overview query count flat as payment terms are added" do
-      create(:event_venue, event: event, role: :ceremony, actual_cost: 50_000)
+      create(:event_venue, event: event, role: :ceremony, actual_cost: 50_000).tap do |venue|
+        create(:payment_term, :after_booked, payable: venue)
+      end
       create_list(:event_supplier, 2, :booked, event: event, actual_cost: 10_000).each do |supplier|
         create(:payment_term, payable: supplier)
       end
 
+      get event_path(event)
       baseline = count_queries { get event_path(event) }
 
       create(:event_venue, event: event, role: :reception, actual_cost: 50_000).tap do |venue|

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Layouts::Sidebar::Event < Views::Base
+  def self.current_event_dom_id = "sidebar-current-event"
+
   def initialize(title: nil, subtitle: nil, actions: nil, header: nil)
     @title = title
     @subtitle = subtitle
@@ -62,38 +64,47 @@ class Views::Layouts::Sidebar::Event < Views::Base
       div(class: "h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold shrink-0") { "W" }
       span(class: "font-semibold group-data-[collapsible=icon]:hidden") { "wedclub" }
     end
-    if current_event
+    if current_event && !current_account.business?
       p(class: "text-xs text-sidebar-foreground/70 truncate px-2 group-data-[collapsible=icon]:hidden") { current_event.title }
     end
   end
 
   def render_nav
-    SidebarGroup do
-      SidebarGroupLabel { "Event" }
-      SidebarGroupContent do
-        SidebarMenu do
-          if current_account&.business?
-            SidebarMenuItem do
-              SidebarMenuButton(as: :a, href: events_path, active: active_link?(events_path, exact: true)) do
-                heroicon "calendar-days", variant: :outline, options: { class: "size-4" }
-                span { "All Events" }
-              end
-              sidebar_tooltip "All Events"
-            end
-          end
-          render_event_items if current_event
+    if current_event
+      SidebarGroup do
+        current_account.business? ? render_current_event : SidebarGroupLabel { "Event" }
+        SidebarGroupContent do
+          SidebarMenu { render_event_items }
         end
       end
-    end
 
-    SidebarSeparator()
+      SidebarSeparator()
+    end
 
     SidebarGroup do
       SidebarGroupContent do
         SidebarMenu do
+          render_all_events_item if current_account&.business?
           SidebarMenuItem { render_settings_dialog }
         end
       end
+    end
+  end
+
+  def render_current_event
+    div(id: self.class.current_event_dom_id, class: "px-2 pb-2 group-data-[collapsible=icon]:hidden") do
+      p(class: "text-xs text-sidebar-foreground/70") { "Viewing" }
+      p(class: "truncate text-sm font-semibold text-sidebar-foreground", title: current_event.title) { current_event.title }
+    end
+  end
+
+  def render_all_events_item
+    SidebarMenuItem do
+      SidebarMenuButton(as: :a, href: events_path, active: active_link?(events_path, exact: true)) do
+        heroicon "calendar-days", variant: :outline, options: { class: "size-4" }
+        span { "All Events" }
+      end
+      sidebar_tooltip "All Events"
     end
   end
 

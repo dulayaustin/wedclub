@@ -108,10 +108,12 @@ module AccountSessionable
 
   def set_event_session(event)
     session[:event_id] = event.id
+    @current_event = event
   end
 
   def clear_event_session
     session.delete(:event_id)
+    @current_event = nil
   end
 
   def accessible_events
