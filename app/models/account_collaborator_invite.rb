@@ -30,14 +30,13 @@
 #  fk_rails_...  (inviter_id => users.id)
 #
 class AccountCollaboratorInvite < ApplicationRecord
+  include MembershipAttributes
+
   EXPIRES_IN = 14.days
 
   belongs_to :account
   belongs_to :inviter, class_name: "User"
   belongs_to :accepted_by, class_name: "User", optional: true
-
-  enum :role, { coordinator: 0, bride: 1, groom: 2 }
-  enum :access_level, { full: 0, limited: 1 }, prefix: true, validate: true
 
   has_secure_token :token
 

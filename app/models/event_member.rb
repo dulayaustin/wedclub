@@ -2,13 +2,11 @@
 #
 # Table name: event_members
 #
-#  id           :bigint           not null, primary key
-#  access_level :integer          default("full"), not null
-#  role         :integer          default("coordinator"), not null
-#  created_at   :datetime         not null
-#  updated_at   :datetime         not null
-#  event_id     :bigint           not null
-#  user_id      :bigint           not null
+#  id         :bigint           not null, primary key
+#  created_at :datetime         not null
+#  updated_at :datetime         not null
+#  event_id   :bigint           not null
+#  user_id    :bigint           not null
 #
 # Indexes
 #
@@ -24,9 +22,6 @@
 class EventMember < ApplicationRecord
   belongs_to :event
   belongs_to :user
-
-  enum :role, { coordinator: 0, bride: 1, groom: 2 }
-  enum :access_level, { full: 0, limited: 1 }, prefix: true, validate: true
 
   validates :user_id, uniqueness: { scope: :event_id }
 end

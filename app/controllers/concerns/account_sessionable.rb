@@ -36,7 +36,7 @@ module AccountSessionable
   end
 
   def current_account_owner?
-    current_account&.owned_by?(current_user)
+    current_account_user&.owner? || false
   end
 
   def require_account_owner
@@ -63,12 +63,14 @@ module AccountSessionable
   end
 
   def current_account_user
+    return unless current_account
     return @current_account_user if defined?(@current_account_user)
 
-    @current_account_user = current_account&.account_users&.find_by(user: current_user)
+    @current_account_user = current_account.account_users.find_by(user: current_user)
   end
 
   def limited_access?
+    return false unless current_account
     return @limited_access if defined?(@limited_access)
 
     @limited_access = current_account_user&.limited_access? || false
@@ -115,7 +117,7 @@ module AccountSessionable
   def accessible_events
     return Event.none unless current_account
 
-    @accessible_events ||= current_account.visible_events_for(current_user)
+    @accessible_events ||= current_account.visible_events_for(current_user, membership: current_account_user)
   end
 
   def current_event

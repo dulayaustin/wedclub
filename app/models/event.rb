@@ -42,8 +42,7 @@ class Event < ApplicationRecord
 
   delegate :currency, :time_zone, :in_zone, to: :account, allow_nil: true
 
-  def notifiable_users
-    memberships = account.account_users.includes(:user).reject(&:limited_access?)
+  def notifiable_users(memberships: account.full_access_memberships)
     return memberships.map(&:user) if account.couple?
 
     assigned_user_ids = event_members.pluck(:user_id)

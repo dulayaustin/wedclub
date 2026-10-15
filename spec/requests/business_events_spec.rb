@@ -78,7 +78,7 @@ RSpec.describe "Business account events", type: :request do
         post event_members_path(unassigned_event), params: { event_member: { user_id: employee.id } }, as: :turbo_stream
       }.to change(unassigned_event.event_members, :count).by(1)
 
-      expect(unassigned_event.event_members.sole).to have_attributes(user: employee, role: "coordinator", access_level: "full")
+      expect(unassigned_event.event_members.sole.user).to eq(employee)
     end
 
     it "does not assign someone outside the business" do
@@ -105,6 +105,15 @@ RSpec.describe "Business account events", type: :request do
       get events_path
 
       expect(event_row_ids).to eq([ Views::Events::Row.dom_id(assigned_event) ])
+    end
+
+    it "follows the access level the owner sets on their account membership" do
+      account.account_users.find_by(user: employee).update!(access_level: :limited)
+
+      get event_path(assigned_event)
+      get budget_plan_path
+
+      expect(response).to redirect_to(event_path(assigned_event))
     end
 
     it "opens an assigned event" do

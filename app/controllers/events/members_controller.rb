@@ -2,6 +2,8 @@ class Events::MembersController < ApplicationController
   before_action :require_account
   before_action :require_business_owner
   before_action :set_event
+  before_action :set_employee, only: :create
+  before_action :set_event_member, only: :destroy
   before_action :require_turbo_frame, only: :index
 
   def index
@@ -9,25 +11,18 @@ class Events::MembersController < ApplicationController
   end
 
   def create
-    account_user = current_account.account_users.where(owner: false).find_by(user_id: member_params[:user_id])
-    event_member = @event.event_members.new(user: account_user&.user, access_level: account_user&.access_level)
+    event_member = @event.event_members.new(user: @employee)
 
-    if account_user && event_member.save
-      respond_with_refresh(@event, notice: "#{account_user.user.full_name} assigned to #{@event.title}.")
+    if event_member.save
+      respond_with_refresh(@event, notice: "#{@employee.full_name} assigned to #{@event.title}.")
     else
       respond_with_refresh_error(@event, alert: "Could not assign team member.")
     end
   end
 
   def destroy
-    event_member = @event.event_members.includes(:user).find_by(user_id: params[:id])
-
-    if event_member
-      event_member.destroy
-      respond_with_refresh(@event, notice: "#{event_member.user.full_name} removed from #{@event.title}.")
-    else
-      respond_with_refresh_error(@event, alert: "Team member not found.")
-    end
+    @event_member.destroy
+    respond_with_refresh(@event, notice: "#{@event_member.user.full_name} removed from #{@event.title}.")
   end
 
   private
@@ -40,6 +35,16 @@ class Events::MembersController < ApplicationController
       format.turbo_stream { head :not_found }
       format.html { redirect_to events_path, alert: "Event not found." }
     end
+  end
+
+  def set_employee
+    @employee = current_account.account_users.where(owner: false).find_by(user_id: member_params[:user_id])&.user
+    respond_with_refresh_error(@event, alert: "Team member not found.") unless @employee
+  end
+
+  def set_event_member
+    @event_member = @event.event_members.includes(:user).find_by(user_id: params[:id])
+    respond_with_refresh_error(@event, alert: "Team member not found.") unless @event_member
   end
 
   def sheet_frame_fallback_path = events_path

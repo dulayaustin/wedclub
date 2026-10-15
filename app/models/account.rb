@@ -42,8 +42,12 @@ class Account < ApplicationRecord
     account_users.exists?(user: user, owner: true)
   end
 
-  def visible_events_for(user)
-    return events if couple? || owned_by?(user)
+  def full_access_memberships
+    account_users.includes(:user).reject(&:limited_access?)
+  end
+
+  def visible_events_for(user, membership: account_users.find_by(user: user))
+    return events if couple? || membership&.owner?
 
     events.where(id: EventMember.where(user: user).select(:event_id))
   end

@@ -194,8 +194,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_15_000100) do
   create_table "event_members", force: :cascade do |t|
     t.bigint "event_id", null: false
     t.bigint "user_id", null: false
-    t.integer "role", default: 0, null: false
-    t.integer "access_level", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["event_id", "user_id"], name: "index_event_members_on_event_id_and_user_id", unique: true

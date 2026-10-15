@@ -40,6 +40,7 @@ module Notifications
       hits = PaymentTerms::DueScan.new(account: account).call.hits
       return if hits.empty?
 
+      memberships = account.full_access_memberships
       users_by_event = {}
 
       hits.each do |hit|
@@ -47,7 +48,7 @@ module Notifications
         next if activity.nil?
 
         event = hit.payment_term.payable.event
-        activity.notify!(users_by_event[event.id] ||= event.notifiable_users)
+        activity.notify!(users_by_event[event.id] ||= event.notifiable_users(memberships: memberships))
       end
     end
 
