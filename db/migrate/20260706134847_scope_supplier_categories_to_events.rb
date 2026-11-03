@@ -12,7 +12,7 @@ class ScopeSupplierCategoriesToEvents < ActiveRecord::Migration[8.1]
   end
 
   def down
-    remove_index  :supplier_categories, [ :event_id, :name ]
+    remove_index :supplier_categories, [ :event_id, :name ]
     remove_reference :supplier_categories, :event, foreign_key: true
     add_column    :supplier_categories, :status, :integer, null: false, default: 0
     add_index     :supplier_categories, :name, unique: true
