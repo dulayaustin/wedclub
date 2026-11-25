@@ -21,7 +21,7 @@ class Views::Shared::PublicHeader < Views::Base
 
   def render_logo
     a(href: root_path, class: "inline-flex items-center gap-2 text-foreground no-underline") do
-      div(class: "h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold") { "W" }
+      render Components::Logo.new(class_name: "size-8")
       span(class: "font-semibold text-lg") { "wedclub" }
     end
   end

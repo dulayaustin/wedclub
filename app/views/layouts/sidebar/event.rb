@@ -61,7 +61,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
 
   def render_logo
     a(href: root_path, class: "flex items-center gap-2 text-sidebar-foreground no-underline") do
-      div(class: "h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold shrink-0") { "W" }
+      render Components::Logo.new(class_name: "size-8")
       span(class: "font-semibold group-data-[collapsible=icon]:hidden") { "wedclub" }
     end
     if current_event && !current_account.business?
