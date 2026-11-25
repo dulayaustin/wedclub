@@ -33,7 +33,7 @@ class Views::Collaborations::Show < Views::Base
   def render_header
     div(class: "mb-8 text-center") do
       a(href: root_path, class: "inline-flex items-center gap-2 text-foreground no-underline justify-center mb-4") do
-        div(class: "h-10 w-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold") { "W" }
+        render Components::Logo.new(class_name: "size-10")
         span(class: "font-semibold text-lg") { "wedclub" }
       end
       if @invite&.pending?

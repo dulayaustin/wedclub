@@ -15,6 +15,18 @@ RSpec.describe "Home", type: :request do
         expect(response.body).to include("Sign In")
         expect(response.body).to include("Get Started")
       end
+
+      it "renders the wedclub logo mark in the header" do
+        get root_path
+        header = Nokogiri::HTML(response.body).at_css("header")
+        expect(header.at_css("svg[aria-label^='Wedclub mark']")).to be_present
+      end
+
+      it "links digested favicons so browsers refetch them when the logo changes" do
+        get root_path
+        icon_hrefs = Nokogiri::HTML(response.body).css("link[rel='icon']").map { |link| link["href"] }
+        expect(icon_hrefs).to contain_exactly(match(%r{\A/assets/wedclub-icon-\w+\.png\z}), match(%r{\A/assets/wedclub-icon-\w+\.svg\z}))
+      end
     end
 
     context "when signed in" do

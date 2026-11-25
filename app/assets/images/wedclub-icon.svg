@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 200 200" fill="none" stroke="#111111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Wedclub mark: two draped V shapes crossing to form a W" data-locked="true">
+<path d="M24 24 L46 24 C50 80 56 122 62 154 L54 156 C44 120 32 80 24 24 Z" fill="#ffffff"></path>
+<path d="M35 26 C40 80 48 122 57 152" stroke-width="1.1"></path>
+<path d="M176 24 L154 24 C150 80 144 122 138 154 L146 156 C156 120 168 80 176 24 Z" fill="#ffffff"></path>
+<path d="M165 26 C160 80 152 122 143 152" stroke-width="1.1"></path>
+<path d="M48 24 L74 24 C84 74 112 122 146 158 L136 160 C100 128 62 84 48 24 Z" fill="#ffffff"></path>
+<path d="M61 26 C72 80 102 124 140 156" stroke-width="1.1"></path>
+<path d="M152 24 L126 24 C116 74 88 122 54 158 L64 160 C100 128 138 84 152 24 Z" fill="#ffffff"></path>
+<path d="M139 26 C128 80 98 124 60 156" stroke-width="1.1"></path>
+<path d="M12 22 H188" stroke-width="5"></path>
+<path d="M54 162 C48 174 40 184 32 190"></path>
+<path d="M59 163 C59 174 58 184 56 191" stroke-width="1.4"></path>
+<path d="M64 162 C70 174 78 184 84 190"></path>
+<path d="M32 190 Q40 185 48 190 Q57 196 66 190 Q75 185 84 190"></path>
+<path d="M136 162 C130 174 122 184 116 190"></path>
+<path d="M141 163 C141 174 142 184 144 191" stroke-width="1.4"></path>
+<path d="M146 162 C152 174 160 184 168 190"></path>
+<path d="M116 190 Q125 185 134 190 Q143 196 152 190 Q160 185 168 190"></path>
+<ellipse cx="59" cy="159" rx="8" ry="5.5" fill="#ffffff"></ellipse>
+<ellipse cx="141" cy="159" rx="8" ry="5.5" fill="#ffffff"></ellipse>
+</svg>

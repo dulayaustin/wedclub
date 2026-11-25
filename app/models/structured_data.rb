@@ -38,7 +38,7 @@ module StructuredData
       "@type" => "Organization",
       "name" => "wedclub",
       "url" => "#{base_url}/",
-      "logo" => "#{base_url}/icon.png"
+      "logo" => "#{base_url}/wedclub-logo.png"
     }
   end
 
