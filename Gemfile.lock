@@ -128,7 +128,7 @@ GEM
     countries (8.1.0)
       unaccent (~> 0.3)
     crass (1.0.8)
-    csv (3.3.6)
+    csv (3.3.7)
     cuprite (0.20.1)
       capybara (~> 3.0)
       ferrum (~> 0.20.1)
@@ -363,7 +363,7 @@ GEM
     regexp_parser (2.13.1)
     reline (0.7.0)
       io-console (~> 0.5)
-    resend (1.18.0)
+    resend (1.19.0)
       base64
       httparty (>= 0.22.0)
     responders (3.2.0)
