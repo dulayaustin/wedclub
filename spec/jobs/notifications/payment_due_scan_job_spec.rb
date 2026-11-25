@@ -158,6 +158,29 @@ RSpec.describe Notifications::PaymentDueScanJob, type: :job do
       expect { described_class.perform_now }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
     end
 
+    it "does not email once the term is paid within the grace period" do
+      term = add_term_due_on(today - 1)
+      described_class.perform_now
+
+      create(:remittance, payable: supplier, payment_term: term, amount: term.absolute_amount)
+
+      travel_to((grace_days - 1).days.from_now) do
+        expect { described_class.perform_now }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
+      end
+    end
+
+    it "still emails when the term is only partly paid" do
+      term = add_term_due_on(today - 1)
+      described_class.perform_now
+
+      create(:remittance, payable: supplier, payment_term: term, amount: term.absolute_amount / 2)
+
+      travel_to((grace_days - 1).days.from_now) do
+        expect { described_class.perform_now }
+          .to have_enqueued_job(ActionMailer::MailDeliveryJob).twice
+      end
+    end
+
     it "sends an overdue subject line" do
       add_term_due_on(today - grace_days)
 
