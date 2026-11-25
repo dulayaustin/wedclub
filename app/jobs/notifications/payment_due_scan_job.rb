@@ -71,11 +71,12 @@ module Notifications
              .pending_email
              .joins(:activity)
              .merge(Activity.payment_milestones)
-             .includes(:user, :activity)
+             .includes(:user, activity: { subject: :remittances })
              .select { |notification| ready_to_email?(notification) }
     end
 
     def ready_to_email?(notification)
+      return false if notification.subject.payment_status == :paid
       return true unless notification.kind_payment_overdue?
 
       notification.reference_date.present? &&
