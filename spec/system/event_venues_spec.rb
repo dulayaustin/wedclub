@@ -249,7 +249,6 @@ RSpec.describe "EventVenues", type: :system do
 
       within("form##{form_id}") do
         attach_file("event_venue_contracts", browser_readable_fixture("receipt.png"))
-        click_button "Save"
       end
 
       expect(page).to have_text(limit_hint)
@@ -262,6 +261,43 @@ RSpec.describe "EventVenues", type: :system do
       expect(page).to have_no_text(limit_hint)
       expect(page).to have_css("form##{form_id} input#event_venue_contracts:not([disabled])", visible: :all)
       expect(event_venue.reload.contracts.count).to eq(4)
+    end
+  end
+
+  describe "uploading attachments", js: true do
+    let!(:event_venue) { create(:event_venue, :booked, event: event, name: "Grand Ballroom", role: :ceremony) }
+
+    before { visit event_venue_path(event_venue) }
+
+    it "saves a contract as soon as it is chosen and keeps earlier uploads" do
+      form_id = Views::Shared::ContractForm.dom_id(event_venue)
+      click_button "Contract & Payment Terms"
+
+      within("form##{form_id}") do
+        expect(page).to have_no_button("Save")
+        attach_file("event_venue_contracts", browser_readable_fixture("receipt.png"))
+        expect(page).to have_css("li", count: 1)
+        attach_file("event_venue_contracts", browser_readable_fixture("receipt.png"))
+        expect(page).to have_css("li", count: 2)
+      end
+
+      expect(event_venue.reload.contracts.count).to eq(2)
+    end
+
+    it "saves a package as soon as it is chosen and keeps earlier uploads" do
+      form_id = Views::Shared::PackagesForm.dom_id(event_venue)
+      click_button "Actions"
+      click_button "Packages"
+
+      within("form##{form_id}") do
+        expect(page).to have_no_button("Save")
+        attach_file("event_venue_packages", browser_readable_fixture("receipt.png"))
+        expect(page).to have_css("li", count: 1)
+        attach_file("event_venue_packages", browser_readable_fixture("receipt.png"))
+        expect(page).to have_css("li", count: 2)
+      end
+
+      expect(event_venue.reload.packages.count).to eq(2)
     end
   end
 

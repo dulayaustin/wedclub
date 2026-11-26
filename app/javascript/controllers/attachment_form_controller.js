@@ -4,17 +4,26 @@ import { Controller } from "@hotwired/stimulus"
 // bar (Turbo's fetch submission doesn't expose upload progress). The turbo_stream
 // response is handed back to Turbo, which updates the page and fires the toast.
 export default class extends Controller {
-  static targets = ["submit", "progress", "bar", "percent"]
+  static targets = ["submit", "fileInput", "progress", "bar", "percent"]
 
   connect() {
     if (this.hasSubmitTarget) this.submitLabel = this.submitTarget.textContent
+  }
+
+  upload() {
+    if (this.uploading || !this.#hasFile()) return
+    this.element.requestSubmit()
   }
 
   submit(event) {
     event.preventDefault()
     event.stopPropagation() // keep Turbo from also handling this submission
 
+    if (this.uploading) return
+    this.uploading = true
+
     const form = this.element
+    const formData = new FormData(form)
     const xhr = new XMLHttpRequest()
     xhr.open("POST", form.action)
     xhr.setRequestHeader("Accept", "text/vnd.turbo-stream.html")
@@ -24,6 +33,8 @@ export default class extends Controller {
       this.submitTarget.classList.add("cursor-progress")
       this.submitTarget.textContent = "Saving..."
     }
+    this.lockedFileInput = this.hasFileInputTarget ? this.fileInputTarget : null
+    if (this.lockedFileInput) this.lockedFileInput.disabled = true
 
     if (this.#hasFile()) {
       this.#setProgress(0)
@@ -36,7 +47,7 @@ export default class extends Controller {
     xhr.addEventListener("load", () => this.#onComplete(xhr))
     xhr.addEventListener("error", () => this.#reset())
     xhr.addEventListener("abort", () => this.#reset())
-    xhr.send(new FormData(form))
+    xhr.send(formData)
   }
 
   #onComplete(xhr) {
@@ -54,6 +65,9 @@ export default class extends Controller {
   }
 
   #reset() {
+    this.uploading = false
+    if (this.lockedFileInput?.isConnected) this.lockedFileInput.disabled = false
+    this.lockedFileInput = null
     if (this.hasSubmitTarget) {
       this.submitTarget.disabled = false
       this.submitTarget.classList.remove("cursor-progress")
