@@ -14,27 +14,77 @@ RSpec.describe "Payments", type: :request do
     post account_session_path, params: { account_id: account.id }
   end
 
-  describe "POST /event_suppliers/:event_supplier_id/payments" do
-    it "creates a payment when payment_method is present" do
+  describe "POST /payment_terms/:payment_term_id/remittances" do
+    let!(:payment_term) { create(:payment_term, :fixed, payable: supplier, amount_value: 5_000) }
+
+    it "records a payment against the term" do
       expect do
-        post event_supplier_remittances_path(supplier), params: {
+        post payment_term_remittances_path(payment_term), params: {
           remittance: { amount: "2000", paid_at: Date.current.to_s, payment_method: "cash" }
         }
-      end.to change(supplier.remittances, :count).by(1)
+      end.to change(payment_term.remittances, :count).by(1)
 
-      payment = supplier.remittances.order(:created_at).last
+      payment = payment_term.remittances.order(:created_at).last
+      expect(payment.payable).to eq(supplier)
       expect(payment.amount).to eq(2_000)
       expect(payment.payment_method).to eq("cash")
     end
 
     it "rejects a payment without a payment_method" do
       expect do
-        post event_supplier_remittances_path(supplier),
+        post payment_term_remittances_path(payment_term),
              params: { remittance: { amount: "2000", paid_at: Date.current.to_s } },
              headers: { "Accept" => "text/vnd.turbo-stream.html" }
       end.not_to change(Remittance, :count)
 
       expect(response).to have_http_status(422)
+    end
+
+    it "refuses a payment term from another event" do
+      other_term = create(:payment_term, :fixed, payable: create(:event_supplier, actual_cost: 1_000))
+
+      expect do
+        post payment_term_remittances_path(other_term), params: {
+          remittance: { amount: "500", paid_at: Date.current.to_s, payment_method: "cash" }
+        }
+      end.not_to change(Remittance, :count)
+
+      expect(response).to redirect_to(event_path(event))
+    end
+  end
+
+  describe "POST /event_suppliers/:event_supplier_id/remittances" do
+    it "is not routable, so every payment belongs to a payment term" do
+      expect do
+        Rails.application.routes.recognize_path("/event_suppliers/#{supplier.id}/remittances", method: :post)
+      end.to raise_error(ActionController::RoutingError)
+    end
+  end
+
+  describe "GET /event_suppliers/:id — booked without payment terms" do
+    let!(:booked_supplier) { create(:event_supplier, :booked, event: event, actual_cost: 10_000) }
+
+    it "prompts to set up payment terms instead of offering Record Payment" do
+      get event_supplier_path(booked_supplier)
+
+      document = Nokogiri::HTML(response.body)
+      expect(document.at_css("#payment-terms-setup-supplier-#{booked_supplier.id}")).to be_present
+      expect(document.css("button").map { |button| button.text.strip }).not_to include("Record Payment")
+      expect(response.body).to include(%(src="#{event_supplier_payment_terms_path(booked_supplier)}"))
+    end
+  end
+
+  describe "GET /event_suppliers/:id — terms short of the actual cost" do
+    let!(:booked_supplier) { create(:event_supplier, :booked, event: event, actual_cost: 10_000) }
+
+    it "warns about the unscheduled amount until the terms cover the cost" do
+      create(:payment_term, :fixed, payable: booked_supplier, amount_value: 4_000)
+      get event_supplier_path(booked_supplier)
+      expect(response.body).to include("payment-terms-unscheduled-supplier-#{booked_supplier.id}")
+
+      create(:payment_term, :fixed, payable: booked_supplier, amount_value: 6_000)
+      get event_supplier_path(booked_supplier)
+      expect(response.body).not_to include("payment-terms-unscheduled-supplier-#{booked_supplier.id}")
     end
   end
 

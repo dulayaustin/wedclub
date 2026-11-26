@@ -3,6 +3,8 @@
 class Views::Shared::PaymentTermsList < Views::Base
   def self.dom_id(payable) = "payment-terms-list-#{payable.payable_kind}-#{payable.id}"
 
+  def self.frame_id(payable) = "#{dom_id(payable)}-frame"
+
   def initialize(payable:)
     @payable = payable
     @terms   = @payable.payment_terms.sort_by(&:due_date_sort_key)
@@ -31,7 +33,10 @@ class Views::Shared::PaymentTermsList < Views::Base
           @terms.each { |term| render_term_row(term) }
         end
       else
-        p(class: "text-sm text-muted-foreground") { "No payment terms yet." }
+        div(class: "space-y-1 text-sm text-muted-foreground") do
+          p { "No payment terms yet." }
+          p { "Split the actual cost into scheduled payments, like a 50% downpayment on booking and the balance a month before the event. Add a single 100% term if it's paid in one go." }
+        end
       end
     end
   end

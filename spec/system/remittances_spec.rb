@@ -17,18 +17,53 @@ RSpec.describe "Payments", type: :system, js: true do
     find("[role='option'][data-value='#{value}']").click
   end
 
-  describe "recording a payment without payment terms" do
+  describe "setting up payment terms after booking" do
+    let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Fresh Florals", actual_cost: 10_000) }
+
+    it "guides the planner from an empty payments area to recording against a term" do
+      visit event_supplier_path(supplier)
+
+      within("#event-supplier-show-content-#{supplier.id}") do
+        expect(page).to have_text("Set up payment terms")
+        expect(page).to have_no_button("Record Payment")
+        click_button "Add Payment Terms"
+      end
+
+      expect(page).to have_css("h3", text: "Payment Terms")
+      within("#payment-terms-list-supplier-#{supplier.id}") { click_button "Add Payment Term" }
+      within("form#payment-term-form-new-supplier-#{supplier.id}") do
+        find("input[name*='[description]']").set("Downpayment")
+        find("input[name*='[amount_value]']").set("4000")
+        click_button "Add Payment Term"
+      end
+      expect(page).to have_css("#payment-terms-list-supplier-#{supplier.id}", text: "Downpayment")
+
+      find("button[data-action*='ruby-ui--sheet-content#close']").click
+      expect(page).to have_no_css("[data-controller~='ruby-ui--sheet-content']")
+
+      term = supplier.payment_terms.find_by!(description: "Downpayment")
+      within("#event-supplier-show-content-#{supplier.id}") do
+        expect(page).to have_no_text("Set up payment terms")
+        expect(page).to have_css("#payment-terms-unscheduled-supplier-#{supplier.id}", text: "₱6,000.00 isn't scheduled yet")
+        expect(page).to have_css("#payment-term-#{term.id}", text: "Downpayment")
+        within("#payment-term-#{term.id}") { expect(page).to have_button("Record Payment") }
+      end
+    end
+  end
+
+  describe "recording a payment against a single term" do
     let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Solo Florals", actual_cost: 5_000) }
+    let!(:term) { create(:payment_term, :fixed, payable: supplier, description: "Full payment", amount_value: 5_000) }
 
     it "creates a payment and updates the running total" do
       visit event_supplier_path(supplier)
 
-      within("#event-supplier-show-content-#{supplier.id}") do
+      within("#payment-term-#{term.id}") do
         click_button "Record Payment"
       end
 
-      within("form#remittance-add-form-supplier-#{supplier.id}") do
-        find("#remittance_add_form_supplier_#{supplier.id}_amount").set("2000")
+      within("form#remittance-add-form-term-#{term.id}") do
+        find("#remittance_add_form_term_#{term.id}_amount").set("2000")
         choose_payment_method("cash")
         click_button "Record Payment"
       end
@@ -39,7 +74,7 @@ RSpec.describe "Payments", type: :system, js: true do
       payment = supplier.remittances.first
       expect(payment.amount).to eq(2_000)
       expect(payment.payment_method).to eq("cash")
-      expect(payment.payment_term_id).to be_nil
+      expect(payment.payment_term).to eq(term)
     end
 
     it "renders multi-line notes in full, preserving the line breaks" do
@@ -48,14 +83,14 @@ RSpec.describe "Payments", type: :system, js: true do
 
       visit event_supplier_path(supplier)
 
-      within("#event-supplier-show-content-#{supplier.id}") do
+      within("#payment-term-#{term.id}") do
         click_button "Record Payment"
       end
 
-      within("form#remittance-add-form-supplier-#{supplier.id}") do
-        find("#remittance_add_form_supplier_#{supplier.id}_amount").set("2000")
+      within("form#remittance-add-form-term-#{term.id}") do
+        find("#remittance_add_form_term_#{term.id}_amount").set("2000")
         choose_payment_method("cash")
-        find("#remittance_add_form_supplier_#{supplier.id}_notes").set(notes)
+        find("#remittance_add_form_term_#{term.id}_notes").set(notes)
         click_button "Record Payment"
       end
 
@@ -70,19 +105,19 @@ RSpec.describe "Payments", type: :system, js: true do
     it "uploads a receipt, closes the dialog, and links the stored file" do
       visit event_supplier_path(supplier)
 
-      within("#event-supplier-show-content-#{supplier.id}") do
+      within("#payment-term-#{term.id}") do
         click_button "Record Payment"
       end
 
-      within("form#remittance-add-form-supplier-#{supplier.id}") do
-        find("#remittance_add_form_supplier_#{supplier.id}_amount").set("2000")
+      within("form#remittance-add-form-term-#{term.id}") do
+        find("#remittance_add_form_term_#{term.id}_amount").set("2000")
         choose_payment_method("cash")
-        attach_file("remittance_add_form_supplier_#{supplier.id}_receipt", browser_readable_fixture("receipt.png"))
+        attach_file("remittance_add_form_term_#{term.id}_receipt", browser_readable_fixture("receipt.png"))
         click_button "Record Payment"
       end
 
       expect(page).to have_text("Paid ₱2,000.00 of ₱5,000.00")
-      expect(page).to have_no_css("form#remittance-add-form-supplier-#{supplier.id}")
+      expect(page).to have_no_css("form#remittance-add-form-term-#{term.id}")
 
       payment = supplier.reload.remittances.first
       expect(payment.receipt).to be_attached
@@ -105,14 +140,14 @@ RSpec.describe "Payments", type: :system, js: true do
     it "keeps the dialog open and restores the submit button when the receipt is rejected" do
       visit event_supplier_path(supplier)
 
-      within("#event-supplier-show-content-#{supplier.id}") do
+      within("#payment-term-#{term.id}") do
         click_button "Record Payment"
       end
 
-      within("form#remittance-add-form-supplier-#{supplier.id}") do
-        find("#remittance_add_form_supplier_#{supplier.id}_amount").set("2000")
+      within("form#remittance-add-form-term-#{term.id}") do
+        find("#remittance_add_form_term_#{term.id}_amount").set("2000")
         choose_payment_method("cash")
-        attach_file("remittance_add_form_supplier_#{supplier.id}_receipt", browser_readable_fixture("receipt.txt"))
+        attach_file("remittance_add_form_term_#{term.id}_receipt", browser_readable_fixture("receipt.txt"))
         click_button "Record Payment"
       end
 
@@ -172,8 +207,8 @@ RSpec.describe "Payments", type: :system, js: true do
   describe "editing a payment" do
     let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Edit Florals", actual_cost: 5_000) }
     let!(:payment) do
-      create(:remittance, payable: supplier, amount: 1_000, paid_at: Date.current,
-                       payment_method: :cash, reference: "OLD-REF")
+      create(:remittance, :with_term, payable: supplier, amount: 1_000, paid_at: Date.current,
+                                      payment_method: :cash, reference: "OLD-REF")
     end
 
     it "disables the amount field and updates other fields" do
@@ -198,7 +233,7 @@ RSpec.describe "Payments", type: :system, js: true do
 
   describe "deleting a payment" do
     let!(:supplier) { create(:event_supplier, :booked, event: event, name: "Refund Florals", actual_cost: 5_000) }
-    let!(:payment) { create(:remittance, payable: supplier, amount: 1_000, paid_at: Date.current) }
+    let!(:payment) { create(:remittance, :with_term, payable: supplier, amount: 1_000, paid_at: Date.current) }
 
     it "removes the payment and reverts the status" do
       visit event_supplier_path(supplier)
@@ -216,16 +251,17 @@ RSpec.describe "Payments", type: :system, js: true do
 
   describe "recording a payment against an EventVenue" do
     let!(:event_venue) { create(:event_venue, :booked, event: event, name: "Hall A", role: :reception, actual_cost: 8_000) }
+    let!(:term) { create(:payment_term, :fixed, payable: event_venue, description: "Venue deposit", amount_value: 8_000) }
 
     it "creates a payment against the venue" do
       visit event_venue_path(event_venue)
 
-      within("#event-venue-show-content-#{event_venue.id}") do
+      within("#payment-term-#{term.id}") do
         click_button "Record Payment"
       end
 
-      within("form#remittance-add-form-venue-#{event_venue.id}") do
-        find("#remittance_add_form_venue_#{event_venue.id}_amount").set("3500")
+      within("form#remittance-add-form-term-#{term.id}") do
+        find("#remittance_add_form_term_#{term.id}_amount").set("3500")
         choose_payment_method("cash")
         click_button "Record Payment"
       end

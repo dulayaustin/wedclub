@@ -3,8 +3,7 @@
 class Views::Remittances::Form < Views::Base
   def self.dom_id(remittance:, payable:, payment_term: nil)
     return "remittance-edit-form-#{remittance.id}" if remittance.persisted?
-    return "remittance-add-form-term-#{payment_term.id}" if payment_term
-    "remittance-add-form-#{payable.payable_kind}-#{payable.id}"
+    "remittance-add-form-term-#{payment_term.id}"
   end
 
   def initialize(remittance:, payable:, payment_term: nil)
@@ -165,12 +164,8 @@ class Views::Remittances::Form < Views::Base
   def form_url
     if @remittance.persisted?
       remittance_path(@remittance)
-    elsif @payment_term
+    else
       payment_term_remittances_path(@payment_term)
-    elsif @payable.is_a?(EventSupplier)
-      event_supplier_remittances_path(@payable)
-    elsif @payable.is_a?(EventVenue)
-      event_venue_remittances_path(@payable)
     end
   end
 

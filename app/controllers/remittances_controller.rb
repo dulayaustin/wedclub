@@ -6,17 +6,17 @@ class RemittancesController < ApplicationController
   before_action :require_full_access
 
   def create
-    parent = find_parent
-    return redirect_to(event_path(current_event), alert: "Payable not found.") if parent.nil?
+    payment_term = find_payment_term
+    return redirect_to(event_path(current_event), alert: "Payment term not found.") if payment_term.nil?
 
-    @remittance = parent.remittances.new(remittance_params)
+    @remittance = payment_term.remittances.new(remittance_params)
 
     if @remittance.save
       respond_with_refresh(@remittance.payable, notice: "Payment recorded.")
     else
       respond_with_form_error(
-        payable:      payable_for(parent),
-        payment_term: payment_term_for(parent),
+        payable:      payment_term.payable,
+        payment_term: payment_term,
         alert:        "Could not record payment."
       )
     end
@@ -49,26 +49,16 @@ class RemittancesController < ApplicationController
 
   private
 
-  def find_parent
-    return find_event_resource unless params[:payment_term_id]
-
-    term = PaymentTerm.find_by(id: params[:payment_term_id])
-    return nil unless term&.payable&.event_id == current_event.id
-    term
+  def find_payment_term
+    payment_term = PaymentTerm.find_by(id: params[:payment_term_id])
+    return nil unless payment_term&.payable&.event_id == current_event.id
+    payment_term
   end
 
   def find_remittance
     remittance = Remittance.find_by(id: params[:id])
     return nil unless remittance&.payable&.event_id == current_event.id
     remittance
-  end
-
-  def payable_for(parent)
-    parent.is_a?(PaymentTerm) ? parent.payable : parent
-  end
-
-  def payment_term_for(parent)
-    parent.is_a?(PaymentTerm) ? parent : @remittance.payment_term
   end
 
   def respond_with_refresh(payable, notice: nil)
