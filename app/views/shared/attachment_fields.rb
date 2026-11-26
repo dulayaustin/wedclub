@@ -27,8 +27,8 @@ class Views::Shared::AttachmentFields < Views::Base
           type:     :file,
           name:     "#{@parent_param}[#{@attachment_name}][]",
           multiple: true,
-          required: !limit_reached?,
-          disabled: limit_reached?
+          disabled: limit_reached?,
+          data:     { attachment_form_target: "fileInput", action: "change->attachment-form#upload" }
         )
         if limit_reached?
           p(class: "text-xs text-muted-foreground") { "Limit reached — remove a file to upload another." }
@@ -40,14 +40,6 @@ class Views::Shared::AttachmentFields < Views::Base
         Progress(value: 0, class: "bg-blue-500/20 [&>*]:bg-blue-500", data: { attachment_form_target: "bar" })
         div(class: "text-right text-xs text-muted-foreground", data: { attachment_form_target: "percent" }) { "0%" }
       end
-
-      Button(
-        type:     :submit,
-        variant:  :primary,
-        class:    "w-full",
-        disabled: limit_reached?,
-        data:     { attachment_form_target: "submit" }
-      ) { "Save" }
     end
   end
 
