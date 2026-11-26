@@ -4,17 +4,23 @@ class PaymentTermsController < ApplicationController
   before_action :require_account
   before_action :require_event
   before_action :require_full_access
+  before_action :set_payable, only: [ :index, :create ]
+  before_action :require_turbo_frame, only: [ :index ]
+
+  def index
+    render_sheet_panel(
+      frame_id: Views::Shared::PaymentTermsList.frame_id(@payable),
+      content:  Views::Shared::PaymentTermsPanel.new(payable: @payable)
+    )
+  end
 
   def create
-    payable = find_event_resource
-    return redirect_to(event_path(current_event), alert: "Payable not found.") if payable.nil?
-
-    @payment_term = payable.payment_terms.new(payment_term_params)
+    @payment_term = @payable.payment_terms.new(payment_term_params)
 
     if @payment_term.save
-      respond_with_refresh(payable, notice: "Payment term added.")
+      respond_with_refresh(@payable, notice: "Payment term added.")
     else
-      respond_with_form_error(payable, alert: "Could not add payment term.")
+      respond_with_form_error(@payable, alert: "Could not add payment term.")
     end
   end
 
@@ -41,11 +47,18 @@ class PaymentTermsController < ApplicationController
 
   private
 
+  def set_payable
+    @payable = find_event_resource
+    redirect_to event_path(current_event), alert: "Payable not found." unless @payable
+  end
+
   def find_payment_term
     term = PaymentTerm.find_by(id: params[:id])
     return nil unless term&.payable&.event_id == current_event.id
     term
   end
+
+  def sheet_frame_fallback_path = show_path_for(@payable)
 
   def respond_with_refresh(payable, notice: nil)
     payable.reload

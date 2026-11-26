@@ -10,7 +10,11 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def view_template
     div(class: "space-y-6") do
-      render_terms_section if @terms.any?
+      if @terms.any?
+        render_terms_section
+      elsif @manageable
+        render_setup_prompt
+      end
       render_summary if show_summary?
       render_unallocated_fallback if !show_summary? && unallocated_payments.any?
     end
@@ -18,22 +22,47 @@ class Views::Shared::PaymentsSection < Views::Base
 
   private
 
+  def render_setup_prompt
+    Card(id: "payment-terms-setup-#{@payable.payable_kind}-#{@payable.id}") do
+      CardHeader(class: "flex-row items-start gap-4 space-y-0") do
+        div(class: "flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary") do
+          heroicon "calendar-days", variant: :outline, options: { class: "size-5" }
+        end
+        div(class: "space-y-1.5") do
+          CardTitle(class: "text-base") { "Set up payment terms" }
+          CardDescription do
+            plain "Schedule how the #{format_currency(@payable.actual_cost, currency: @payable.currency)} will be paid. "
+            plain "Each term gets a due date, so upcoming payments stay visible and you're reminded before they're due. "
+            plain "Payments are recorded against a term."
+          end
+        end
+      end
+      CardFooter(class: "justify-end") do
+        payment_terms_sheet do
+          SheetTrigger do
+            Button(variant: :primary, size: :sm, class: "gap-1.5") do
+              heroicon "plus", variant: :outline, options: { class: "size-4" }
+              plain "Add Payment Terms"
+            end
+          end
+        end
+      end
+    end
+  end
+
   def render_summary
     total = @payable.payment_terms_total
     show_progress = total.present? && total.positive?
 
     Card do
-      CardHeader(class: "flex-row items-start justify-between gap-3 space-y-0") do
-        div(class: "space-y-1.5") do
-          CardTitle(class: "text-base") { "Total Payments" }
-          div(class: "flex items-center gap-2") do
-            CardDescription(class: "text-lg font-semibold text-foreground") do
-              plain "Paid #{format_currency(@payable.paid_amount, currency: @payable.currency)} of #{format_currency(total, currency: @payable.currency)}"
-            end
-            Badge(variant: status_variant(@payable.payment_status)) { @payable.payment_status.to_s.humanize }
+      CardHeader(class: "space-y-1.5") do
+        CardTitle(class: "text-base") { "Total Payments" }
+        div(class: "flex items-center gap-2") do
+          CardDescription(class: "text-lg font-semibold text-foreground") do
+            plain "Paid #{format_currency(@payable.paid_amount, currency: @payable.currency)} of #{format_currency(total, currency: @payable.currency)}"
           end
+          Badge(variant: status_variant(@payable.payment_status)) { @payable.payment_status.to_s.humanize }
         end
-        render_record_payment_dialog if @manageable
       end
 
       if show_progress || unallocated_payments.any?
@@ -55,8 +84,46 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def render_terms_section
     div(class: "space-y-3") do
-      p(class: "text-base font-semibold") { "Payment Terms" }
+      div(class: "flex items-center justify-between gap-3") do
+        p(class: "text-base font-semibold") { "Payment Terms" }
+        if @manageable
+          payment_terms_sheet do
+            SheetTrigger do
+              Button(variant: :ghost, size: :sm, class: "gap-1.5") do
+                heroicon "adjustments-horizontal", variant: :outline, options: { class: "size-4" }
+                plain "Manage Terms"
+              end
+            end
+          end
+        end
+      end
+      render_unscheduled_alert if @manageable && unscheduled_amount.positive?
       @terms.each { |term| render_term_card(term) }
+    end
+  end
+
+  def render_unscheduled_alert
+    Alert(variant: :warning, id: "payment-terms-unscheduled-#{@payable.payable_kind}-#{@payable.id}") do
+      heroicon "exclamation-triangle", variant: :outline, options: { class: "size-4" }
+      AlertTitle { "#{format_currency(unscheduled_amount, currency: @payable.currency)} isn't scheduled yet" }
+      AlertDescription do
+        plain "Your payment terms don't cover the full actual cost. Add a term for the rest so its due date is tracked."
+      end
+    end
+  end
+
+  def payment_terms_sheet(&trigger)
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Shared::PaymentTermsList.frame_id(@payable),
+      src:      payment_terms_panel_path,
+      title:    "Payment Terms"
+    ), &trigger
+  end
+
+  def payment_terms_panel_path
+    case @payable
+    when EventSupplier then event_supplier_payment_terms_path(@payable)
+    when EventVenue    then event_venue_payment_terms_path(@payable)
     end
   end
 
@@ -117,7 +184,7 @@ class Views::Shared::PaymentsSection < Views::Base
     end
   end
 
-  def render_record_payment_dialog(payment_term: nil)
+  def render_record_payment_dialog(payment_term:)
     Dialog do
       DialogTrigger do
         Button(variant: :outline, size: :sm, class: "gap-1.5") do
@@ -260,7 +327,11 @@ class Views::Shared::PaymentsSection < Views::Base
   end
 
   def show_summary?
-    @payable.actual_cost.present?
+    @payable.actual_cost.present? && (@terms.any? || unallocated_payments.any?)
+  end
+
+  def unscheduled_amount
+    @unscheduled_amount ||= (@payable.actual_cost.to_d - @terms.sum { |term| term.absolute_amount.to_d }).round(2)
   end
 
   def term_overdue?(term)

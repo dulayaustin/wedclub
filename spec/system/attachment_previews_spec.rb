@@ -48,17 +48,18 @@ RSpec.describe "Attachment previews", type: :system, js: true, pdf: true do
 
     it "keeps the preview usable after a Turbo Stream replaces the show content" do
       attach_contract_pdf
+      term = create(:payment_term, :fixed, payable: supplier, amount_value: 5_000)
 
       visit event_supplier_path(supplier)
       expect(page).to have_css(viewer_selector, visible: true)
       disable_inline_pdf_viewer
 
-      within("#event-supplier-show-content-#{supplier.id}") do
+      within("#payment-term-#{term.id}") do
         click_button "Record Payment"
       end
 
-      within("form#remittance-add-form-supplier-#{supplier.id}") do
-        find("#remittance_add_form_supplier_#{supplier.id}_amount").set("2000")
+      within("form#remittance-add-form-term-#{term.id}") do
+        find("#remittance_add_form_term_#{term.id}_amount").set("2000")
         find("[role='combobox']").click
         find("[role='option'][data-value='cash']").click
         click_button "Record Payment"
