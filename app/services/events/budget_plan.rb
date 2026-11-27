@@ -2,7 +2,8 @@ module Events
   class BudgetPlan
     include PayableStatusFilter
 
-    UNBUDGETED_SUBTITLE = "Unbudgeted"
+    VENUE_SUBTITLE = "Venue"
+    SUPPLIER_SUBTITLE = "Supplier category"
     UNCATEGORIZED_NAME = "Uncategorized"
 
     Line = Data.define(:budget_item, :name, :subtitle, :allocated, :actual, :paid) do
@@ -58,12 +59,12 @@ module Events
                       .group_by(&:role)
 
       budgeted = @event.budget_items.for_venues.map do |budget_item|
-        build_line(budget_item, name: budget_item.name, subtitle: "Venue",
+        build_line(budget_item, name: budget_item.name, subtitle: VENUE_SUBTITLE,
                    records: grouped.delete(budget_item.venue_role) || [])
       end
 
       unbudgeted = grouped.map do |role, event_venues|
-        build_line(nil, name: "#{role.humanize} venue", subtitle: UNBUDGETED_SUBTITLE, records: event_venues)
+        build_line(nil, name: "#{role.humanize} venue", subtitle: VENUE_SUBTITLE, records: event_venues)
       end
 
       budgeted + unbudgeted
@@ -76,13 +77,13 @@ module Events
                       .group_by(&:supplier_category_id)
 
       budgeted = @event.budget_items.for_suppliers.includes(:supplier_category).map do |budget_item|
-        build_line(budget_item, name: budget_item.name, subtitle: "Supplier category",
+        build_line(budget_item, name: budget_item.name, subtitle: SUPPLIER_SUBTITLE,
                    records: grouped.delete(budget_item.supplier_category_id) || [])
       end
 
       unbudgeted = grouped.map do |supplier_category_id, event_suppliers|
         build_line(nil, name: supplier_category_name(supplier_category_id, event_suppliers),
-                   subtitle: UNBUDGETED_SUBTITLE, records: event_suppliers)
+                   subtitle: SUPPLIER_SUBTITLE, records: event_suppliers)
       end
 
       budgeted + unbudgeted.sort_by { |line| line.name.to_s }
