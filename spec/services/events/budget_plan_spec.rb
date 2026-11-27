@@ -11,6 +11,13 @@ RSpec.describe Events::BudgetPlan do
   def venue_line(name)    = plan.venues.lines.find { |line| line.name == name }
   def supplier_line(name) = plan.suppliers.lines.find { |line| line.name == name }
 
+  describe "line headings" do
+    it "labels venue lines by role and supplier lines by category" do
+      expect(plan.venues.line_heading).to eq("Role")
+      expect(plan.suppliers.line_heading).to eq("Category")
+    end
+  end
+
   describe "venue lines" do
     it "rolls the matching venue's actual cost into its budget line" do
       create(:budget_item, event: event, venue_role: :ceremony, allocated_cost: 100_000)
@@ -41,7 +48,6 @@ RSpec.describe Events::BudgetPlan do
       expect(line).not_to be_budgeted
       expect(line.allocated).to eq(0)
       expect(line.actual).to eq(40_000)
-      expect(line.subtitle).to eq("Venue")
     end
 
     it "does not flag an unbudgeted line as over budget" do

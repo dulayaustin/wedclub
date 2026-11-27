@@ -128,7 +128,7 @@ class Views::Users::Registrations::New < Views::Base
                     type: :text,
                     name: "event[title]",
                     value: @event.title.to_s,
-                    placeholder: "Smith & Jones Wedding",
+                    placeholder: "Austin & Racha's Wedding",
                     required: true,
                     disabled: coordinator?
                   )

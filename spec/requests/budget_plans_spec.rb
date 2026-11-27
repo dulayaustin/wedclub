@@ -22,6 +22,12 @@ RSpec.describe "BudgetPlans", type: :request do
       expect(response.body).to include("Ceremony venue")
     end
 
+    it "explains how the remaining budget is calculated" do
+      get budget_plan_path
+
+      expect(response.body).to include(Views::BudgetPlans::Summary::REMAINING_EXPLANATION)
+    end
+
     it "counts only booked spend by default" do
       create(:budget_item, event: event, venue_role: :ceremony, allocated_cost: 100_000)
       create(:event_venue, event: event, role: :ceremony, actual_cost: 90_000)
