@@ -44,6 +44,18 @@ class Views::Events::Form < Views::Base
         FormFieldError { @event.errors[:theme].first }
       end
 
+      FormField do
+        FormFieldLabel(for: "event_hashtag") { "Hashtag" }
+        Input(
+          id: "event_hashtag",
+          type: :text,
+          name: "event[hashtag]",
+          value: @event.hashtag.to_s,
+          placeholder: "#SmithAndJones2026, #HappilyEverSmith"
+        )
+        FormFieldError { @event.errors[:hashtag].first }
+      end
+
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end

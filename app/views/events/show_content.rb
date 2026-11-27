@@ -41,6 +41,7 @@ class Views::Events::ShowContent < Views::Base
             format_event_date(@event.event_date, zone: @event.time_zone, format: DatetimeFormatting::EVENT_DATE_LONG).presence || "—"
           end
           detail_item("Theme", icon: "sparkles") { @event.theme.presence || "—" }
+          detail_item("Hashtag", icon: "hashtag") { @event.hashtag.presence || "—" }
           detail_item("Time Zone", icon: "globe-alt") { @event.time_zone.presence || "—" }
           detail_item("Currency", icon: "banknotes") { @event.currency.presence || "—" }
           detail_item("Guests", icon: "users") do

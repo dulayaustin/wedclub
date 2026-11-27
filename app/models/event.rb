@@ -4,6 +4,7 @@
 #
 #  id           :bigint           not null, primary key
 #  event_date   :datetime
+#  hashtag      :string
 #  theme        :string
 #  title        :string           not null
 #  total_budget :decimal(10, 2)
