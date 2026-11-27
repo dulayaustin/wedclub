@@ -1,4 +1,4 @@
-# wedclub
+# Wedclub
 
 A wedding organizer app **for couples to plan their own wedding**. A couple signs up, creates their wedding (an **event**), and manages everything that goes into the big day
 from one place: the **guest list**, the **venues**, the **suppliers/vendors**, and the

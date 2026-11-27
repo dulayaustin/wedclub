@@ -22,7 +22,7 @@ class Views::Shared::PublicHeader < Views::Base
   def render_logo
     a(href: root_path, class: "inline-flex items-center gap-2 text-foreground no-underline") do
       render Components::Logo.new(class_name: "size-8")
-      span(class: "font-semibold text-lg") { "wedclub" }
+      span(class: "font-semibold text-lg") { "Wedclub" }
     end
   end
 end

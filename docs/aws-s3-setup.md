@@ -1,4 +1,4 @@
-# AWS S3 setup for wedclub
+# AWS S3 setup for Wedclub
 
 Production stores every uploaded file — supplier/venue **contracts**, **packages**,
 and remittance **receipts** — in **Amazon S3** via Active Storage. This guide creates

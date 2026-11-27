@@ -1,4 +1,4 @@
-# Hetzner server setup for wedclub
+# Hetzner server setup for Wedclub
 
 Production runs **Kamal 2** on a single **Hetzner Cloud** VM (Singapore). The
 container image lives in **GitHub Container Registry (ghcr.io)**; **PostgreSQL**
