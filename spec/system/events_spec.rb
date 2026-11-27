@@ -5,7 +5,7 @@ RSpec.describe "Events", type: :system do
   let!(:account) { create(:account).tap { |a| a.account_users.create!(user: user, owner: true) } }
   let!(:event) do
     create(:event, account: account, title: "Smith & Jones Wedding",
-           event_date: Date.new(2026, 6, 15), theme: "Black Tie")
+           event_date: Date.new(2026, 6, 15), theme: "Black Tie", hashtag: "#SmithAndJones2026")
   end
 
   before do
@@ -30,6 +30,10 @@ RSpec.describe "Events", type: :system do
 
     it "displays the theme" do
       expect(page).to have_text("Black Tie")
+    end
+
+    it "displays the hashtag" do
+      expect(page).to have_text("#SmithAndJones2026")
     end
 
     context "with no optional fields" do

@@ -15,6 +15,7 @@ RSpec.describe Event, type: :model do
 
   describe 'attributes' do
     it { should respond_to(:theme) }
+    it { should respond_to(:hashtag) }
   end
 
   describe '#currency' do

@@ -63,10 +63,11 @@ RSpec.describe "Events", type: :request do
   describe "PATCH /events/:id" do
     it "updates the event and redirects" do
       patch event_path(event),
-        params: { event: { title: "Updated Name", theme: "Black Tie" } }
+        params: { event: { title: "Updated Name", theme: "Black Tie", hashtag: "#SmithAndJones2026" } }
       expect(response).to redirect_to(event_path(event))
       expect(event.reload.title).to eq("Updated Name")
       expect(event.theme).to eq("Black Tie")
+      expect(event.hashtag).to eq("#SmithAndJones2026")
     end
 
     it "re-renders edit on invalid params" do
