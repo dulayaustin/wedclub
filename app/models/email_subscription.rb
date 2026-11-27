@@ -23,7 +23,7 @@ class EmailSubscription < ApplicationRecord
   CATEGORY_NAMES = {
     "monthly_reminder" => "Monthly event reminders",
     "promotion"        => "Promotions and offers",
-    "news"             => "Wedclub news and updates"
+    "news"             => "News and updates"
   }.freeze
 
   CATEGORY_DESCRIPTIONS = {
