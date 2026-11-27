@@ -85,8 +85,17 @@ RSpec.describe "Events", type: :system do
         expect(page).not_to have_text("No upcoming payments.")
       end
 
+      it "totals the upcoming payments for the due month" do
+        due_month = (Date.current + 10).beginning_of_month
+
+        within("#upcoming-payments-total-#{due_month.strftime('%Y-%m')}") do
+          expect(page).to have_text("#{due_month.strftime('%B %Y')} total")
+          expect(page).to have_text("5,000.00")
+        end
+      end
+
       it "opens the supplier page when any part of the row is clicked", js: true do
-        find("td", text: "5,000.00").click
+        find("tr[data-controller=row-link] td", text: "5,000.00").click
 
         expect(page).to have_current_path(event_supplier_path(supplier))
       end
