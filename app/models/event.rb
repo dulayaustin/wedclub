@@ -49,6 +49,12 @@ class Event < ApplicationRecord
     memberships.select { |membership| membership.owner? || assigned_user_ids.include?(membership.user_id) }.map(&:user)
   end
 
+  def days_until_event(from: Time.current)
+    return if event_date.nil?
+
+    (event_date.in_time_zone(time_zone).to_date - from.in_time_zone(time_zone).to_date).to_i
+  end
+
   private
 
   def create_default_guest_categories

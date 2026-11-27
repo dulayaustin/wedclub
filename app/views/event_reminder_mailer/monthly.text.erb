@@ -1,0 +1,25 @@
+<% heading = @events.size > 1 ? "Your events are getting closer" : "Your big day is getting closer" -%>
+<%= heading %>
+<%= "=" * heading.length %>
+
+Hi <%= @user.first_name %>,
+
+Here's where your countdown stands this month:
+
+<% @events.each do |event| -%>
+<% days_remaining = event.days_until_event -%>
+* <%= event.title %>
+  <%= format_event_date(event.event_date, zone: event.time_zone, format: DatetimeFormatting::EVENT_DATE_LONG) %> — <%= days_remaining.zero? ? "today" : "#{days_remaining} #{"day".pluralize(days_remaining)} to go" %>
+
+<% end -%>
+Make the most of the time left with Wedclub:
+
+* Tick off your checklist: <%= checklists_url %>
+* Review your budget: <%= budget_plan_url %>
+* Update your guest list: <%= guests_url %>
+* Check in on your suppliers: <%= event_suppliers_url %>
+
+Open Wedclub: <%= root_url %>
+
+You're receiving this monthly reminder because you're planning an event on Wedclub.
+Unsubscribe: <%= @unsubscribe_url %>

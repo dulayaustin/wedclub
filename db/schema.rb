@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_15_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_27_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -189,6 +189,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_15_000100) do
     t.string "role"
     t.datetime "updated_at", null: false
     t.index ["contactable_type", "contactable_id"], name: "index_contact_people_on_contactable"
+  end
+
+  create_table "email_subscriptions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.integer "category", null: false
+    t.datetime "unsubscribed_at"
+    t.datetime "last_sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "category"], name: "index_email_subscriptions_on_user_id_and_category", unique: true
+    t.index ["user_id"], name: "index_email_subscriptions_on_user_id"
   end
 
   create_table "event_members", force: :cascade do |t|
@@ -370,6 +381,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_15_000100) do
   add_foreign_key "checklist_items", "checklists"
   add_foreign_key "checklists", "events"
   add_foreign_key "contact_channels", "contact_people"
+  add_foreign_key "email_subscriptions", "users"
   add_foreign_key "event_members", "events"
   add_foreign_key "event_members", "users"
   add_foreign_key "event_suppliers", "events"

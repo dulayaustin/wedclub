@@ -10,7 +10,7 @@ class Views::LegalPages::Base < Views::Base
       render Views::Shared::PublicHeader.new
       article(class: "max-w-3xl mx-auto w-full px-4 py-12 sm:py-16 flex-1") do
         Heading(level: 1, class: "text-3xl sm:text-4xl font-bold tracking-tight mb-2") { heading }
-        Text(class: "text-sm text-muted-foreground mb-10") { "Effective #{EFFECTIVE_ON.strftime('%B %-d, %Y')}" }
+        Text(class: "text-sm text-muted-foreground mb-10") { "Effective #{effective_on.strftime('%B %-d, %Y')}" }
         div(class: "flex flex-col gap-10") { render_document }
       end
       render Views::Shared::PublicFooter.new
@@ -18,6 +18,10 @@ class Views::LegalPages::Base < Views::Base
   end
 
   private
+
+  def effective_on
+    EFFECTIVE_ON
+  end
 
   def legal_section(title, &)
     section(id: title.parameterize, class: "flex flex-col gap-3 scroll-mt-8") do

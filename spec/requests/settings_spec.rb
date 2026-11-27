@@ -33,6 +33,23 @@ RSpec.describe "Settings", type: :request do
       expect(response.body).to include('id="profile-details"')
     end
 
+    it "renders the email preferences panel with every category subscribed by default" do
+      get settings_path, params: { panel: "email_preferences" }
+
+      switches = Nokogiri::HTML(response.body).css('input[type="checkbox"][name="email_subscription[subscribed]"]')
+      expect(switches.size).to eq(EmailSubscription.categories.size)
+      expect(switches).to all(satisfy { |switch| switch["checked"] })
+    end
+
+    it "shows an unsubscribed category as switched off" do
+      create(:email_subscription, :unsubscribed, user: user, category: :promotion)
+
+      get settings_path, params: { panel: "email_preferences" }
+
+      switch = Nokogiri::HTML(response.body).at_css("#email-preference-promotion-switch")
+      expect(switch["checked"]).to be_nil
+    end
+
     it "renders the account panel" do
       get settings_path, params: { panel: "account" }
       expect(response.body).to include("Account Details")
