@@ -37,7 +37,7 @@ class Views::BudgetPlans::Section < Views::Base
 
   def render_column_headers
     div(class: "hidden md:flex items-center gap-3 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground") do
-      div(class: "min-w-0 flex-1") { "Item" }
+      div(class: "min-w-0 flex-1") { @group.line_heading }
       div(class: AMOUNT_COL) { "Allocated" }
       div(class: AMOUNT_COL) { "Actual" }
       div(class: AMOUNT_COL) { "Variance" }

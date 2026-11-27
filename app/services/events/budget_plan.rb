@@ -10,7 +10,7 @@ module Events
       def over_budget? = budgeted? && variance.negative?
     end
 
-    Group = Data.define(:title, :lines) do
+    Group = Data.define(:title, :line_heading, :lines) do
       def allocated = lines.sum(&:allocated)
       def actual    = lines.sum(&:actual)
       def paid      = lines.sum(&:paid)
@@ -42,8 +42,8 @@ module Events
       Snapshot.new(
         currency:      @event.currency,
         total_budget:  @event.total_budget,
-        venues:        Group.new(title: "Venues",    lines: venue_lines),
-        suppliers:     Group.new(title: "Suppliers", lines: supplier_lines),
+        venues:        Group.new(title: "Venues",    line_heading: "Role",     lines: venue_lines),
+        suppliers:     Group.new(title: "Suppliers", line_heading: "Category", lines: supplier_lines),
         status_counts: status_counts
       )
     end
