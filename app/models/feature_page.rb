@@ -12,14 +12,14 @@ class FeaturePage
       name: "Budget planner",
       icon: "calculator",
       summary: "Set a total budget in pesos, allocate it across venues and suppliers, and see what is paid and still due.",
-      title: "Wedding Budget Planner | wedclub",
+      title: "Wedding Budget Planner | Wedclub",
       meta_description: "Plan your wedding budget in pesos for free. Set a total budget, allocate it across venues and suppliers, and see what is spent, paid and still due.",
       heading: "Wedding Budget Planner",
-      intro: "Set one total budget for the wedding, split it across your church, reception and every supplier, and watch the numbers update as you book and pay. wedclub replaces the budget spreadsheet with a planner that always adds up.",
+      intro: "Set one total budget for the wedding, split it across your church, reception and every supplier, and watch the numbers update as you book and pay. Wedclub replaces the budget spreadsheet with a planner that always adds up.",
       sections: [
         Section.new(
           heading: "Allocate your budget",
-          body: "Start with the amount you and your families have agreed on, then give each line a target: ceremony venue, reception venue, caterer, photo and video, hair and makeup, flowers, gown and barong. wedclub shows how much of the total is already allocated and how much is left to assign."
+          body: "Start with the amount you and your families have agreed on, then give each line a target: ceremony venue, reception venue, caterer, photo and video, hair and makeup, flowers, gown and barong. Wedclub shows how much of the total is already allocated and how much is left to assign."
         ),
         Section.new(
           heading: "Compare the plan with real contracts",
@@ -41,7 +41,7 @@ class FeaturePage
         ),
         Faq.new(
           question: "Is the wedding budget planner free?",
-          answer: "Yes. Creating an account and planning your budget on wedclub costs nothing."
+          answer: "Yes. Creating an account and planning your budget on Wedclub costs nothing."
         ),
         Faq.new(
           question: "Can I track deposits and installments?",
@@ -54,10 +54,10 @@ class FeaturePage
       name: "Guest list manager",
       icon: "users",
       summary: "Group guests, track RSVPs, and count adults and kids for both sides of the family.",
-      title: "Wedding Guest List Manager & RSVP Tracker | wedclub",
+      title: "Wedding Guest List Manager & RSVP Tracker | Wedclub",
       meta_description: "Build your wedding guest list for free. Group guests, track RSVPs, and count adults and kids for the bride's and groom's sides in one place.",
       heading: "Wedding Guest List Manager & RSVP Tracker",
-      intro: "Filipino weddings have big guest lists: relatives from both sides, ninongs and ninangs, officemates, barkada. wedclub keeps every name in one list that you can sort, group and count in seconds.",
+      intro: "Filipino weddings have big guest lists: relatives from both sides, ninongs and ninangs, officemates, barkada. Wedclub keeps every name in one list that you can sort, group and count in seconds.",
       sections: [
         Section.new(
           heading: "Organize guests your way",
@@ -88,10 +88,10 @@ class FeaturePage
       name: "Wedding checklist",
       icon: "clipboard-document-check",
       summary: "Build your own checklist, tick off tasks, and watch your progress up to the big day.",
-      title: "Wedding Checklist | wedclub",
+      title: "Wedding Checklist | Wedclub",
       meta_description: "A free, editable wedding checklist for the Philippines. Group tasks, tick them off, and track your progress from engagement to wedding day.",
       heading: "Wedding Checklist",
-      intro: "From booking the church, securing the marriage license and confirming the last supplier, there is a lot to remember. Build your checklist in wedclub and see at a glance how far along you are.",
+      intro: "From booking the church, securing the marriage license and confirming the last supplier, there is a lot to remember. Build your checklist in Wedclub and see at a glance how far along you are.",
       sections: [
         Section.new(
           heading: "Make the checklist yours",
@@ -113,7 +113,7 @@ class FeaturePage
         ),
         Faq.new(
           question: "Is the wedding checklist free?",
-          answer: "Yes. wedclub is free to use, checklists included."
+          answer: "Yes. Wedclub is free to use, checklists included."
         )
       ]
     ),
@@ -122,10 +122,10 @@ class FeaturePage
       name: "Venues & suppliers",
       icon: "map-pin",
       summary: "Compare prospects, book the church and reception, and keep contracts and contacts together.",
-      title: "Wedding Venue & Supplier Organizer | wedclub",
+      title: "Wedding Venue & Supplier Organizer | Wedclub",
       meta_description: "Organize wedding venues and suppliers for free. Compare prospects, store contracts and packages, and keep every contact person in one place.",
       heading: "Wedding Venue & Supplier Organizer",
-      intro: "Caterer, photographer, coordinator, florist, lights and sounds: a typical wedding has a dozen suppliers or more. wedclub keeps every one of them, from first inquiry to booking, in one organized list.",
+      intro: "Caterer, photographer, coordinator, florist, lights and sounds: a typical wedding has a dozen suppliers or more. Wedclub keeps every one of them, from first inquiry to booking, in one organized list.",
       sections: [
         Section.new(
           heading: "Compare prospects before you book",
@@ -147,7 +147,7 @@ class FeaturePage
         ),
         Faq.new(
           question: "Is it only for couples, or also for wedding coordinators?",
-          answer: "Both. Couples use wedclub for their own wedding, and coordinators use it to keep each client's suppliers organized."
+          answer: "Both. Couples use Wedclub for their own wedding, and coordinators use it to keep each client's suppliers organized."
         )
       ]
     ),
@@ -156,14 +156,14 @@ class FeaturePage
       name: "Payment tracker",
       icon: "banknotes",
       summary: "Set reservation fees and installments, log payments, and get reminded before they are due.",
-      title: "Wedding Payment Schedule Tracker | wedclub",
+      title: "Wedding Payment Schedule Tracker | Wedclub",
       meta_description: "Track wedding supplier payments for free. Set reservation fees, installments and final balances, log payments, and get reminders before they are due.",
       heading: "Wedding Payment Schedule Tracker",
-      intro: "Reservation fee, downpayment, second installment, full payment a month before the wedding: every supplier has its own schedule. wedclub tracks them all so no payment slips through the cracks.",
+      intro: "Reservation fee, downpayment, second installment, full payment a month before the wedding: every supplier has its own schedule. Wedclub tracks them all so no payment slips through the cracks.",
       sections: [
         Section.new(
           heading: "Payment terms that match your contracts",
-          body: "Set each term as a fixed amount or a percentage of the contract, due on a date or relative to the booking or the wedding day. wedclub works out the due dates for you."
+          body: "Set each term as a fixed amount or a percentage of the contract, due on a date or relative to the booking or the wedding day. Wedclub works out the due dates for you."
         ),
         Section.new(
           heading: "Log every payment",
@@ -171,7 +171,7 @@ class FeaturePage
         ),
         Section.new(
           heading: "Reminders before payments are due",
-          body: "wedclub sends reminders ahead of upcoming due dates, so you are never caught off guard by a supplier asking for the balance."
+          body: "Wedclub sends reminders ahead of upcoming due dates, so you are never caught off guard by a supplier asking for the balance."
         )
       ],
       faqs: [
@@ -180,8 +180,8 @@ class FeaturePage
           answer: "Yes. Payment terms can be a fixed peso amount or a percentage of the contract price."
         ),
         Faq.new(
-          question: "Does wedclub process payments?",
-          answer: "No. wedclub tracks what you owe and what you have paid; you pay suppliers directly the way you agreed with them."
+          question: "Does Wedclub process payments?",
+          answer: "No. Wedclub tracks what you owe and what you have paid; you pay suppliers directly the way you agreed with them."
         )
       ]
     )

@@ -1,25 +1,25 @@
 # frozen_string_literal: true
 
 class Views::Home::Landing < Views::Base
-  TITLE = "Wedding Planner App | wedclub"
-  DESCRIPTION = "Plan your wedding for free with wedclub: budget planner, guest list and RSVP tracker, " \
+  TITLE = "Wedding Planner App | Wedclub"
+  DESCRIPTION = "Plan your wedding for free with Wedclub: budget planner, guest list and RSVP tracker, " \
                 "checklist, venues, suppliers and payment reminders in one app."
 
   FAQS = [
     FeaturePage::Faq.new(
-      question: "Is wedclub really free?",
-      answer: "Yes. You can sign up and plan your whole wedding on wedclub without paying anything, and there is no credit card required."
+      question: "Is Wedclub really free?",
+      answer: "Yes. You can sign up and plan your whole wedding on Wedclub without paying anything, and there is no credit card required."
     ),
     FeaturePage::Faq.new(
-      question: "Who is wedclub for?",
+      question: "Who is Wedclub for?",
       answer: "Couples planning their own wedding and wedding planners or coordinators managing weddings for their clients. You can invite collaborators so everyone works from the same plan."
     ),
     FeaturePage::Faq.new(
       question: "Does it work for weddings in the Philippines?",
-      answer: "wedclub is built in and for the Philippines: budgets are in pesos, times default to Philippine time, and it handles separate church and reception venues out of the box."
+      answer: "Wedclub is built in and for the Philippines: budgets are in pesos, times default to Philippine time, and it handles separate church and reception venues out of the box."
     ),
     FeaturePage::Faq.new(
-      question: "What can I plan with wedclub?",
+      question: "What can I plan with Wedclub?",
       answer: "Your budget, guest list and RSVPs, checklists, ceremony and reception venues, suppliers with their contracts and packages, and every payment schedule, with reminders before payments are due."
     )
   ].freeze
@@ -44,7 +44,7 @@ class Views::Home::Landing < Views::Base
           "Plan unforgettable weddings, effortlessly"
         end
         Text(class: "text-lg text-muted-foreground mb-8") do
-          plain "With wedclub, couples and wedding planners get one home for budget, guest list, checklist, venues, suppliers, and payments."
+          plain "With Wedclub, couples and wedding planners get one home for budget, guest list, checklist, venues, suppliers, and payments."
           br
           plain "So you can focus on the celebration, not the spreadsheets."
         end

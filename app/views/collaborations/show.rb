@@ -34,7 +34,7 @@ class Views::Collaborations::Show < Views::Base
     div(class: "mb-8 text-center") do
       a(href: root_path, class: "inline-flex items-center gap-2 text-foreground no-underline justify-center mb-4") do
         render Components::Logo.new(class_name: "size-10")
-        span(class: "font-semibold text-lg") { "wedclub" }
+        span(class: "font-semibold text-lg") { "Wedclub" }
       end
       if @invite&.pending?
         Heading(level: 1, class: "text-2xl") { "You're invited" }
@@ -66,7 +66,7 @@ class Views::Collaborations::Show < Views::Base
 
   def render_sign_in_prompt
     Text(class: "text-muted-foreground mb-6") do
-      "You already have a wedclub account for #{@invite.email}. Sign in to accept this invite."
+      "You already have a Wedclub account for #{@invite.email}. Sign in to accept this invite."
     end
     Link(href: new_user_session_path, variant: :primary, class: "w-full") { "Sign in to accept" }
   end

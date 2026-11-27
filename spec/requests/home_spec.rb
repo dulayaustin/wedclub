@@ -16,7 +16,7 @@ RSpec.describe "Home", type: :request do
         expect(response.body).to include("Get Started")
       end
 
-      it "renders the wedclub logo mark in the header" do
+      it "renders the Wedclub logo mark in the header" do
         get root_path
         header = Nokogiri::HTML(response.body).at_css("header")
         expect(header.at_css("svg[aria-label^='Wedclub mark']")).to be_present

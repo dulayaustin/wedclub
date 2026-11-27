@@ -11,7 +11,7 @@ class Views::Users::Sessions::New < Views::Base
         div(class: "mb-8 text-center") do
           a(href: root_path, class: "inline-flex items-center gap-2 text-foreground no-underline justify-center mb-4") do
             render Components::Logo.new(class_name: "size-10")
-            span(class: "font-semibold text-lg") { "wedclub" }
+            span(class: "font-semibold text-lg") { "Wedclub" }
           end
           Heading(level: 1, class: "text-2xl") { "Welcome back" }
           Text(class: "text-muted-foreground mt-1") { "Sign in to your account" }

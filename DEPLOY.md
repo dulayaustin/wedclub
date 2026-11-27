@@ -1,4 +1,4 @@
-# Deploying wedclub
+# Deploying Wedclub
 
 Production runs on **Kamal 2** → a **Hetzner Cloud (Singapore)** server, with the
 container image in **GitHub Container Registry (ghcr.io)** and a **DigitalOcean

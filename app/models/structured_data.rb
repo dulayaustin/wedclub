@@ -7,14 +7,14 @@ module StructuredData
     [
       website(base_url),
       organization(base_url),
-      software_application(name: "wedclub", url: "#{base_url}/", description: description)
+      software_application(name: "Wedclub", url: "#{base_url}/", description: description)
     ]
   end
 
   def feature(feature_page, base_url:)
     [
       software_application(
-        name: "wedclub #{feature_page.name}",
+        name: "Wedclub #{feature_page.name}",
         url: "#{base_url}#{feature_page.path}",
         description: feature_page.meta_description
       ),
@@ -26,7 +26,7 @@ module StructuredData
     {
       "@context" => "https://schema.org",
       "@type" => "WebSite",
-      "name" => "wedclub",
+      "name" => "Wedclub",
       "url" => "#{base_url}/",
       "inLanguage" => "en-PH"
     }
@@ -36,7 +36,7 @@ module StructuredData
     {
       "@context" => "https://schema.org",
       "@type" => "Organization",
-      "name" => "wedclub",
+      "name" => "Wedclub",
       "url" => "#{base_url}/",
       "logo" => "#{base_url}/wedclub-logo.png"
     }
@@ -62,7 +62,7 @@ module StructuredData
       "@context" => "https://schema.org",
       "@type" => "BreadcrumbList",
       "itemListElement" => [
-        { "@type" => "ListItem", "position" => 1, "name" => "wedclub", "item" => "#{base_url}/" },
+        { "@type" => "ListItem", "position" => 1, "name" => "Wedclub", "item" => "#{base_url}/" },
         { "@type" => "ListItem", "position" => 2, "name" => feature_page.name, "item" => "#{base_url}#{feature_page.path}" }
       ]
     }

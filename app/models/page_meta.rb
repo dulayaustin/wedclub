@@ -2,7 +2,7 @@
 
 PageMeta = Data.define(:title, :description, :path, :indexable, :structured_data) do
   def self.private_page
-    new(title: "wedclub", description: nil, path: nil, indexable: false, structured_data: [])
+    new(title: "Wedclub", description: nil, path: nil, indexable: false, structured_data: [])
   end
 
   def self.public_page(title:, description:, path:, structured_data: [])

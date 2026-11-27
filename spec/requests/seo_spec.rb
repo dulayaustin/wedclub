@@ -70,7 +70,7 @@ RSpec.describe "SEO", type: :request do
       expect(response.body).to include('<html lang="en-PH">')
     end
 
-    it "describes wedclub as a free application in structured data" do
+    it "describes Wedclub as a free application in structured data" do
       application = json_ld_entries.find { |entry| entry["@type"] == "SoftwareApplication" }
       expect(application.dig("offers", "price")).to eq("0")
       expect(application.dig("offers", "priceCurrency")).to eq("PHP")
