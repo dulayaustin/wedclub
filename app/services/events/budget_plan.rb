@@ -2,11 +2,9 @@ module Events
   class BudgetPlan
     include PayableStatusFilter
 
-    VENUE_SUBTITLE = "Venue"
-    SUPPLIER_SUBTITLE = "Supplier category"
     UNCATEGORIZED_NAME = "Uncategorized"
 
-    Line = Data.define(:budget_item, :name, :subtitle, :allocated, :actual, :paid) do
+    Line = Data.define(:budget_item, :name, :allocated, :actual, :paid) do
       def variance = allocated - actual
       def budgeted? = budget_item.present?
       def over_budget? = budgeted? && variance.negative?
@@ -59,12 +57,11 @@ module Events
                       .group_by(&:role)
 
       budgeted = @event.budget_items.for_venues.map do |budget_item|
-        build_line(budget_item, name: budget_item.name, subtitle: VENUE_SUBTITLE,
-                   records: grouped.delete(budget_item.venue_role) || [])
+        build_line(budget_item, name: budget_item.name, records: grouped.delete(budget_item.venue_role) || [])
       end
 
       unbudgeted = grouped.map do |role, event_venues|
-        build_line(nil, name: "#{role.humanize} venue", subtitle: VENUE_SUBTITLE, records: event_venues)
+        build_line(nil, name: "#{role.humanize} venue", records: event_venues)
       end
 
       budgeted + unbudgeted
@@ -77,13 +74,12 @@ module Events
                       .group_by(&:supplier_category_id)
 
       budgeted = @event.budget_items.for_suppliers.includes(:supplier_category).map do |budget_item|
-        build_line(budget_item, name: budget_item.name, subtitle: SUPPLIER_SUBTITLE,
+        build_line(budget_item, name: budget_item.name,
                    records: grouped.delete(budget_item.supplier_category_id) || [])
       end
 
       unbudgeted = grouped.map do |supplier_category_id, event_suppliers|
-        build_line(nil, name: supplier_category_name(supplier_category_id, event_suppliers),
-                   subtitle: SUPPLIER_SUBTITLE, records: event_suppliers)
+        build_line(nil, name: supplier_category_name(supplier_category_id, event_suppliers), records: event_suppliers)
       end
 
       budgeted + unbudgeted.sort_by { |line| line.name.to_s }
@@ -95,11 +91,10 @@ module Events
       event_suppliers.first.supplier_category.name
     end
 
-    def build_line(budget_item, name:, subtitle:, records:)
+    def build_line(budget_item, name:, records:)
       Line.new(
         budget_item: budget_item,
         name:        name,
-        subtitle:    subtitle,
         allocated:   budget_item&.allocated_cost || 0,
         actual:      records.sum { |record| record.actual_cost || 0 },
         paid:        records.sum { |record| record.remittances.sum(&:amount) }

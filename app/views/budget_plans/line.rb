@@ -23,10 +23,7 @@ class Views::BudgetPlans::Line < Views::Base
 
   def render_identity
     div(class: "flex min-w-0 flex-1 items-center gap-2") do
-      div(class: "min-w-0") do
-        p(class: "truncate text-sm font-medium") { @line.name }
-        p(class: "truncate text-xs text-muted-foreground") { @line.subtitle }
-      end
+      p(class: "min-w-0 truncate text-sm font-medium") { @line.name }
       unless @line.budgeted?
         Badge(variant: :amber, class: "shrink-0") { "Unbudgeted" }
       end
