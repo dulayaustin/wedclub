@@ -41,7 +41,7 @@ RSpec.describe Events::BudgetPlan do
       expect(line).not_to be_budgeted
       expect(line.allocated).to eq(0)
       expect(line.actual).to eq(40_000)
-      expect(line.subtitle).to eq("Unbudgeted")
+      expect(line.subtitle).to eq("Venue")
     end
 
     it "does not flag an unbudgeted line as over budget" do
