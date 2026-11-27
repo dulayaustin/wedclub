@@ -10,8 +10,11 @@ module Events
       :venues_by_role,
       :supplier_counts,
       :supplier_total,
-      :upcoming_payments
+      :upcoming_payments,
+      :upcoming_payment_months
     )
+
+    UpcomingPaymentMonth = Data.define(:month, :payments, :total)
 
     UpcomingPayment = Data.define(:payment_term, :payable, :due_date, :amount, :overdue) do
       def overdue? = overdue
@@ -24,11 +27,12 @@ module Events
 
     def call
       Snapshot.new(
-        guest_count:       @event.guests.count,
-        venues_by_role:    listed_venues.index_by(&:role),
-        supplier_counts:   supplier_counts,
-        supplier_total:    suppliers.size,
-        upcoming_payments: upcoming_payments
+        guest_count:             @event.guests.count,
+        venues_by_role:          listed_venues.index_by(&:role),
+        supplier_counts:         supplier_counts,
+        supplier_total:          suppliers.size,
+        upcoming_payments:       upcoming_payments,
+        upcoming_payment_months: upcoming_payment_months
       )
     end
 
@@ -47,9 +51,21 @@ module Events
     end
 
     def upcoming_payments
-      active_payables
+      @upcoming_payments ||= active_payables
         .flat_map { |payable| payable.payment_terms.filter_map { |payment_term| build_upcoming_payment(payable, payment_term) } }
         .sort_by { |payment| [ payment.due_date, payment.payment_term.position, payment.payment_term.id ] }
+    end
+
+    def upcoming_payment_months
+      upcoming_payments
+        .group_by { |payment| payment.due_date.beginning_of_month }
+        .map do |month, payments|
+          UpcomingPaymentMonth.new(
+            month:    month,
+            payments: payments,
+            total:    payments.sum { |payment| payment.amount.to_d }
+          )
+        end
     end
 
     def active_payables

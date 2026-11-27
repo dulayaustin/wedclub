@@ -138,6 +138,32 @@ RSpec.describe Events::Overview do
       expect(upcoming.first.amount).to eq(600)
     end
 
+    it "totals the remaining amounts within each month" do
+      partially_paid = create(:payment_term, :fixed, payable: supplier, amount_value: 1_000, due_date: Date.new(2026, 5, 10))
+      create(:remittance, payable: supplier, payment_term: partially_paid, amount: 400)
+      create(:payment_term, :fixed, payable: venue, amount_value: 2_500, due_date: Date.new(2026, 6, 15))
+      create(:payment_term, :fixed, payable: venue, amount_value: 9_999, due_date: Date.new(2026, 7, 1))
+
+      expect(snapshot.upcoming_payment_months.map(&:total)).to eq([ 600, 2_500 ])
+    end
+
+    it "groups upcoming payments by due month with a total for each" do
+      april = create(:payment_term, :fixed, payable: supplier, amount_value: 300, due_date: Date.new(2026, 4, 20))
+      may_first = create(:payment_term, :fixed, payable: supplier, amount_value: 1_000, due_date: Date.new(2026, 5, 10))
+      may_second = create(:payment_term, :fixed, payable: venue, amount_value: 2_000, due_date: Date.new(2026, 5, 25))
+      june = create(:payment_term, :fixed, payable: venue, amount_value: 2_500, due_date: Date.new(2026, 6, 15))
+
+      months = snapshot.upcoming_payment_months
+
+      expect(months.map(&:month)).to eq([ Date.new(2026, 4, 1), Date.new(2026, 5, 1), Date.new(2026, 6, 1) ])
+      expect(months.map { |payment_month| payment_month.payments.map(&:payment_term) }).to eq([ [ april ], [ may_first, may_second ], [ june ] ])
+      expect(months.map(&:total)).to eq([ 300, 3_000, 2_500 ])
+    end
+
+    it "has no months when nothing is upcoming" do
+      expect(snapshot.upcoming_payment_months).to be_empty
+    end
+
     it "resolves percentage terms against the payable's cost" do
       create(:payment_term, :percentage, payable: supplier, percentage: 50, due_date: Date.new(2026, 5, 10))
 

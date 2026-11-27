@@ -129,8 +129,9 @@ class Views::Events::ShowContent < Views::Base
         end
       end
       TableBody do
-        @overview.upcoming_payments.each do |payment|
-          render_upcoming_payment_row(payment)
+        @overview.upcoming_payment_months.each do |payment_month|
+          payment_month.payments.each { |payment| render_upcoming_payment_row(payment) }
+          render_upcoming_payment_month_total(payment_month)
         end
       end
     end
@@ -159,6 +160,15 @@ class Views::Events::ShowContent < Views::Base
       end
       TableCell(class: "text-right whitespace-nowrap") do
         format_currency(payment.amount, currency: @event.currency).presence || "—"
+      end
+    end
+  end
+
+  def render_upcoming_payment_month_total(payment_month)
+    TableRow(id: "upcoming-payments-total-#{payment_month.month.strftime('%Y-%m')}", class: "bg-muted/60 hover:bg-muted/60") do
+      TableCell(class: "text-right text-sm font-semibold", colspan: 2) { "#{payment_month.month.strftime('%B %Y')} total" }
+      TableCell(class: "text-right whitespace-nowrap text-base font-semibold tabular-nums") do
+        format_currency(payment_month.total, currency: @event.currency)
       end
     end
   end
