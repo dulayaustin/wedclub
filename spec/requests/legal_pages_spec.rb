@@ -46,6 +46,13 @@ RSpec.describe "Legal pages", type: :request do
     )
   end
 
+  it "describes each marketing email category in the privacy policy" do
+    get "/privacy"
+    terms = Nokogiri::HTML(response.body).css("dt").map(&:text)
+    expect(terms).to include(*EmailSubscription::CATEGORY_NAMES.values)
+    expect(response.body).to include("Settings › Email Preferences")
+  end
+
   it "links both legal pages from the landing page footer" do
     get root_path
     expect(response.body).to include(%(href="/privacy"), %(href="/terms"))

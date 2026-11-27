@@ -47,6 +47,7 @@ class User < ApplicationRecord
   has_many :accepted_collaborator_invites, class_name: "AccountCollaboratorInvite",
            foreign_key: :accepted_by_id, dependent: :destroy
   has_many :notifications, dependent: :destroy
+  has_many :email_subscriptions, dependent: :destroy
   has_many :caused_activities, class_name: "Activity",
            foreign_key: :actor_id, dependent: :nullify
 

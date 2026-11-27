@@ -53,6 +53,9 @@ Rails.application.routes.draw do
   resources :collaborations, only: [ :show ], param: :token do
     member { post :accept }
   end
+  resources :email_subscriptions, only: [ :update ], param: :category
+  resource :email_unsubscribe, only: [ :show, :create, :destroy ], path: "unsubscribe/:token"
+
   resources :events, only: [ :index, :new, :show, :edit, :create, :update ] do
     resources :members, only: [ :index, :create, :destroy ], module: :events
   end

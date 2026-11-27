@@ -2,7 +2,7 @@ class SettingsController < ApplicationController
   before_action :require_account
   before_action :require_event, if: :event_panel?
 
-  PANELS = %w[profile account members guest_categories supplier_categories switch_account].freeze
+  PANELS = %w[profile email_preferences account members guest_categories supplier_categories switch_account].freeze
   EVENT_PANELS = %w[guest_categories supplier_categories].freeze
 
   def show
@@ -23,6 +23,8 @@ class SettingsController < ApplicationController
     case panel
     when "profile"
       Views::Settings::ProfilePanel.new(user: current_user)
+    when "email_preferences"
+      Views::Settings::EmailPreferencesPanel.new(email_subscriptions: EmailSubscription.all_for(current_user))
     when "account"
       Views::Settings::AccountPanel.new(account: current_account, current_user: current_user)
     when "members"

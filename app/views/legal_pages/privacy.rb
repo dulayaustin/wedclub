@@ -3,6 +3,7 @@
 class Views::LegalPages::Privacy < Views::LegalPages::Base
   TITLE = "Privacy Policy | Wedclub"
   DESCRIPTION = "How Wedclub collects, uses, shares and protects your personal data in line with the Philippine Data Privacy Act of 2012 (Republic Act No. 10173)."
+  EFFECTIVE_ON = Date.new(2026, 11, 27)
 
   private
 
@@ -10,11 +11,16 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
     "Privacy Policy"
   end
 
+  def effective_on
+    EFFECTIVE_ON
+  end
+
   def render_document
     render_introduction
     render_data_we_collect
     render_data_about_other_people
     render_purposes
+    render_marketing_emails
     render_lawful_basis
     render_sharing
     render_cross_border_transfers
@@ -103,12 +109,27 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
         "To provide the planning features: budget, guest list, checklists, venues, suppliers, payments and reports.",
         "To let you share an event with the collaborators you invite.",
         "To send service emails such as account confirmation, password resets, collaborator invitations and payment due reminders.",
+        "To send you marketing emails about Wedclub, such as a monthly countdown to your event, promotions and product news, unless you turn them off.",
         "To keep the service secure, prevent abuse and fraud, and troubleshoot problems.",
         "To understand how features are used in aggregate so we can improve them.",
         "To comply with legal obligations and respond to lawful requests from authorities."
       ])
       paragraph do
-        plain "We do not sell your personal data, we do not use it for advertising, and we do not make decisions about you based solely on automated processing or profiling."
+        plain "We do not sell your personal data, we do not share it with advertisers or use it to show you third-party ads, and we do not make decisions about you based solely on automated processing or profiling."
+      end
+    end
+  end
+
+  def render_marketing_emails
+    legal_section("Marketing emails") do
+      paragraph do
+        plain "We may email you about Wedclub itself. These emails are sent only to the email address on your account, and never to your guests, suppliers or other people you add to an event. They fall into these categories:"
+      end
+      term_list(EmailSubscription::CATEGORY_DESCRIPTIONS.map { |category, description| [ EmailSubscription::CATEGORY_NAMES.fetch(category), description ] })
+      paragraph do
+        plain "To write these emails we use your first name and the names and dates of the events you help plan. "
+        plain "You can turn each category on or off at any time from Settings › Email Preferences, or with the unsubscribe link at the bottom of every marketing email. "
+        plain "Turning them off does not affect service emails such as password resets and payment due reminders, which are needed to run your account."
       end
     end
   end
@@ -118,7 +139,7 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
       paragraph { "Under Section 12 of the Data Privacy Act, we process your personal data on these grounds:" }
       term_list([
         [ "Contract", "Processing that is necessary to provide the service you signed up for under our Terms of Service." ],
-        [ "Consent", "Your consent, given when you create your account. You may withdraw it at any time, but we may then be unable to continue providing the service." ],
+        [ "Consent", "Your consent, given when you create your account. You may withdraw it at any time, but we may then be unable to continue providing the service. Marketing emails also rely on your consent, which you can withdraw for them alone, category by category, without affecting the service." ],
         [ "Legal obligation", "Processing that is required to comply with Philippine law or a lawful order." ],
         [ "Legitimate interests", "Keeping the service secure, preventing misuse and improving the product, where these interests are not overridden by your fundamental rights and freedoms." ]
       ])
@@ -221,7 +242,8 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
         plain "We will respond within fifteen (15) working days and act on valid requests free of charge."
       end
       paragraph do
-        plain "You can correct your details from Settings › Profile and delete your account yourself from the same page at any time."
+        plain "You can correct your details from Settings › Profile and delete your account yourself from the same page at any time. "
+        plain "You can stop marketing emails from Settings › Email Preferences."
       end
       paragraph do
         plain "If you are not satisfied with our response, you may lodge a complaint with the National Privacy Commission at "
