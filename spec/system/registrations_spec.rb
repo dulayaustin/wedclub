@@ -28,20 +28,6 @@ RSpec.describe "Registrations", type: :system do
       expect(page).to have_css("input[type='radio'][value='coordinator']")
     end
 
-    it "swaps the event fields for a business name when Coordinator is chosen", :js do
-      expect(page).to have_no_field("account_name")
-      expect(page).to have_field("event_title")
-
-      choose "Coordinator"
-      expect(page).to have_field("account_name")
-      expect(page).to have_no_field("event_title")
-      expect(page).to have_no_css("h2", text: "Your Event")
-
-      choose "Bride"
-      expect(page).to have_no_field("account_name")
-      expect(page).to have_field("event_title")
-    end
-
     it "has event fields" do
       expect(page).to have_field("event_title")
       expect(page).to have_field("event_event_date")
@@ -67,22 +53,10 @@ RSpec.describe "Registrations", type: :system do
       expect(page).to have_css("#user_password[type='password']")
     end
 
-    context "as a coordinator", :js do
-      it "creates a business account named after the business" do
-        fill_in "user_first_name", with: "Mara"
-        fill_in "user_last_name", with: "Cruz"
-        fill_in "user_email", with: "mara@bloomandvow.example"
-        fill_in "user_password", with: "password123"
-        fill_in "user_password_confirmation", with: "password123"
-        choose "Coordinator"
-        fill_in "account_name", with: "Bloom and Vow Weddings"
-        check "user_terms_accepted"
-        click_button "Sign Up"
-
-        expect(page).to have_current_path(new_user_session_path)
-        account = User.find_by(email: "mara@bloomandvow.example").accounts.sole
-        expect(account).to have_attributes(name: "Bloom and Vow Weddings", kind: "business")
-        expect(account.events).to be_empty
+    context "as a coordinator" do
+      it "disables the coordinator role while it is under development" do
+        expect(page).to have_field("account_user_role_coordinator", type: "radio", disabled: true)
+        expect(page).to have_text("Still under development")
       end
     end
 

@@ -2,6 +2,8 @@
 
 class Views::Users::Registrations::New < Views::Base
   ROLE_OPTIONS = [ [ "bride", "Bride" ], [ "groom", "Groom" ], [ "coordinator", "Coordinator" ] ].freeze
+  UNAVAILABLE_ROLES = [ "coordinator" ].freeze
+  UNAVAILABLE_ROLE_MESSAGE = "Coming soon. For updates, reach out via our Contact Us page or email #{Views::LegalPages::Base::SUPPORT_EMAIL}."
 
   def initialize(user:, account:, event:, account_user: AccountUser.new(role: nil))
     @user = user
@@ -78,16 +80,10 @@ class Views::Users::Registrations::New < Views::Base
                 FormFieldLabel(required: true) { "Your Role" }
                 div(class: "flex gap-4") do
                   ROLE_OPTIONS.each do |value, label|
-                    div(class: "flex items-center gap-2") do
-                      RadioButton(
-                        id: "account_user_role_#{value}",
-                        name: "account_user[role]",
-                        value: value,
-                        required: true,
-                        checked: @account_user.role == value,
-                        data: { business_fields_target: "role", action: "change->business-fields#toggle" }
-                      )
-                      FormFieldLabel(for: "account_user_role_#{value}") { label }
+                    if UNAVAILABLE_ROLES.include?(value)
+                      unavailable_role_option(value, label)
+                    else
+                      role_option(value, label)
                     end
                   end
                 end
@@ -164,6 +160,30 @@ class Views::Users::Registrations::New < Views::Base
   end
 
   private
+
+  def role_option(value, label)
+    div(class: "flex items-center gap-2") do
+      RadioButton(
+        id: "account_user_role_#{value}",
+        name: "account_user[role]",
+        value: value,
+        required: true,
+        checked: @account_user.role == value,
+        data: { business_fields_target: "role", action: "change->business-fields#toggle" }
+      )
+      FormFieldLabel(for: "account_user_role_#{value}") { label }
+    end
+  end
+
+  def unavailable_role_option(value, label)
+    Tooltip do
+      TooltipTrigger(class: "flex items-center gap-2 cursor-not-allowed", tabindex: 0) do
+        RadioButton(id: "account_user_role_#{value}", name: "account_user[role]", value: value, disabled: true)
+        FormFieldLabel(for: "account_user_role_#{value}", class: "opacity-50 cursor-not-allowed") { label }
+      end
+      TooltipContent(role: "tooltip") { UNAVAILABLE_ROLE_MESSAGE }
+    end
+  end
 
   def coordinator?
     @account_user.coordinator?
