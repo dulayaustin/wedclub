@@ -56,7 +56,7 @@ RSpec.describe "Registrations", type: :system do
     context "as a coordinator" do
       it "disables the coordinator role while it is under development" do
         expect(page).to have_field("account_user_role_coordinator", type: "radio", disabled: true)
-        expect(page).to have_text("Still under development")
+        expect(page).to have_text(Views::Users::Registrations::New::UNAVAILABLE_ROLE_MESSAGE)
       end
     end
 
