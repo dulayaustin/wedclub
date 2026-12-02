@@ -112,6 +112,6 @@ class EventsController < ApplicationController
   end
 
   def event_params
-    params.expect(event: [ :title, :event_date, :theme, :hashtag ])
+    params.expect(event: [ :title, :event_date, :theme_description, :hashtag, theme_colors: [ [ :name, :hex ] ] ])
   end
 end

@@ -38,11 +38,7 @@ class Views::Events::Form < Views::Base
         end
       end
 
-      FormField do
-        FormFieldLabel(for: "event_theme") { "Theme" }
-        Input(id: "event_theme", type: :text, name: "event[theme]", value: @event.theme.to_s)
-        FormFieldError { @event.errors[:theme].first }
-      end
+      render_theme_section
 
       FormField do
         FormFieldLabel(for: "event_hashtag") { "Hashtag" }
@@ -61,6 +57,57 @@ class Views::Events::Form < Views::Base
   end
 
   private
+
+  def render_theme_section
+    Accordion do
+      AccordionItem(open: theme_expanded?, class: "border rounded-lg") do
+        AccordionTrigger(class: "px-4 rounded-lg cursor-pointer hover:no-underline hover:bg-muted/50") do
+          div(class: "flex items-center gap-3") do
+            span(class: "text-sm font-medium") { "Theme" }
+            render_theme_summary
+          end
+          AccordionIcon()
+        end
+
+        AccordionContent do
+          div(class: "space-y-4 px-4 pb-4") do
+            FormField do
+              FormFieldLabel(for: "event_theme_description") { "Description" }
+              Textarea(
+                id:          "event_theme_description",
+                name:        "event[theme_description]",
+                rows:        3,
+                placeholder: "Barong & Filipiniana attire"
+              ) { @event.theme_description.to_s }
+              FormFieldError { @event.errors[:theme_description].first }
+            end
+
+            render Views::Events::ThemePaletteField.new(event: @event)
+          end
+        end
+      end
+    end
+  end
+
+  def render_theme_summary
+    theme_colors = @event.theme_color_list
+    return if theme_colors.empty?
+
+    span(class: "flex gap-1") do
+      theme_colors.each do |theme_color|
+        span(
+          class: "size-4 rounded-full ring-1 ring-border",
+          style: "background-color: #{theme_color.hex}",
+          title: theme_color.name
+        )
+      end
+    end
+  end
+
+  def theme_expanded?
+    @event.theme_description.present? || @event.theme_colors.any? ||
+      @event.errors.include?(:theme_description) || @event.errors.include?(:theme_colors)
+  end
 
   def form_url     = @event.persisted? ? event_path(@event) : events_path
   def submit_label = @event.persisted? ? "Save Changes" : "Add Event"

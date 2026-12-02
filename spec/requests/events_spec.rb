@@ -63,11 +63,34 @@ RSpec.describe "Events", type: :request do
   describe "PATCH /events/:id" do
     it "updates the event and redirects" do
       patch event_path(event),
-        params: { event: { title: "Updated Name", theme: "Black Tie", hashtag: "#SmithAndJones2026" } }
+        params: {
+          event: {
+            title:             "Updated Name",
+            theme_description: "Black tie\nCandlelit ballroom",
+            hashtag:           "#SmithAndJones2026",
+            theme_colors:      [ "", { name: "Navy Blue", hex: "#1F2A44" }, { name: "Gold", hex: "#d4af37" } ]
+          }
+        }
       expect(response).to redirect_to(event_path(event))
       expect(event.reload.title).to eq("Updated Name")
-      expect(event.theme).to eq("Black Tie")
+      expect(event.theme_description).to eq("Black tie\nCandlelit ballroom")
+      expect(event.theme_colors).to eq([ { "name" => "Navy Blue", "hex" => "#1F2A44" }, { "name" => "Gold", "hex" => "#D4AF37" } ])
       expect(event.hashtag).to eq("#SmithAndJones2026")
+    end
+
+    it "clears the palette when only the blank sentinel is submitted" do
+      event.update!(theme_colors: [ { name: "Gold", hex: "#D4AF37" } ])
+
+      patch event_path(event), params: { event: { theme_colors: [ "" ] } }
+
+      expect(event.reload.theme_colors).to eq([])
+    end
+
+    it "rejects an invalid theme color" do
+      patch event_path(event), params: { event: { theme_colors: [ "", { name: "Bad", hex: "not-a-color" } ] } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(event.reload.theme_colors).to eq([])
     end
 
     it "re-renders edit on invalid params" do

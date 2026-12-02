@@ -40,13 +40,35 @@ class Views::Events::ShowContent < Views::Base
           detail_item("Date", icon: "calendar") do
             format_event_date(@event.event_date, zone: @event.time_zone, format: DatetimeFormatting::EVENT_DATE_LONG).presence || "—"
           end
-          detail_item("Theme", icon: "sparkles") { @event.theme.presence || "—" }
-          detail_item("Hashtag", icon: "hashtag") { @event.hashtag.presence || "—" }
-          detail_item("Time Zone", icon: "globe-alt") { @event.time_zone.presence || "—" }
-          detail_item("Currency", icon: "banknotes") { @event.currency.presence || "—" }
           detail_item("Guests", icon: "users") do
             a(href: guests_path, class: "hover:underline") { @overview.guest_count.to_s }
           end
+          detail_item("Time Zone", icon: "globe-alt") { @event.time_zone.presence || "—" }
+          detail_item("Currency", icon: "banknotes") { @event.currency.presence || "—" }
+        end
+
+        Separator(class: "my-5")
+
+        div(class: "space-y-5") do
+          detail_item("Theme", icon: "sparkles", value_class: "text-base whitespace-pre-line") do
+            @event.theme_description.presence || "—"
+          end
+          detail_item("Color Palette", icon: "swatch") { render_theme_colors }
+          detail_item("Hashtag", icon: "hashtag") { @event.hashtag.presence || "—" }
+        end
+      end
+    end
+  end
+
+  def render_theme_colors
+    theme_colors = @event.theme_color_list
+    return plain("—") if theme_colors.empty?
+
+    span(class: "mt-1 flex flex-wrap gap-2") do
+      theme_colors.each do |theme_color|
+        span(class: "inline-flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-sm") do
+          span(class: "size-5 rounded-full ring-1 ring-border", style: "background-color: #{theme_color.hex}")
+          span { theme_color.name }
         end
       end
     end
