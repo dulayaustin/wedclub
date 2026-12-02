@@ -175,6 +175,7 @@ RSpec.describe "Events", type: :system do
         click_button "Theme"
 
         expect(page).to have_css("[data-controller='ruby-ui--accordion'][data-ruby-ui--accordion-open-value='true']")
+        expect(page).to have_field("event_theme_description")
       end
     end
 
