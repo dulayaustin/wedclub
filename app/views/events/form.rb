@@ -46,7 +46,8 @@ class Views::Events::Form < Views::Base
           id: "event_hashtag",
           type: :text,
           name: "event[hashtag]",
-          value: @event.hashtag.to_s
+          value: @event.hashtag.to_s,
+          placeholder: "#YourPersonalizedHashtag"
         )
         FormFieldError { @event.errors[:hashtag].first }
       end
