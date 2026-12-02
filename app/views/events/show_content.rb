@@ -67,7 +67,7 @@ class Views::Events::ShowContent < Views::Base
     span(class: "mt-1 flex flex-wrap gap-2") do
       theme_colors.each do |theme_color|
         span(class: "inline-flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-sm") do
-          span(class: "size-5 rounded-full ring-1 ring-border", style: "background-color: #{theme_color.hex}")
+          span(class: "size-5 rounded-full ring-1 ring-border", style: "background-color: #{theme_color.swatch_hex}")
           span { theme_color.name }
         end
       end

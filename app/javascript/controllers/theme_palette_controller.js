@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["selected", "chip", "chipTemplate", "empty", "preset", "picker", "customName", "addButton"]
+  static targets = ["selected", "chip", "chipTemplate", "empty", "preset", "picker", "customName", "addButton", "summary"]
   static values = { maximum: Number, presets: Array }
 
   connect() {
@@ -25,7 +25,9 @@ export default class extends Controller {
     const hex = this.pickerTarget.value.toUpperCase()
     const name = this.customNameTarget.value.trim() || this.#closestPresetName(hex)
     const existing = this.#chipFor(hex)
-    if (existing) existing.remove()
+    if (!existing && this.#full) return
+
+    existing?.remove()
     this.#add(name, hex)
 
     this.customNameTarget.value = ""
@@ -47,8 +49,12 @@ export default class extends Controller {
     this.nameEdited = this.customNameTarget.value.trim() !== ""
   }
 
+  get #full() {
+    return this.chipTargets.length >= this.maximumValue
+  }
+
   #add(name, hex) {
-    if (this.chipTargets.length >= this.maximumValue) return
+    if (this.#full) return
 
     const chip = this.chipTemplateTarget.content.firstElementChild.cloneNode(true)
     chip.dataset.hex = hex
@@ -76,6 +82,20 @@ export default class extends Controller {
       preset.disabled = full && !pressed
     })
     this.addButtonTarget.disabled = full
+    this.#renderSummary()
+  }
+
+  #renderSummary() {
+    if (!this.hasSummaryTarget) return
+
+    const swatches = this.chipTargets.map((chip) => {
+      const swatch = document.createElement("span")
+      swatch.className = "size-4 rounded-full ring-1 ring-border"
+      swatch.style.backgroundColor = chip.dataset.hex
+      swatch.title = chip.querySelector("[data-role='name']").textContent
+      return swatch
+    })
+    this.summaryTarget.replaceChildren(...swatches)
   }
 
   #closestPresetName(hex) {

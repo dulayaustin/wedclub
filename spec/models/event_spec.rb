@@ -35,6 +35,16 @@ RSpec.describe Event, type: :model do
     end
   end
 
+  describe 'ThemeColor#swatch_hex' do
+    it 'returns the hex when it is valid' do
+      expect(ThemeColor.new(name: 'Gold', hex: '#D4AF37').swatch_hex).to eq('#D4AF37')
+    end
+
+    it 'falls back to a neutral swatch for an invalid hex' do
+      expect(ThemeColor.new(name: 'Bad', hex: '#000;color:red').swatch_hex).to eq(ThemeColor::UNKNOWN_SWATCH_HEX)
+    end
+  end
+
   describe 'theme color validation' do
     it 'accepts named hex colors' do
       expect(build(:event, theme_colors: [ { name: 'Sage Green', hex: '#9CAF88' } ])).to be_valid

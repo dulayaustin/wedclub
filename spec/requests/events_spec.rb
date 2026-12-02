@@ -93,6 +93,17 @@ RSpec.describe "Events", type: :request do
       expect(event.reload.theme_colors).to eq([])
     end
 
+    it "never echoes a rejected hex into a swatch style" do
+      patch event_path(event),
+        params:  { event: { theme_colors: [ "", { name: "Bad", hex: "#000;background-image:url(x)" } ] } },
+        headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      styles = Nokogiri::HTML(response.body.gsub(/<\/?template>/, "")).css("[style]").map { |element| element["style"] }
+      expect(styles).to include("background-color: #{ThemeColor::UNKNOWN_SWATCH_HEX}")
+      expect(styles.join).not_to include("BACKGROUND-IMAGE")
+    end
+
     it "re-renders edit on invalid params" do
       patch event_path(event), params: { event: { title: "" } }
       expect(response).to have_http_status(:unprocessable_content)
