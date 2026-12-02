@@ -1,6 +1,6 @@
 class EventsController < ApplicationController
   before_action :require_account
-  before_action :require_account_owner, only: :update
+  before_action :require_full_access, only: %i[edit update]
   before_action :require_business_owner, only: %i[new create]
   before_action :set_event, only: %i[show edit update]
   before_action :require_turbo_frame, only: %i[new edit]

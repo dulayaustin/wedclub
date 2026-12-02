@@ -13,7 +13,7 @@ class Views::Events::ShowHeader < Views::Base
         Badge(variant: countdown_variant) { countdown_label } if @event.event_date.present?
       end
 
-      if current_account_owner?
+      unless limited_access?
         div(class: "flex shrink-0 items-center gap-2") do
           render_team_sheet if current_business_owner?
           render_edit_sheet
