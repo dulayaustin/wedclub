@@ -11,23 +11,23 @@ class FeaturePage
       slug: "wedding-budget-planner",
       name: "Budget planner",
       icon: "calculator",
-      summary: "Set a total budget in pesos, allocate it across venues and suppliers, and see what is paid and still due.",
+      summary: "Set a total budget, allocate it across venues and suppliers, and compare it with actual costs.",
       title: "Wedding Budget Planner | Wedclub",
-      meta_description: "Plan your wedding budget in pesos for free. Set a total budget, allocate it across venues and suppliers, and see what is spent, paid and still due.",
+      meta_description: "Plan your wedding budget for free. Set a total budget, allocate it across venues and suppliers, and compare it with actual costs.",
       heading: "Wedding Budget Planner",
       intro: "Set one total budget for the wedding, split it across your church, reception and every supplier, and watch the numbers update as you book and pay. Wedclub replaces the budget spreadsheet with a planner that always adds up.",
       sections: [
         Section.new(
           heading: "Allocate your budget",
-          body: "Start with the amount you and your families have agreed on, then give each line a target: ceremony venue, reception venue, caterer, photo and video, hair and makeup, flowers, gown and barong. Wedclub shows how much of the total is already allocated and how much is left to assign."
+          body: "Start with the amount you have agreed on with your fiancé or your families, then give each line a target: ceremony venue, reception venue, caterer, photo and video, hair and makeup, flowers, gown and barong. Wedclub shows how much of the total is already allocated and how much is left to assign."
         ),
         Section.new(
           heading: "Compare the plan with real contracts",
           body: "When you book a venue or supplier, its contract amount flows into the budget. You see straight away whether the caterer quote fits the allocation or whether you need to move money from another line, before you sign, not after."
         ),
         Section.new(
-          heading: "Know what is paid and what is still due",
-          body: "Every booking carries its own payment terms, from the reservation fee to the final balance. The financial report rolls them up so you know the total paid, the total outstanding and the next payment coming up."
+          heading: "See how much is left to spend",
+          body: "Wedclub subtracts your actual costs from the total budget, so you always know how much room is left. To keep on top of deposits and installments, pair it with the payment tracker."
         ),
         Section.new(
           heading: "Share it with your partner and planner",
@@ -42,10 +42,6 @@ class FeaturePage
         Faq.new(
           question: "Is the wedding budget planner free?",
           answer: "Yes. Creating an account and planning your budget on Wedclub costs nothing."
-        ),
-        Faq.new(
-          question: "Can I track deposits and installments?",
-          answer: "Yes. Each venue and supplier can have its own schedule of payment terms, and you log each payment against them."
         )
       ]
     ),
@@ -172,12 +168,20 @@ class FeaturePage
         Section.new(
           heading: "Reminders before payments are due",
           body: "Wedclub sends reminders ahead of upcoming due dates, so you are never caught off guard by a supplier asking for the balance."
+        ),
+        Section.new(
+          heading: "See the whole wedding at a glance",
+          body: "The financial report rolls every venue and supplier into one view: the total cost, how much you have paid, how much is still unpaid, and how far along you are. Filter it to your booked suppliers, or include the prospects you are still weighing."
         )
       ],
       faqs: [
         Faq.new(
+          question: "Can I track deposits and installments?",
+          answer: "Yes. Each venue and supplier can have its own schedule of payment terms, and you log each payment against them."
+        ),
+        Faq.new(
           question: "Can a payment be a percentage of the contract?",
-          answer: "Yes. Payment terms can be a fixed peso amount or a percentage of the contract price."
+          answer: "Yes. Payment terms can be a fixed amount or a percentage of the contract price."
         ),
         Faq.new(
           question: "Does Wedclub process payments?",

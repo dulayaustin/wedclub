@@ -7,8 +7,8 @@ class Views::Home::Landing < Views::Base
 
   FAQS = [
     FeaturePage::Faq.new(
-      question: "Is Wedclub really free?",
-      answer: "Yes. You can sign up and plan your whole wedding on Wedclub without paying anything, and there is no credit card required."
+      question: "Is Wedclub free?",
+      answer: "Yes. The couple behind Wedclub is keeping it free to use until our own wedding day, as a token to every couple planning theirs."
     ),
     FeaturePage::Faq.new(
       question: "Who is Wedclub for?",
@@ -20,7 +20,7 @@ class Views::Home::Landing < Views::Base
     ),
     FeaturePage::Faq.new(
       question: "What can I plan with Wedclub?",
-      answer: "Your budget, guest list and RSVPs, checklists, ceremony and reception venues, suppliers with their contracts and packages, and every payment schedule, with reminders before payments are due."
+      answer: "Your budget, guest list, checklists, ceremony and reception venues, suppliers with their contracts and packages, and every payment schedule, with reminders before payments are due."
     )
   ].freeze
 
@@ -29,7 +29,7 @@ class Views::Home::Landing < Views::Base
       render Views::Shared::PublicHeader.new
       render_hero
       render_features
-      render_free_forever
+      render_early_access
       render Views::Shared::PublicFaq.new(faqs: FAQS)
       render Views::Shared::PublicFooter.new
     end
@@ -81,13 +81,13 @@ class Views::Home::Landing < Views::Base
     end
   end
 
-  def render_free_forever
+  def render_early_access
     section(class: "border-t border-border") do
       div(class: "max-w-3xl mx-auto w-full px-4 py-16 text-center") do
-        Heading(level: 2, class: "text-2xl font-semibold mb-3") { "Free to use, no catch" }
+        Heading(level: 2, class: "text-2xl font-semibold mb-3") { "Free until our wedding day" }
         Text(class: "text-muted-foreground") do
-          "No subscription, no credit card, no limit on guests or suppliers. Invite your partner, family or " \
-            "coordinator and plan together at no cost."
+          "We are getting married too, so until our own wedding day, Wedclub is free to use as a token to couples " \
+            "everywhere. Invite your partner, family or coordinator and plan together."
         end
       end
     end

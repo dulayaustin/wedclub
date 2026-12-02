@@ -107,6 +107,6 @@ class Views::BudgetPlans::Line < Views::Base
 
   def delete_warning
     "This removes the budget allocation for \"#{@line.name}\". " \
-      "Any actual spend stays recorded and will show as unbudgeted. This action cannot be undone."
+      "Any actual cost stays recorded and will show as unbudgeted. This action cannot be undone."
   end
 end

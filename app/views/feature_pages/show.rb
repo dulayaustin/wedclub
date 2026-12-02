@@ -49,7 +49,7 @@ class Views::FeaturePages::Show < Views::Base
       div(class: "max-w-3xl mx-auto w-full px-4 py-16 text-center") do
         Heading(level: 2, class: "text-2xl font-semibold mb-3") { "Start planning your wedding for free" }
         Text(class: "text-muted-foreground mb-6") do
-          "Budget, guest list, checklist, venues, suppliers and payments in one place. No credit card, no subscription."
+          "Budget, guest list, checklist, venues, suppliers and payments in one place. Free to use until our own wedding day."
         end
         render_sign_up_link
       end

@@ -165,7 +165,7 @@ RSpec.describe PaymentTerm, type: :model do
   describe "#due_date_sort_key" do
     let(:event_date) { Date.new(2026, 12, 1) }
     let(:event)      { create(:event, event_date: event_date) }
-    let(:supplier)   { create(:event_supplier, :booked, event: event) }
+    let(:supplier)   { create(:event_supplier, :booked, event: event, booked_at: Time.zone.local(2026, 6, 1)) }
 
     it "orders terms chronologically regardless of insertion order" do
       balance     = create(:payment_term, payable: supplier, description: "Balance", offset_value: 7,
