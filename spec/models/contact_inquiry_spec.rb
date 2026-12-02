@@ -1,0 +1,38 @@
+require "rails_helper"
+
+RSpec.describe ContactInquiry, type: :model do
+  subject(:contact_inquiry) { build(:contact_inquiry) }
+
+  it { is_expected.to validate_presence_of(:name) }
+  it { is_expected.to validate_presence_of(:email) }
+  it { is_expected.to validate_presence_of(:message) }
+  it { is_expected.to validate_length_of(:message).is_at_most(ContactInquiry::MAXIMUM_MESSAGE_LENGTH) }
+
+  it "rejects a malformed email" do
+    contact_inquiry.email = "not-an-email"
+    expect(contact_inquiry).not_to be_valid
+    expect(contact_inquiry.errors[:email]).to be_present
+  end
+
+  it "rejects an unknown inquirer type" do
+    contact_inquiry.inquirer_type = "admin"
+    expect(contact_inquiry).not_to be_valid
+    expect(contact_inquiry.errors[:inquirer_type]).to be_present
+  end
+
+  it "normalizes the email and blanks optional fields" do
+    contact_inquiry.email = "  Jane@Example.COM "
+    contact_inquiry.company_name = "   "
+    expect(contact_inquiry.email).to eq("jane@example.com")
+    expect(contact_inquiry.company_name).to be_nil
+  end
+
+  it "labels every inquirer type" do
+    expect(ContactInquiry::INQUIRER_TYPE_LABELS.keys).to match_array(described_class.inquirer_types.keys)
+  end
+
+  it "is spam when the honeypot is filled" do
+    contact_inquiry.website = "http://spam.example"
+    expect(contact_inquiry).to be_spam
+  end
+end

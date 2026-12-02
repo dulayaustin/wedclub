@@ -6,6 +6,7 @@ class Views::Shared::PublicHeader < Views::Base
       div(class: "max-w-5xl mx-auto w-full px-4 h-16 flex items-center justify-between") do
         render_logo
         div(class: "flex items-center gap-2") do
+          Link(href: contact_path, variant: :ghost, size: :sm) { "Contact Us" }
           if current_user.present?
             render Views::Home::ProfileMenu.new(user: current_user)
           else

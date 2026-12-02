@@ -1,0 +1,15 @@
+<h1>New contact inquiry</h1>
+
+<p><strong>From:</strong> <%= @contact_inquiry.name %> &lt;<%= @contact_inquiry.email %>&gt;</p>
+<p><strong>Inquiring as:</strong> <%= @contact_inquiry.inquirer_type_label %></p>
+<% if @contact_inquiry.company_name.present? %>
+  <p><strong>Business:</strong> <%= @contact_inquiry.company_name %></p>
+<% end %>
+<% if @contact_inquiry.phone.present? %>
+  <p><strong>Phone:</strong> <%= @contact_inquiry.phone %></p>
+<% end %>
+
+<p><strong>Message:</strong></p>
+<%= simple_format(@contact_inquiry.message) %>
+
+<p>Reply to this email to respond directly to <%= @contact_inquiry.name %>.</p>
