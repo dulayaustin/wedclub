@@ -3,6 +3,9 @@ class ContactInquiryMailer < ApplicationMailer
 
   def received
     @contact_inquiry = params[:contact_inquiry]
+    @contact_inquiry.attachments.each do |attachment|
+      attachments[attachment.filename.to_s] = attachment.download
+    end
 
     mail(
       to: INBOX,

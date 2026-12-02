@@ -59,6 +59,27 @@ RSpec.describe "Contact inquiries", type: :request do
       expect(ActionMailer::Base.deliveries.last.to).to eq([ ContactInquiryMailer::INBOX ])
     end
 
+    it "saves uploaded screenshots and attaches them to the email" do
+      screenshot = Rack::Test::UploadedFile.new(StringIO.new("png"), "image/png", original_filename: "screenshot.png")
+      params_with_attachment = valid_params.deep_merge(contact_inquiry: { attachments: [ screenshot ] })
+
+      perform_enqueued_jobs { post contact_path, params: params_with_attachment, as: :turbo_stream }
+
+      expect(ContactInquiry.last.attachments.map { |attachment| attachment.filename.to_s }).to eq([ "screenshot.png" ])
+      expect(ActionMailer::Base.deliveries.last.attachments.map(&:filename)).to eq([ "screenshot.png" ])
+    end
+
+    it "rejects uploads that are not images" do
+      document = Rack::Test::UploadedFile.new(StringIO.new("%PDF"), "application/pdf", original_filename: "notes.pdf")
+
+      expect {
+        post contact_path, params: valid_params.deep_merge(contact_inquiry: { attachments: [ document ] }), as: :turbo_stream
+      }.not_to change(ContactInquiry, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("must be images")
+    end
+
     it "replaces the form with a confirmation and toasts over turbo stream" do
       post contact_path, params: valid_params, as: :turbo_stream
 

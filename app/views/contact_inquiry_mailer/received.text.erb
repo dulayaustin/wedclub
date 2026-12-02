@@ -13,4 +13,8 @@ Phone: <%= @contact_inquiry.phone %>
 Message:
 <%= @contact_inquiry.message %>
 
+<% if @contact_inquiry.attachments.attached? -%>
+Attachments: <%= @contact_inquiry.attachments.size %> image(s) attached to this email.
+
+<% end -%>
 Reply to this email to respond directly to <%= @contact_inquiry.name %>.

@@ -86,6 +86,6 @@ class ContactInquiriesController < ApplicationController
   end
 
   def contact_inquiry_params
-    params.expect(contact_inquiry: [ :inquirer_type, :name, :email, :phone, :company_name, :message, :referral_code ])
+    params.expect(contact_inquiry: [ :inquirer_type, :name, :email, :phone, :company_name, :message, :referral_code, attachments: [] ])
   end
 end

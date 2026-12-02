@@ -42,4 +42,34 @@ RSpec.describe ContactInquiry, type: :model do
     expect(contact_inquiry.name).to eq("Jane Bcc: someone@example.com")
     expect(contact_inquiry.company_name).to eq("Cruz Florals")
   end
+
+  describe "attachments" do
+    def attach_image(filename: "screenshot.png", content_type: "image/png", bytes: "png")
+      contact_inquiry.attachments.attach(io: StringIO.new(bytes), filename: filename, content_type: content_type)
+    end
+
+    it "accepts screenshots and photos" do
+      attach_image
+      attach_image(filename: "photo.jpg", content_type: "image/jpeg")
+      expect(contact_inquiry).to be_valid
+    end
+
+    it "rejects files that are not images" do
+      attach_image(filename: "notes.pdf", content_type: "application/pdf", bytes: "%PDF")
+      expect(contact_inquiry).not_to be_valid
+      expect(contact_inquiry.errors[:attachments]).to include("must be images (JPG, PNG, GIF, WebP or HEIC)")
+    end
+
+    it "rejects more than the maximum number of images" do
+      (ContactInquiry::MAXIMUM_ATTACHMENTS + 1).times { |index| attach_image(filename: "screenshot-#{index}.png") }
+      expect(contact_inquiry).not_to be_valid
+      expect(contact_inquiry.errors[:attachments]).to include("can include at most #{ContactInquiry::MAXIMUM_ATTACHMENTS} images")
+    end
+
+    it "rejects images over the size limit" do
+      attach_image(bytes: "x" * (ContactInquiry::MAXIMUM_ATTACHMENT_BYTE_SIZE + 1))
+      expect(contact_inquiry).not_to be_valid
+      expect(contact_inquiry.errors[:attachments]).to include("must each be smaller than 5MB")
+    end
+  end
 end

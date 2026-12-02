@@ -8,7 +8,7 @@ class Views::ContactInquiries::Form < Views::Base
   end
 
   def view_template
-    Form(id: self.class.dom_id, action: contact_path, method: :post, class: "space-y-4") do
+    Form(id: self.class.dom_id, action: contact_path, method: :post, enctype: "multipart/form-data", class: "space-y-4") do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
 
       inquirer_type_field
@@ -36,6 +36,7 @@ class Views::ContactInquiries::Form < Views::Base
         FormFieldError { @contact_inquiry.errors[:message].first }
       end
 
+      attachments_field
       honeypot_field
 
       Button(type: :submit, variant: :primary, class: "w-full") { "Send Message" }
@@ -83,6 +84,21 @@ class Views::ContactInquiries::Form < Views::Base
       )
       FormFieldHint { hint } if hint
       FormFieldError { @contact_inquiry.errors[attribute].first }
+    end
+  end
+
+  def attachments_field
+    FormField do
+      FormFieldLabel(for: "contact_inquiry_attachments") { "Screenshots or Photos" }
+      Input(
+        id: "contact_inquiry_attachments",
+        type: :file,
+        name: "contact_inquiry[attachments][]",
+        multiple: true,
+        accept: ContactInquiry::ALLOWED_ATTACHMENT_CONTENT_TYPES.join(",")
+      )
+      FormFieldHint { "Optional. Up to #{ContactInquiry::MAXIMUM_ATTACHMENTS} images, #{ContactInquiry::MAXIMUM_ATTACHMENT_BYTE_SIZE / 1.megabyte}MB each." }
+      FormFieldError { @contact_inquiry.errors[:attachments].first }
     end
   end
 
