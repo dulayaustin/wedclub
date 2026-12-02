@@ -6,7 +6,7 @@ class ContactInquiriesController < ApplicationController
   RATE_LIMITED_ALERT = "Too many messages sent. Please try again in a few minutes."
 
   skip_before_action :authenticate_user!
-  rate_limit to: 5, within: 10.minutes, only: :create, with: -> { respond_with_rate_limited }
+  rate_limit to: 10, within: 10.minutes, only: :create, with: -> { respond_with_rate_limited }
 
   def new
     set_contact_page_meta
@@ -26,7 +26,7 @@ class ContactInquiriesController < ApplicationController
   private
 
   def respond_with_created(contact_inquiry)
-    notice = "Thanks, #{contact_inquiry.name}! We'll get back to you soon."
+    notice = "Thanks for reaching out! We'll get back to you soon."
 
     respond_to do |format|
       format.turbo_stream do
@@ -60,7 +60,11 @@ class ContactInquiriesController < ApplicationController
       format.turbo_stream do
         render turbo_stream: toast_stream(RATE_LIMITED_ALERT, variant: :error), status: :too_many_requests
       end
-      format.html { redirect_to contact_path, alert: RATE_LIMITED_ALERT }
+      format.html do
+        set_contact_page_meta
+        flash.now[:alert] = RATE_LIMITED_ALERT
+        render Views::ContactInquiries::New.new(contact_inquiry: ContactInquiry.new(contact_inquiry_params)), status: :too_many_requests
+      end
     end
   end
 
@@ -82,6 +86,6 @@ class ContactInquiriesController < ApplicationController
   end
 
   def contact_inquiry_params
-    params.expect(contact_inquiry: [ :inquirer_type, :name, :email, :phone, :company_name, :message, :website ])
+    params.expect(contact_inquiry: [ :inquirer_type, :name, :email, :phone, :company_name, :message, :referral_code ])
   end
 end

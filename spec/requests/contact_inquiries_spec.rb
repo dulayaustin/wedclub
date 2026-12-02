@@ -70,7 +70,7 @@ RSpec.describe "Contact inquiries", type: :request do
       post contact_path, params: valid_params
 
       expect(response).to redirect_to(contact_path)
-      expect(flash[:notice]).to include("Jane Cruz")
+      expect(flash[:notice]).to eq("Thanks for reaching out! We'll get back to you soon.")
     end
 
     it "re-renders the form with errors when invalid" do
@@ -91,8 +91,17 @@ RSpec.describe "Contact inquiries", type: :request do
       expect(Nokogiri::HTML(response.body).at_css("title").text).to eq(Views::ContactInquiries::New::TITLE)
     end
 
+    it "asks for an inquirer type again instead of defaulting when it is not allowed" do
+      post contact_path, params: valid_params.deep_merge(contact_inquiry: { inquirer_type: "admin" })
+
+      expect(response).to have_http_status(:unprocessable_content)
+      document = Nokogiri::HTML(response.body)
+      expect(document.at_css('input[name="contact_inquiry[inquirer_type]"]')["value"]).to be_blank
+      expect(document.at_css('[data-ruby-ui--select-target="value"]').text).to eq("Select one")
+    end
+
     it "silently drops submissions that fill the honeypot" do
-      spam_params = valid_params.deep_merge(contact_inquiry: { website: "http://spam.example" })
+      spam_params = valid_params.deep_merge(contact_inquiry: { referral_code: "SPAM123" })
 
       expect {
         post contact_path, params: spam_params, as: :turbo_stream

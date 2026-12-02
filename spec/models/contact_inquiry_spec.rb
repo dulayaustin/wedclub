@@ -32,7 +32,14 @@ RSpec.describe ContactInquiry, type: :model do
   end
 
   it "is spam when the honeypot is filled" do
-    contact_inquiry.website = "http://spam.example"
+    contact_inquiry.referral_code = "SPAM123"
     expect(contact_inquiry).to be_spam
+  end
+
+  it "collapses line breaks in single-line fields" do
+    contact_inquiry.name = "Jane\r\nBcc: someone@example.com"
+    contact_inquiry.company_name = "Cruz\nFlorals"
+    expect(contact_inquiry.name).to eq("Jane Bcc: someone@example.com")
+    expect(contact_inquiry.company_name).to eq("Cruz Florals")
   end
 end

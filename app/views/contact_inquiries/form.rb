@@ -50,8 +50,12 @@ class Views::ContactInquiries::Form < Views::Base
       Select do
         SelectInput(name: "contact_inquiry[inquirer_type]", value: selected_inquirer_type, id: "contact_inquiry_inquirer_type")
         SelectTrigger do
-          SelectValue(placeholder: "Select one", id: "contact_inquiry_inquirer_type") do
-            ContactInquiry::INQUIRER_TYPE_LABELS.fetch(selected_inquirer_type)
+          if selected_inquirer_type
+            SelectValue(placeholder: "Select one", id: "contact_inquiry_inquirer_type") do
+              ContactInquiry::INQUIRER_TYPE_LABELS.fetch(selected_inquirer_type)
+            end
+          else
+            SelectValue(placeholder: "Select one", id: "contact_inquiry_inquirer_type")
           end
         end
         SelectContent(outlet_id: "contact_inquiry_inquirer_type") do
@@ -84,12 +88,19 @@ class Views::ContactInquiries::Form < Views::Base
 
   def honeypot_field
     div(class: "hidden", aria_hidden: "true") do
-      label(for: "contact_inquiry_website") { "Website" }
-      input(id: "contact_inquiry_website", type: :text, name: "contact_inquiry[website]", tabindex: "-1", autocomplete: "off")
+      label(for: "contact_inquiry_referral_code") { "Referral code" }
+      input(
+        id: "contact_inquiry_referral_code",
+        type: :text,
+        name: "contact_inquiry[referral_code]",
+        tabindex: "-1",
+        autocomplete: "off",
+        data: { "1p-ignore": true, lpignore: "true", bwignore: true, form_type: "other" }
+      )
     end
   end
 
   def selected_inquirer_type
-    ContactInquiry::INQUIRER_TYPE_LABELS.key?(@contact_inquiry.inquirer_type) ? @contact_inquiry.inquirer_type : "couple"
+    @contact_inquiry.inquirer_type if ContactInquiry::INQUIRER_TYPE_LABELS.key?(@contact_inquiry.inquirer_type)
   end
 end

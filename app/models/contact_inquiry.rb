@@ -28,9 +28,9 @@ class ContactInquiry < ApplicationRecord
 
   enum :inquirer_type, { couple: 0, vendor: 1, planner: 2, other: 3 }, validate: true
 
-  attribute :website, :string
+  attribute :referral_code, :string
 
-  normalizes :name, :company_name, :phone, with: ->(value) { value.strip.presence }
+  normalizes :name, :company_name, :phone, with: ->(value) { value.squish.presence }
   normalizes :email, with: ->(email) { email.strip.downcase }
 
   validates :name, presence: true, length: { maximum: 120 }
@@ -44,6 +44,6 @@ class ContactInquiry < ApplicationRecord
   end
 
   def spam?
-    website.present?
+    referral_code.present?
   end
 end
