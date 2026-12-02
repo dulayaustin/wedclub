@@ -23,6 +23,9 @@ Rails.application.routes.draw do
   get "privacy", to: "legal_pages#privacy", as: :privacy
   get "terms", to: "legal_pages#terms", as: :terms
 
+  get "contact", to: "contact_inquiries#new", as: :contact
+  post "contact", to: "contact_inquiries#create"
+
   %w[
     wedding-budget-planner
     wedding-guest-list-manager

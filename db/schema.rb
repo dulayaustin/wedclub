@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -177,6 +177,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_000100) do
     t.datetime "updated_at", null: false
     t.string "value", null: false
     t.index ["contact_person_id"], name: "index_contact_channels_on_contact_person_id"
+  end
+
+  create_table "contact_inquiries", force: :cascade do |t|
+    t.integer "inquirer_type", null: false
+    t.string "name", null: false
+    t.string "email", null: false
+    t.string "phone"
+    t.string "company_name"
+    t.text "message", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_contact_inquiries_on_created_at"
   end
 
   create_table "contact_people", force: :cascade do |t|

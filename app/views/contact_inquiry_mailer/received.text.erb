@@ -1,0 +1,20 @@
+New contact inquiry
+===================
+
+From: <%= @contact_inquiry.name %> <<%= @contact_inquiry.email %>>
+Inquiring as: <%= @contact_inquiry.inquirer_type_label %>
+<% if @contact_inquiry.company_name.present? -%>
+Business: <%= @contact_inquiry.company_name %>
+<% end -%>
+<% if @contact_inquiry.phone.present? -%>
+Phone: <%= @contact_inquiry.phone %>
+<% end -%>
+
+Message:
+<%= @contact_inquiry.message %>
+
+<% if @contact_inquiry.attachments.attached? -%>
+Attachments: <%= @contact_inquiry.attachments.size %> image(s) attached to this email.
+
+<% end -%>
+Reply to this email to respond directly to <%= @contact_inquiry.name %>.
