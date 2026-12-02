@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["selected", "chip", "chipTemplate", "empty", "preset", "picker", "customName", "addButton"]
+  static targets = ["selected", "chip", "chipTemplate", "empty", "preset", "picker", "customName", "addButton", "summary", "hex"]
   static values = { maximum: Number, presets: Array }
 
   connect() {
@@ -25,7 +25,9 @@ export default class extends Controller {
     const hex = this.pickerTarget.value.toUpperCase()
     const name = this.customNameTarget.value.trim() || this.#closestPresetName(hex)
     const existing = this.#chipFor(hex)
-    if (existing) existing.remove()
+    if (!existing && this.#full) return
+
+    existing?.remove()
     this.#add(name, hex)
 
     this.customNameTarget.value = ""
@@ -38,7 +40,30 @@ export default class extends Controller {
     this.#refresh()
   }
 
-  suggestName() {
+  pickColor() {
+    this.hexTarget.value = this.pickerTarget.value.toUpperCase()
+    this.hexTarget.removeAttribute("aria-invalid")
+    this.#suggestName()
+  }
+
+  typeHex() {
+    const typed = this.hexTarget.value.trim()
+    const hex = (typed.startsWith("#") ? typed : `#${typed}`).toUpperCase()
+    const valid = /^#[0-9A-F]{6}$/.test(hex)
+
+    this.hexTarget.toggleAttribute("aria-invalid", !valid && typed.length > 0)
+    if (!valid) return
+
+    this.pickerTarget.value = hex.toLowerCase()
+    this.#suggestName()
+  }
+
+  resetHex() {
+    this.hexTarget.value = this.pickerTarget.value.toUpperCase()
+    this.hexTarget.removeAttribute("aria-invalid")
+  }
+
+  #suggestName() {
     if (this.nameEdited) return
     this.customNameTarget.value = this.#closestPresetName(this.pickerTarget.value)
   }
@@ -47,11 +72,16 @@ export default class extends Controller {
     this.nameEdited = this.customNameTarget.value.trim() !== ""
   }
 
+  get #full() {
+    return this.chipTargets.length >= this.maximumValue
+  }
+
   #add(name, hex) {
-    if (this.chipTargets.length >= this.maximumValue) return
+    if (this.#full) return
 
     const chip = this.chipTemplateTarget.content.firstElementChild.cloneNode(true)
     chip.dataset.hex = hex
+    chip.title = hex
     chip.querySelector("[data-role='swatch']").style.backgroundColor = hex
     chip.querySelector("[data-role='name']").textContent = name
     chip.querySelector("[data-role='name-input']").value = name
@@ -67,7 +97,7 @@ export default class extends Controller {
 
   #refresh() {
     const selectedHexes = new Set(this.chipTargets.map((chip) => chip.dataset.hex.toUpperCase()))
-    const full = selectedHexes.size >= this.maximumValue
+    const full = this.#full
 
     this.emptyTarget.classList.toggle("hidden", selectedHexes.size > 0)
     this.presetTargets.forEach((preset) => {
@@ -76,6 +106,20 @@ export default class extends Controller {
       preset.disabled = full && !pressed
     })
     this.addButtonTarget.disabled = full
+    this.#renderSummary()
+  }
+
+  #renderSummary() {
+    if (!this.hasSummaryTarget) return
+
+    const swatches = this.chipTargets.map((chip) => {
+      const swatch = document.createElement("span")
+      swatch.className = "size-4 rounded-full ring-1 ring-border"
+      swatch.style.backgroundColor = chip.querySelector("[data-role='swatch']").style.backgroundColor
+      swatch.title = `${chip.querySelector("[data-role='name']").textContent} (${chip.dataset.hex})`
+      return swatch
+    })
+    this.summaryTarget.replaceChildren(...swatches)
   }
 
   #closestPresetName(hex) {

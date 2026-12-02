@@ -6,6 +6,7 @@ class ThemeColor
   HEX_FORMAT = /\A#\h{6}\z/
   NAME_MAXIMUM_LENGTH = 40
   MAXIMUM_PER_EVENT = 12
+  UNKNOWN_SWATCH_HEX = "#E5E7EB"
 
   PRESETS = [
     [ "Ivory", "#FFFFF0" ],
@@ -42,6 +43,8 @@ class ThemeColor
   def valid?
     name.present? && name.length <= NAME_MAXIMUM_LENGTH && hex.match?(HEX_FORMAT)
   end
+
+  def swatch_hex = hex.match?(HEX_FORMAT) ? hex : UNKNOWN_SWATCH_HEX
 
   def to_h = { "name" => name, "hex" => hex }
 end

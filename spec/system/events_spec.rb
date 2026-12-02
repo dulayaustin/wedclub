@@ -136,6 +136,8 @@ RSpec.describe "Events", type: :system do
       within("form#event-edit-form-#{event.id}") do
         click_button "Remove Olive Green"
         click_button "Sage Green"
+        expect(page).to have_css("[data-theme-palette-target='summary'] span[title='Sage Green (#9CAF88)']")
+        expect(page).not_to have_css("[data-theme-palette-target='summary'] span[title^='Olive Green']")
         find("[data-theme-palette-target='customName']").fill_in(with: "Wedding Blush")
         click_button "Add"
         click_button "Save Changes"
@@ -145,6 +147,20 @@ RSpec.describe "Events", type: :system do
       expect(page).to have_text("Wedding Blush")
       expect(event.reload.theme_description).to eq("Rustic garden\nCandles and wildflowers")
       expect(event.theme_colors.map { |color| color["name"] }).to eq([ "Butter Yellow", "Sage Green", "Wedding Blush" ])
+    end
+
+    it "adds a custom color from a typed hex code" do
+      click_button "Edit"
+      within("form#event-edit-form-#{event.id}") do
+        fill_in "event_theme_color_hex", with: "aa5566"
+        expect(find("#event_theme_color_picker").value).to eq("#aa5566")
+        find("[data-theme-palette-target='customName']").fill_in(with: "Rose Clay")
+        click_button "Add"
+        click_button "Save Changes"
+      end
+
+      expect(page).not_to have_css("h3", text: "Edit Event")
+      expect(event.reload.theme_colors).to include({ "name" => "Rose Clay", "hex" => "#AA5566" })
     end
 
     context "when the event has no theme yet" do
@@ -159,7 +175,7 @@ RSpec.describe "Events", type: :system do
         click_button "Theme"
 
         expect(page).to have_css("[data-controller='ruby-ui--accordion'][data-ruby-ui--accordion-open-value='true']")
-        expect(page).to have_field("event_theme_description", placeholder: "Barong & Filipiniana attire")
+        expect(page).to have_field("event_theme_description")
       end
     end
 

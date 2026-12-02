@@ -30,6 +30,19 @@ RSpec.describe "Events", type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    it "puts each saved palette color's hex code in its tooltip" do
+      event.update!(theme_colors: [ { name: "Butter Yellow", hex: "#FAE8A4" }, { name: "Olive Green", hex: "#708238" } ])
+
+      get event_path(event)
+
+      tooltips = Nokogiri::HTML(response.body).css("[data-controller='ruby-ui--tooltip']").filter_map do |tooltip|
+        trigger = tooltip.at_css("[data-ruby-ui--tooltip-target=trigger]")
+        content = tooltip.at_css("[data-ruby-ui--tooltip-target=content]")
+        [ trigger.text.squish, content.text.squish ] if trigger && content
+      end
+      expect(tooltips).to include([ "Butter Yellow", "#FAE8A4" ], [ "Olive Green", "#708238" ])
+    end
+
     it "redirects to the events list for an event belonging to another account" do
       other_event = create(:event)
       get event_path(other_event)
@@ -91,6 +104,20 @@ RSpec.describe "Events", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(event.reload.theme_colors).to eq([])
+    end
+
+    it "never echoes a rejected hex into a swatch style" do
+      patch event_path(event),
+        params:  { event: { theme_colors: [ "", { name: "Bad", hex: "#000;background-image:url(x)" } ] } },
+        headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      templates = Nokogiri::HTML(response.body).css("template")
+      fragments = templates.map { |template| Nokogiri::HTML.fragment(template.inner_html) }
+      fragments += fragments.flat_map { |fragment| fragment.css("template").map { |template| Nokogiri::HTML.fragment(template.inner_html) } }
+      styles = fragments.flat_map { |fragment| fragment.css("[style]").map { |element| element["style"] } }
+      expect(styles).to include("background-color: #{ThemeColor::UNKNOWN_SWATCH_HEX}")
+      expect(styles.join).not_to include("BACKGROUND-IMAGE")
     end
 
     it "re-renders edit on invalid params" do
