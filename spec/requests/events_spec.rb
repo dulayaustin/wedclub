@@ -126,19 +126,70 @@ RSpec.describe "Events", type: :request do
     end
   end
 
-  describe "PATCH /events/:id as a non-owner member" do
+  describe "as a non-owner member with full access" do
     let(:member) { create(:user) }
 
     before do
-      account.account_users.create!(user: member)
+      event
+      account.account_users.create!(user: member, access_level: :full)
       sign_in member
       post account_session_path, params: { account_id: account.id }
+    end
+
+    it "shows the edit button on the event page" do
+      get event_path(event)
+
+      expect(response.body).to include(edit_event_path(event))
+    end
+
+    it "serves the edit sheet panel" do
+      get edit_event_path(event), headers: { "Turbo-Frame" => Views::Events::Form.frame_id(event) }
+
+      expect(response).to have_http_status(:success)
+    end
+
+    it "updates the event" do
+      patch event_path(event), params: { event: { title: "Renamed" } }
+
+      expect(response).to redirect_to(event_path(event))
+      expect(event.reload.title).to eq("Renamed")
+    end
+  end
+
+  describe "as a non-owner member with limited access" do
+    let(:member) { create(:user) }
+
+    before do
+      event
+      account.account_users.create!(user: member, access_level: :limited)
+      sign_in member
+      post account_session_path, params: { account_id: account.id }
+    end
+
+    it "hides the edit button on the event page" do
+      get event_path(event)
+
+      expect(response.body).not_to include(edit_event_path(event))
+    end
+
+    it "refuses the edit sheet panel" do
+      get edit_event_path(event), headers: { "Turbo-Frame" => Views::Events::Form.frame_id(event) }
+
+      expect(response).to have_http_status(:redirect)
+      expect(response.body).not_to include(Views::Events::Form.dom_id(event))
     end
 
     it "is forbidden and does not update the event" do
       patch event_path(event), params: { event: { title: "Hacked" } }
 
-      expect(response).to redirect_to(root_path)
+      expect(response).to redirect_to(event_path(event))
+      expect(event.reload.title).not_to eq("Hacked")
+    end
+
+    it "responds forbidden over turbo stream" do
+      patch event_path(event), params: { event: { title: "Hacked" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:forbidden)
       expect(event.reload.title).not_to eq("Hacked")
     end
   end
