@@ -73,7 +73,7 @@ export default class extends Controller {
 
   #refresh() {
     const selectedHexes = new Set(this.chipTargets.map((chip) => chip.dataset.hex.toUpperCase()))
-    const full = selectedHexes.size >= this.maximumValue
+    const full = this.#full
 
     this.emptyTarget.classList.toggle("hidden", selectedHexes.size > 0)
     this.presetTargets.forEach((preset) => {
@@ -91,7 +91,7 @@ export default class extends Controller {
     const swatches = this.chipTargets.map((chip) => {
       const swatch = document.createElement("span")
       swatch.className = "size-4 rounded-full ring-1 ring-border"
-      swatch.style.backgroundColor = chip.dataset.hex
+      swatch.style.backgroundColor = chip.querySelector("[data-role='swatch']").style.backgroundColor
       swatch.title = chip.querySelector("[data-role='name']").textContent
       return swatch
     })

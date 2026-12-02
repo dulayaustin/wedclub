@@ -46,5 +46,5 @@ class ThemeColor
 
   def swatch_hex = hex.match?(HEX_FORMAT) ? hex : UNKNOWN_SWATCH_HEX
 
-  def to_h ={ "name" => name, "hex" => hex }
+  def to_h = { "name" => name, "hex" => hex }
 end

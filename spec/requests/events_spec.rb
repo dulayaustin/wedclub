@@ -99,7 +99,10 @@ RSpec.describe "Events", type: :request do
         headers: { "Accept" => "text/vnd.turbo-stream.html" }
 
       expect(response).to have_http_status(:unprocessable_content)
-      styles = Nokogiri::HTML(response.body.gsub(/<\/?template>/, "")).css("[style]").map { |element| element["style"] }
+      templates = Nokogiri::HTML(response.body).css("template")
+      fragments = templates.map { |template| Nokogiri::HTML.fragment(template.inner_html) }
+      fragments += fragments.flat_map { |fragment| fragment.css("template").map { |template| Nokogiri::HTML.fragment(template.inner_html) } }
+      styles = fragments.flat_map { |fragment| fragment.css("[style]").map { |element| element["style"] } }
       expect(styles).to include("background-color: #{ThemeColor::UNKNOWN_SWATCH_HEX}")
       expect(styles.join).not_to include("BACKGROUND-IMAGE")
     end

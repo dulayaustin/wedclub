@@ -71,7 +71,7 @@ class Views::Events::ThemeSection < Views::Base
 
   def render_palette_field
     FormField do
-      FormFieldLabel { "Color Palette" }
+      p(id: "event_theme_colors_label", class: "text-sm font-medium leading-none") { "Color Palette" }
       input(
         type:         :hidden,
         name:         "event[theme_colors][]",
@@ -88,7 +88,12 @@ class Views::Events::ThemeSection < Views::Base
   end
 
   def render_selected_colors
-    div(class: "flex flex-wrap gap-2 min-h-8", data: { theme_palette_target: "selected" }) do
+    div(
+      class: "flex flex-wrap gap-2 min-h-8",
+      role:  "group",
+      aria:  { labelledby: "event_theme_colors_label" },
+      data:  { theme_palette_target: "selected" }
+    ) do
       @theme_colors.each { |theme_color| selected_chip(theme_color) }
     end
     p(class: "text-sm text-muted-foreground #{'hidden' if @selected_hexes.any?}", data: { theme_palette_target: "empty" }) do
@@ -153,14 +158,13 @@ class Views::Events::ThemeSection < Views::Base
 
   def render_custom_color_field
     FormField do
-      FormFieldLabel(for: "event_theme_color_name") { "Custom color" }
+      FormFieldLabel(for: "event_theme_color_picker") { "Custom color" }
       div(class: "flex items-center gap-2") do
         input(
           id:    "event_theme_color_picker",
           type:  :color,
           value: "#C9A9A6",
           class: "h-9 w-12 shrink-0 cursor-pointer rounded-md border border-border bg-background p-1",
-          aria:  { label: "Custom color" },
           data:  { theme_palette_target: "picker", action: "input->theme-palette#suggestName" }
         )
         Input(
@@ -168,6 +172,7 @@ class Views::Events::ThemeSection < Views::Base
           type:        :text,
           placeholder: "Color name, e.g. Dusty Rose",
           maxlength:   ThemeColor::NAME_MAXIMUM_LENGTH,
+          aria:        { label: "Custom color name" },
           data:        {
             theme_palette_target: "customName",
             action:               "input->theme-palette#markNameEdited keydown.enter->theme-palette#addCustom"
