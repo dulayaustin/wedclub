@@ -64,8 +64,7 @@ class Views::Events::ThemeSection < Views::Base
       Textarea(
         id:          "event_theme_description",
         name:        "event[theme_description]",
-        rows:        3,
-        placeholder: "Barong & Filipiniana attire"
+        rows:        3
       ) { @event.theme_description.to_s }
       FormFieldError { @event.errors[:theme_description].first }
     end
