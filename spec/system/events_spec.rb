@@ -149,6 +149,20 @@ RSpec.describe "Events", type: :system do
       expect(event.theme_colors.map { |color| color["name"] }).to eq([ "Butter Yellow", "Sage Green", "Wedding Blush" ])
     end
 
+    it "adds a custom color from a typed hex code" do
+      click_button "Edit"
+      within("form#event-edit-form-#{event.id}") do
+        fill_in "event_theme_color_hex", with: "aa5566"
+        expect(find("#event_theme_color_picker").value).to eq("#aa5566")
+        find("[data-theme-palette-target='customName']").fill_in(with: "Rose Clay")
+        click_button "Add"
+        click_button "Save Changes"
+      end
+
+      expect(page).not_to have_css("h3", text: "Edit Event")
+      expect(event.reload.theme_colors).to include({ "name" => "Rose Clay", "hex" => "#AA5566" })
+    end
+
     context "when the event has no theme yet" do
       let!(:event) { create(:event, account: account, title: "Minimal Event", theme_description: nil) }
 

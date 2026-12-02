@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Events::ThemeSection < Views::Base
+  CUSTOM_COLOR_DEFAULT = "#C9A9A6"
+
   def initialize(event:)
     @event = event
     @theme_colors = event.theme_color_list
@@ -163,9 +165,25 @@ class Views::Events::ThemeSection < Views::Base
         input(
           id:    "event_theme_color_picker",
           type:  :color,
-          value: "#C9A9A6",
+          value: CUSTOM_COLOR_DEFAULT,
           class: "h-9 w-12 shrink-0 cursor-pointer rounded-md border border-border bg-background p-1",
-          data:  { theme_palette_target: "picker", action: "input->theme-palette#suggestName" }
+          data:  { theme_palette_target: "picker", action: "input->theme-palette#pickColor" }
+        )
+        input(
+          id:             "event_theme_color_hex",
+          type:           :text,
+          value:          CUSTOM_COLOR_DEFAULT,
+          maxlength:      7,
+          spellcheck:     "false",
+          autocomplete:   "off",
+          class:          "h-9 w-24 shrink-0 rounded-md border border-border bg-background px-2 font-mono text-sm uppercase " \
+                          "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring " \
+                          "aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive",
+          aria:           { label: "Custom color hex code" },
+          data:           {
+            theme_palette_target: "hex",
+            action:               "input->theme-palette#typeHex blur->theme-palette#resetHex keydown.enter->theme-palette#addCustom"
+          }
         )
         Input(
           id:          "event_theme_color_name",

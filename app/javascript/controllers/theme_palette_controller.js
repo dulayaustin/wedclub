@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["selected", "chip", "chipTemplate", "empty", "preset", "picker", "customName", "addButton", "summary"]
+  static targets = ["selected", "chip", "chipTemplate", "empty", "preset", "picker", "customName", "addButton", "summary", "hex"]
   static values = { maximum: Number, presets: Array }
 
   connect() {
@@ -40,7 +40,30 @@ export default class extends Controller {
     this.#refresh()
   }
 
-  suggestName() {
+  pickColor() {
+    this.hexTarget.value = this.pickerTarget.value.toUpperCase()
+    this.hexTarget.removeAttribute("aria-invalid")
+    this.#suggestName()
+  }
+
+  typeHex() {
+    const typed = this.hexTarget.value.trim()
+    const hex = (typed.startsWith("#") ? typed : `#${typed}`).toUpperCase()
+    const valid = /^#[0-9A-F]{6}$/.test(hex)
+
+    this.hexTarget.toggleAttribute("aria-invalid", !valid && typed.length > 0)
+    if (!valid) return
+
+    this.pickerTarget.value = hex.toLowerCase()
+    this.#suggestName()
+  }
+
+  resetHex() {
+    this.hexTarget.value = this.pickerTarget.value.toUpperCase()
+    this.hexTarget.removeAttribute("aria-invalid")
+  }
+
+  #suggestName() {
     if (this.nameEdited) return
     this.customNameTarget.value = this.#closestPresetName(this.pickerTarget.value)
   }
