@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Views::BudgetPlans::Summary < Views::Base
-  REMAINING_EXPLANATION = "Total Budget - Actual Spend"
+  REMAINING_EXPLANATION = "Total Budget - Actual Cost"
 
   def initialize(plan:)
     @plan = plan
@@ -11,7 +11,7 @@ class Views::BudgetPlans::Summary < Views::Base
     div(class: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4") do
       stat_card("Total Budget", @plan.total_budget, empty_label: "Not set")
       stat_card("Allocated", @plan.allocated, value_class: allocated_class, hint: allocated_hint)
-      stat_card("Actual Spend", @plan.actual)
+      stat_card("Actual Cost", @plan.actual)
       stat_card("Remaining", @plan.remaining, value_class: remaining_class, info: REMAINING_EXPLANATION)
     end
   end
