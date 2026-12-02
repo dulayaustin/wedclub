@@ -14,8 +14,46 @@ RSpec.describe Event, type: :model do
   end
 
   describe 'attributes' do
-    it { should respond_to(:theme) }
+    it { should respond_to(:theme_description) }
+    it { should respond_to(:theme_colors) }
     it { should respond_to(:hashtag) }
+  end
+
+  describe '#theme_colors=' do
+    it 'normalizes hex casing, drops blanks and removes duplicate hexes' do
+      event = build(:event, theme_colors: [
+        '',
+        { name: ' Butter Yellow ', hex: '#fae8a4' },
+        { 'name' => 'Pale Butter', 'hex' => '#FAE8A4' },
+        { name: 'Olive Green', hex: '#708238' }
+      ])
+
+      expect(event.theme_colors).to eq([
+        { 'name' => 'Butter Yellow', 'hex' => '#FAE8A4' },
+        { 'name' => 'Olive Green', 'hex' => '#708238' }
+      ])
+    end
+  end
+
+  describe 'theme color validation' do
+    it 'accepts named hex colors' do
+      expect(build(:event, theme_colors: [ { name: 'Sage Green', hex: '#9CAF88' } ])).to be_valid
+    end
+
+    it 'rejects an invalid hex' do
+      event = build(:event, theme_colors: [ { name: 'Mystery', hex: 'red' } ])
+      expect(event).not_to be_valid
+      expect(event.errors[:theme_colors]).to be_present
+    end
+
+    it 'rejects a color without a name' do
+      expect(build(:event, theme_colors: [ { name: '', hex: '#9CAF88' } ])).not_to be_valid
+    end
+
+    it 'rejects more than the maximum number of colors' do
+      colors = Array.new(ThemeColor::MAXIMUM_PER_EVENT + 1) { |index| { name: "Color #{index}", hex: format('#%06X', index) } }
+      expect(build(:event, theme_colors: colors)).not_to be_valid
+    end
   end
 
   describe '#currency' do

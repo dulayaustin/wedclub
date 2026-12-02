@@ -5,7 +5,8 @@ RSpec.describe "Events", type: :system do
   let!(:account) { create(:account).tap { |a| a.account_users.create!(user: user, owner: true) } }
   let!(:event) do
     create(:event, account: account, title: "Smith & Jones Wedding",
-           event_date: Date.new(2026, 6, 15), theme: "Black Tie", hashtag: "#SmithAndJones2026")
+           event_date: Date.new(2026, 6, 15), theme_description: "Black Tie", hashtag: "#SmithAndJones2026",
+           theme_colors: [ { name: "Butter Yellow", hex: "#FAE8A4" }, { name: "Olive Green", hex: "#708238" } ])
   end
 
   before do
@@ -32,12 +33,17 @@ RSpec.describe "Events", type: :system do
       expect(page).to have_text("Black Tie")
     end
 
+    it "displays the named theme colors" do
+      expect(page).to have_text("Butter Yellow")
+      expect(page).to have_text("Olive Green")
+    end
+
     it "displays the hashtag" do
       expect(page).to have_text("#SmithAndJones2026")
     end
 
     context "with no optional fields" do
-      let!(:event) { create(:event, account: account, title: "Minimal Event", event_date: nil, theme: nil) }
+      let!(:event) { create(:event, account: account, title: "Minimal Event", event_date: nil, theme_description: nil) }
 
       it "renders placeholders instead of the date and theme" do
         visit event_path(event)
@@ -122,6 +128,39 @@ RSpec.describe "Events", type: :system do
       within("form#event-edit-form-#{event.id}") { click_button "Save Changes" }
 
       expect(page).not_to have_css("h3", text: "Edit Event")
+    end
+
+    it "updates the theme description and color palette" do
+      click_button "Edit"
+      fill_in "event_theme_description", with: "Rustic garden\nCandles and wildflowers"
+      within("form#event-edit-form-#{event.id}") do
+        click_button "Remove Olive Green"
+        click_button "Sage Green"
+        find("[data-theme-palette-target='customName']").fill_in(with: "Wedding Blush")
+        click_button "Add"
+        click_button "Save Changes"
+      end
+
+      expect(page).not_to have_css("h3", text: "Edit Event")
+      expect(page).to have_text("Wedding Blush")
+      expect(event.reload.theme_description).to eq("Rustic garden\nCandles and wildflowers")
+      expect(event.theme_colors.map { |color| color["name"] }).to eq([ "Butter Yellow", "Sage Green", "Wedding Blush" ])
+    end
+
+    context "when the event has no theme yet" do
+      let!(:event) { create(:event, account: account, title: "Minimal Event", theme_description: nil) }
+
+      it "collapses the theme section until it is expanded" do
+        click_button "Edit"
+
+        expect(page).to have_button("Theme")
+        expect(page).not_to have_css("[data-controller='ruby-ui--accordion'][data-ruby-ui--accordion-open-value='true']")
+
+        click_button "Theme"
+
+        expect(page).to have_css("[data-controller='ruby-ui--accordion'][data-ruby-ui--accordion-open-value='true']")
+        expect(page).to have_field("event_theme_description", placeholder: "Barong & Filipiniana attire")
+      end
     end
 
     it "keeps the sheet open and shows errors on failure" do
