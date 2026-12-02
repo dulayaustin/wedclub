@@ -53,7 +53,7 @@ class Views::Events::ShowContent < Views::Base
           detail_item("Theme", icon: "sparkles", value_class: "text-base whitespace-pre-line") do
             @event.theme_description.presence || "—"
           end
-          detail_item("Color Palette", icon: "swatch") { render_theme_colors }
+          detail_item("Color Palette", icon: "swatch", value_tag: :div) { render_theme_colors }
           detail_item("Hashtag", icon: "hashtag") { @event.hashtag.presence || "—" }
         end
       end
@@ -64,13 +64,23 @@ class Views::Events::ShowContent < Views::Base
     theme_colors = @event.theme_color_list
     return plain("—") if theme_colors.empty?
 
-    span(class: "mt-1 flex flex-wrap gap-2") do
-      theme_colors.each do |theme_color|
-        span(class: "inline-flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-sm") do
-          span(class: "size-5 rounded-full ring-1 ring-border", style: "background-color: #{theme_color.swatch_hex}")
-          span { theme_color.name }
-        end
+    div(class: "mt-1 flex flex-wrap gap-2") do
+      theme_colors.each { |theme_color| theme_color_chip(theme_color) }
+    end
+  end
+
+  def theme_color_chip(theme_color)
+    Tooltip do
+      TooltipTrigger(
+        tabindex: 0,
+        class:    "inline-flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-sm " \
+                  "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+        aria:     { label: "#{theme_color.name}, #{theme_color.hex}" }
+      ) do
+        span(class: "size-5 rounded-full ring-1 ring-border", style: "background-color: #{theme_color.swatch_hex}")
+        span { theme_color.name }
       end
+      TooltipContent(class: "font-mono") { theme_color.hex }
     end
   end
 

@@ -30,6 +30,19 @@ RSpec.describe "Events", type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    it "puts each saved palette color's hex code in its tooltip" do
+      event.update!(theme_colors: [ { name: "Butter Yellow", hex: "#FAE8A4" }, { name: "Olive Green", hex: "#708238" } ])
+
+      get event_path(event)
+
+      tooltips = Nokogiri::HTML(response.body).css("[data-controller='ruby-ui--tooltip']").filter_map do |tooltip|
+        trigger = tooltip.at_css("[data-ruby-ui--tooltip-target=trigger]")
+        content = tooltip.at_css("[data-ruby-ui--tooltip-target=content]")
+        [ trigger.text.squish, content.text.squish ] if trigger && content
+      end
+      expect(tooltips).to include([ "Butter Yellow", "#FAE8A4" ], [ "Olive Green", "#708238" ])
+    end
+
     it "redirects to the events list for an event belonging to another account" do
       other_event = create(:event)
       get event_path(other_event)

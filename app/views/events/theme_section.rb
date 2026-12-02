@@ -54,7 +54,7 @@ class Views::Events::ThemeSection < Views::Base
     span(
       class: "size-4 rounded-full ring-1 ring-border",
       style: "background-color: #{theme_color.swatch_hex}",
-      title: theme_color.name
+      title: "#{theme_color.name} (#{theme_color.hex})"
     )
   end
 
@@ -109,6 +109,7 @@ class Views::Events::ThemeSection < Views::Base
   def selected_chip(theme_color)
     span(
       class: "inline-flex items-center gap-2 rounded-full border border-border bg-background py-1 pl-1 pr-2 text-sm",
+      title: theme_color.hex,
       data:  { theme_palette_target: "chip", hex: theme_color.hex }
     ) do
       span(
@@ -138,7 +139,7 @@ class Views::Events::ThemeSection < Views::Base
   def preset_button(preset)
     button(
       type:  :button,
-      title: preset.name,
+      title: "#{preset.name} (#{preset.hex})",
       class: "group flex flex-col items-center gap-1 rounded-md p-1 text-center text-xs hover:bg-muted " \
              "aria-pressed:bg-muted aria-pressed:font-medium disabled:cursor-not-allowed disabled:opacity-40",
       aria:  { pressed: @selected_hexes.include?(preset.hex).to_s },

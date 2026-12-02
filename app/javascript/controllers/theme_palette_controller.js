@@ -81,6 +81,7 @@ export default class extends Controller {
 
     const chip = this.chipTemplateTarget.content.firstElementChild.cloneNode(true)
     chip.dataset.hex = hex
+    chip.title = hex
     chip.querySelector("[data-role='swatch']").style.backgroundColor = hex
     chip.querySelector("[data-role='name']").textContent = name
     chip.querySelector("[data-role='name-input']").value = name
@@ -115,7 +116,7 @@ export default class extends Controller {
       const swatch = document.createElement("span")
       swatch.className = "size-4 rounded-full ring-1 ring-border"
       swatch.style.backgroundColor = chip.querySelector("[data-role='swatch']").style.backgroundColor
-      swatch.title = chip.querySelector("[data-role='name']").textContent
+      swatch.title = `${chip.querySelector("[data-role='name']").textContent} (${chip.dataset.hex})`
       return swatch
     })
     this.summaryTarget.replaceChildren(...swatches)

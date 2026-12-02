@@ -136,8 +136,8 @@ RSpec.describe "Events", type: :system do
       within("form#event-edit-form-#{event.id}") do
         click_button "Remove Olive Green"
         click_button "Sage Green"
-        expect(page).to have_css("[data-theme-palette-target='summary'] span[title='Sage Green']")
-        expect(page).not_to have_css("[data-theme-palette-target='summary'] span[title='Olive Green']")
+        expect(page).to have_css("[data-theme-palette-target='summary'] span[title='Sage Green (#9CAF88)']")
+        expect(page).not_to have_css("[data-theme-palette-target='summary'] span[title^='Olive Green']")
         find("[data-theme-palette-target='customName']").fill_in(with: "Wedding Blush")
         click_button "Add"
         click_button "Save Changes"
