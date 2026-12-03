@@ -26,9 +26,10 @@ module Guests
     end
 
     def write_positions
-      cases = changed_positions.map { |id, position| Guest.sanitize_sql_array([ "WHEN ? THEN ?", id, position ]) }
+      position_by_id = Arel::Nodes::Case.new(Guest.arel_table[:id])
+      changed_positions.each { |id, position| position_by_id.when(id).then(position) }
 
-      @event.guests.where(id: changed_positions.map(&:first)).update_all("position = CASE id #{cases.join(" ")} END")
+      @event.guests.where(id: changed_positions.map(&:first)).update_all(position: position_by_id)
     end
 
     def current_order
