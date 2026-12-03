@@ -132,8 +132,8 @@ RSpec.describe "Guests", type: :request do
       get guests_path
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.css("thead tr th").size).to eq(7)
-      expect(doc.css("tbody tr").map { |tr| tr.css("td").size }).to all(eq(7))
+      expect(doc.css("thead tr th").size).to eq(8)
+      expect(doc.css("tbody tr").map { |tr| tr.css("td").size }).to all(eq(8))
 
       buttons = doc.css("tbody tr:first-child td button[name='guest[rsvp_status]']")
       expect(buttons.map { |b| b["value"] }).to eq(%w[attending declined no_reply])
@@ -181,7 +181,10 @@ RSpec.describe "Guests", type: :request do
       get guests_path
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.at_css("#guests-empty-row td")["colspan"]).to eq("7")
+      expect(doc.at_css("#guests-empty-row td")["colspan"]).to eq("8")
+
+      get guests_path(sort: "first_name", direction: "asc")
+      expect(Nokogiri::HTML(response.body).at_css("#guests-empty-row td")["colspan"]).to eq("7")
     end
   end
 
@@ -262,13 +265,30 @@ RSpec.describe "Guests", type: :request do
     end
 
     it "leaves the rsvp heading unsortable" do
-      get guests_path
+      get guests_path(sort: "first_name", direction: "asc")
       doc = Nokogiri::HTML(response.body)
 
       expect(doc.css("thead th").size).to eq(7)
       expect(doc.css("thead th a").size).to eq(5)
       expect(doc.css("thead th").first.text.strip).to eq("RSVP")
       expect(doc.css("thead th").first.css("a")).to be_empty
+    end
+
+    it "offers drag handles in the default manual order" do
+      get guests_path
+      doc = Nokogiri::HTML(response.body)
+
+      expect(doc.css("thead th").size).to eq(8)
+      expect(doc.at_css("##{Views::Guests::Index.table_body_dom_id}")["data-controller"]).to eq("sortable")
+      expect(doc.css("[data-sortable-handle]").size).to eq(3)
+    end
+
+    it "hides drag handles while a column sort is active" do
+      get guests_path(sort: "first_name", direction: "asc")
+      doc = Nokogiri::HTML(response.body)
+
+      expect(doc.at_css("##{Views::Guests::Index.table_body_dom_id}")["data-controller"]).to be_nil
+      expect(doc.css("[data-sortable-handle]")).to be_empty
     end
 
     it "ignores an unpermitted sort column and falls back to newest first" do
@@ -282,7 +302,7 @@ RSpec.describe "Guests", type: :request do
       get guests_path(sort: "first_name", direction: "asc; DROP TABLE guests")
 
       expect(response).to have_http_status(:success)
-      expect_order("Zoe", "Mia", "Adam")
+      expect_order("Adam", "Mia", "Zoe")
     end
 
     it "sorts within an rsvp filter" do
@@ -403,6 +423,41 @@ RSpec.describe "Guests", type: :request do
       create_list(:guest, 8, :with_category, event: event)
 
       expect(count_queries { get guests_path(sort: "category", direction: "asc") }).to eq(baseline)
+    end
+  end
+
+  describe "PATCH /guests/reorder" do
+    let!(:first)  { create(:guest, event: event, first_name: "First") }
+    let!(:second) { create(:guest, event: event, first_name: "Second") }
+    let!(:third)  { create(:guest, event: event, first_name: "Third") }
+
+    def manual_order = event.guests.order(:position, id: :desc).pluck(:first_name)
+
+    it "saves the dragged order and shows it on the next visit" do
+      patch reorder_guests_path, params: { guest_ids: [ first.id, third.id, second.id ] }
+
+      expect(response).to have_http_status(:no_content)
+      expect(manual_order).to eq(%w[First Third Second])
+
+      get guests_path
+      row_ids = Nokogiri::HTML(response.body).css("##{Views::Guests::Index.table_body_dom_id} tr").map { |row| row["id"] }
+      expect(row_ids).to eq([ first, third, second ].map { |guest| Views::Guests::Row.dom_id(guest) })
+    end
+
+    it "ignores guests from another event" do
+      outsider = create(:guest)
+
+      patch reorder_guests_path, params: { guest_ids: [ outsider.id, first.id, third.id, second.id ] }
+
+      expect(manual_order).to eq(%w[First Third Second])
+      expect(outsider.reload.position).to eq(0)
+    end
+
+    it "rejects a request with no guests of this event" do
+      patch reorder_guests_path, params: { guest_ids: [ create(:guest).id ] }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(manual_order).to eq(%w[Third Second First])
     end
   end
 end

@@ -88,6 +88,18 @@ RSpec.describe Guest, type: :model do
     end
   end
 
+  describe 'position' do
+    it 'places a new guest above the existing ones in the same event' do
+      event = create(:event)
+      older = create(:guest, event: event)
+      newer = create(:guest, event: event)
+      other_event_guest = create(:guest)
+
+      expect(newer.position).to be < older.position
+      expect(other_event_guest.position).to eq(0)
+    end
+  end
+
   describe 'delegations' do
     it 'delegates time_zone to the event' do
       guest = build(:guest)

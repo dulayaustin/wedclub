@@ -70,6 +70,7 @@ RSpec.describe "Limited coordinator access", type: :request do
       "guest create"              => [ :post,   guests_path ],
       "guest update"              => [ :patch,  guest_path(guest) ],
       "guest destroy"             => [ :delete, guest_path(guest) ],
+      "guest reorder"             => [ :patch,  reorder_guests_path ],
       "guest category new"        => [ :get,    new_guest_category_path, frame_headers ],
       "guest category create"     => [ :post,   guest_categories_path ],
       "guest category destroy"    => [ :delete, guest_category_path(guest_category) ],
@@ -171,6 +172,7 @@ RSpec.describe "Limited coordinator access", type: :request do
       expect(response.body).not_to include(edit_guest_path(guest))
       expect(row.css("button[name='guest[rsvp_status]']")).to be_empty
       expect(row.at_css("[role='img'][aria-label='No reply']")).to be_present
+      expect(response.body).not_to include("data-sortable-handle")
     end
 
     it "shows categories without management actions" do

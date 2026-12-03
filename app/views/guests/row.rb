@@ -19,12 +19,14 @@ class Views::Guests::Row < Views::Base
       active_classes: "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground")
   ].freeze
 
-  def initialize(guest:)
+  def initialize(guest:, reorderable: false)
     @guest = guest
+    @reorderable = reorderable
   end
 
   def view_template
-    TableRow(id: self.class.dom_id(@guest)) do
+    TableRow(id: self.class.dom_id(@guest), data: { id: @guest.id }) do
+      render_drag_handle if @reorderable
       TableCell(class: "w-px align-top md:align-middle") { limited_access? ? render_rsvp_status : render_rsvp_control }
       TableCell(class: "align-top md:align-middle") do
         div(class: "font-medium md:font-normal") do
@@ -100,6 +102,18 @@ class Views::Guests::Row < Views::Base
   end
 
   private
+
+  def render_drag_handle
+    TableCell(class: "w-px align-top md:align-middle") do
+      span(
+        data: { sortable_handle: "" },
+        aria: { label: "Reorder guest" },
+        class: "inline-flex cursor-grab active:cursor-grabbing text-muted-foreground touch-none"
+      ) do
+        heroicon "bars-3", variant: :outline, options: { class: "size-4" }
+      end
+    end
+  end
 
   # Each option is its own submit button, so setting an RSVP is a plain form post —
   # no JS, and the button that is already active simply re-submits the same value.

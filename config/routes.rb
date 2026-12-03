@@ -62,7 +62,9 @@ Rails.application.routes.draw do
   resources :events, only: [ :index, :new, :show, :edit, :create, :update ] do
     resources :members, only: [ :index, :create, :destroy ], module: :events
   end
-  resources :guests, only: [ :index, :new, :edit, :create, :update, :destroy ]
+  resources :guests, only: [ :index, :new, :edit, :create, :update, :destroy ] do
+    collection { patch :reorder }
+  end
   resources :guest_categories, only: [ :new, :edit, :create, :update, :destroy ]
   get "event_venues/:role", to: "event_venues#by_role",
       as: :event_venue_role, constraints: { role: /ceremony|reception/ }
