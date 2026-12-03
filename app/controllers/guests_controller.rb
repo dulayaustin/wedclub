@@ -3,8 +3,9 @@ class GuestsController < ApplicationController
 
   RSVP_FILTERS = %w[all attending declined no_reply].freeze
 
-  sortable_table default: :created_at do
+  sortable_table default: :position, direction: "asc" do
     {
+      position:   Guest.arel_table[:position],
       created_at: Guest.arel_table[:created_at],
       first_name: Guest.arel_table[:first_name],
       last_name:  Guest.arel_table[:last_name],
@@ -16,7 +17,7 @@ class GuestsController < ApplicationController
 
   before_action :require_account
   before_action :require_event
-  before_action :require_full_access, only: [ :new, :edit, :create, :update, :destroy ]
+  before_action :require_full_access, only: [ :new, :edit, :create, :update, :destroy, :reorder ]
   before_action :set_guest, only: [ :edit, :update, :destroy ]
   before_action :require_turbo_frame, only: [ :new, :edit ]
 
@@ -26,7 +27,8 @@ class GuestsController < ApplicationController
       categories: current_event.guest_categories,
       rsvp_filter: rsvp_filter,
       rsvp_counts: rsvp_counts,
-      sort: current_sort
+      sort: current_sort,
+      reorderable: reorderable?
     )
   end
 
@@ -61,6 +63,16 @@ class GuestsController < ApplicationController
     respond_with_destroyed(@guest)
   end
 
+  def reorder
+    result = Guests::Reorder.new(event: current_event, guest_ids: reorder_params).call
+
+    if result.success?
+      respond_with_reordered
+    else
+      respond_with_reorder_error
+    end
+  end
+
   private
 
   def set_guest
@@ -75,7 +87,7 @@ class GuestsController < ApplicationController
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::Guests::EmptyRow.dom_id),
-          prepend_view(Views::Guests::Index.table_body_dom_id, Views::Guests::Row.new(guest: guest)),
+          prepend_view(Views::Guests::Index.table_body_dom_id, row_view(guest)),
           *rsvp_count_streams,
           toast_stream(notice)
         ]
@@ -90,7 +102,7 @@ class GuestsController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
-          replace_view(Views::Guests::Row.dom_id(guest), Views::Guests::Row.new(guest: guest)),
+          replace_view(Views::Guests::Row.dom_id(guest), row_view(guest)),
           *rsvp_count_streams,
           toast_stream(notice)
         ]
@@ -116,6 +128,10 @@ class GuestsController < ApplicationController
     end
   end
 
+  def respond_with_reordered = head(:no_content)
+
+  def respond_with_reorder_error = head(:unprocessable_content)
+
   def respond_with_form_error(guest, alert:)
     respond_to do |format|
       format.turbo_stream do
@@ -130,6 +146,10 @@ class GuestsController < ApplicationController
 
   def sheet_frame_fallback_path = index_path
 
+  def row_view(guest)
+    Views::Guests::Row.new(guest: guest, reorderable: reorderable?)
+  end
+
   def form_view(guest)
     Views::Guests::Form.new(
       guest: guest,
@@ -141,6 +161,10 @@ class GuestsController < ApplicationController
 
   def index_path
     guests_path(current_sort.to_query_params.merge(rsvp_filter_params))
+  end
+
+  def reorderable?
+    !limited_access? && current_sort.default?
   end
 
   def sorted_guests
@@ -184,6 +208,10 @@ class GuestsController < ApplicationController
     rsvp_counts.map do |filter, count|
       replace_view(Views::Guests::RsvpCount.dom_id(filter), Views::Guests::RsvpCount.new(filter: filter, count: count))
     end
+  end
+
+  def reorder_params
+    params.expect(guest_ids: [])
   end
 
   def create_guest_params

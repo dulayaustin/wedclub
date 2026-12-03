@@ -158,8 +158,9 @@ RSpec.describe "Guests", type: :system do
     end
 
     it "leaves the rsvp heading unsortable" do
-      expect(page).to have_css("thead th", count: 7)
+      expect(page).to have_css("thead th", count: 8)
       expect(page).to have_css("thead th a", count: 5)
+      expect(page).to have_css("thead th:nth-child(2)", text: "RSVP")
     end
 
     it "keeps the rsvp filter when a heading is clicked" do
@@ -188,6 +189,21 @@ RSpec.describe "Guests", type: :system do
 
       expect(first_guest_name).to include("Adam")
       expect(page).to have_css('th[aria-sort="ascending"]', text: "First Name")
+    end
+  end
+
+  describe "reordering by drag and drop", js: true do
+    let!(:first)  { create(:guest, event: event, first_name: "First", last_name: "Guest") }
+    let!(:second) { create(:guest, event: event, first_name: "Second", last_name: "Guest") }
+
+    it "saves the new order" do
+      visit guests_path
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(first)} [data-sortable-handle]")
+
+      find("##{Views::Guests::Row.dom_id(first)} [data-sortable-handle]")
+        .drag_to(find("##{Views::Guests::Row.dom_id(second)}"), steps: 20)
+
+      wait_until { event.guests.order(:position, id: :desc).pluck(:first_name) == %w[First Second] }
     end
   end
 end

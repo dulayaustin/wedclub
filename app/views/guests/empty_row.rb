@@ -9,7 +9,7 @@ class Views::Guests::EmptyRow < Views::Base
 
   def view_template
     TableRow(id: self.class.dom_id) do
-      TableCell(class: "text-center text-muted-foreground py-8", colspan: "7") do
+      TableCell(class: "text-center text-muted-foreground py-8", colspan: "8") do
         @message
       end
     end

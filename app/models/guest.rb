@@ -7,8 +7,9 @@
 #  first_name        :string           not null
 #  guest_of          :integer
 #  last_name         :string           not null
+#  position          :integer          default(0), not null
 #  rsvp_at           :datetime
-#  rsvp_status       :integer          default(0), not null
+#  rsvp_status       :integer          default("no_reply"), not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
 #  event_id          :bigint           not null
@@ -16,8 +17,9 @@
 #
 # Indexes
 #
-#  index_guests_on_event_id           (event_id)
-#  index_guests_on_guest_category_id  (guest_category_id)
+#  index_guests_on_event_id               (event_id)
+#  index_guests_on_event_id_and_position  (event_id,position)
+#  index_guests_on_guest_category_id      (guest_category_id)
 #
 # Foreign Keys
 #
@@ -37,11 +39,16 @@ class Guest < ApplicationRecord
   validates :first_name, presence: true
   validates :last_name, presence: true
 
+  before_create :set_position_to_first
   before_save :stamp_rsvp_at, if: :rsvp_status_changed?
 
   def replied? = !rsvp_no_reply?
 
   private
+
+  def set_position_to_first
+    self.position = (event.guests.minimum(:position) || 1) - 1
+  end
 
   # rsvp_at tracks when the guest last gave an answer, so changing the answer
   # re-stamps it and going back to "no reply" clears it.

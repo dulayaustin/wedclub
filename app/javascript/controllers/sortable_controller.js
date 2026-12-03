@@ -2,15 +2,12 @@ import { Controller } from "@hotwired/stimulus"
 import { Turbo } from "@hotwired/turbo-rails"
 import Sortable from "sortablejs"
 
-// Mounted on every checklist item list — one per group plus the ungrouped
-// "Other" list. All lists of one checklist share the same `group` value, which
-// is what lets an item be dragged between them.
 export default class extends Controller {
-  static values = { url: String, group: String, groupId: String }
+  static values = { url: String, group: String, groupId: String, groupParam: String, idsParam: String }
 
   connect() {
     this.sortable = Sortable.create(this.element, {
-      group: this.groupValue,
+      group: this.groupValue || undefined,
       handle: "[data-sortable-handle]",
       filter: "[data-sortable-placeholder]",
       animation: 150,
@@ -29,14 +26,15 @@ export default class extends Controller {
   // `onEnd` fires on the source list's instance, so read the destination list off
   // the event rather than using this.element.
   async persist(event) {
+    if (event.from === event.to && event.oldIndex === event.newIndex) return
+
     const list = event.to
-    const url = list.dataset.sortableUrlValue
-    const groupId = list.dataset.sortableGroupIdValue ?? ""
+    const { sortableUrlValue: url, sortableGroupParamValue: groupParam, sortableIdsParamValue: idsParam } = list.dataset
     const itemIds = Array.from(list.querySelectorAll("[data-id]"), (row) => row.dataset.id)
 
     const body = new URLSearchParams()
-    body.append("checklist_group_id", groupId)
-    itemIds.forEach((id) => body.append("checklist_item_ids[]", id))
+    if (groupParam) body.append(groupParam, list.dataset.sortableGroupIdValue ?? "")
+    itemIds.forEach((id) => body.append(idsParam, id))
 
     const response = await fetch(url, {
       method: "PATCH",
@@ -46,11 +44,18 @@ export default class extends Controller {
         Accept: "text/vnd.turbo-stream.html"
       },
       body
-    })
+    }).catch(() => null)
 
-    // 422 also carries a body render, which reverts the optimistic drag.
-    if (response.ok || response.status === 422) {
+    if (!response || response.redirected) return this.reload()
+
+    if (response.headers.get("Content-Type")?.includes("turbo-stream")) {
       Turbo.renderStreamMessage(await response.text())
+    } else if (!response.ok) {
+      this.reload()
     }
+  }
+
+  reload() {
+    Turbo.visit(window.location.href, { action: "replace" })
   }
 }

@@ -10,12 +10,13 @@ class Views::Guests::Index < Views::Base
     [ "no_reply", "No reply" ]
   ].freeze
 
-  def initialize(guests:, categories:, sort:, rsvp_filter: "all", rsvp_counts: {})
+  def initialize(guests:, categories:, sort:, rsvp_filter: "all", rsvp_counts: {}, reorderable: false)
     @guests = guests
     @categories = categories
     @sort = sort
     @rsvp_filter = rsvp_filter
     @rsvp_counts = rsvp_counts
+    @reorderable = reorderable
   end
 
   def view_template
@@ -25,6 +26,9 @@ class Views::Guests::Index < Views::Base
       Table do
         TableHeader(class: "hidden md:table-header-group") do
           TableRow do
+            TableHead(class: "w-px") do
+              span(class: "sr-only") { "Reorder" }
+            end
             TableHead(class: "w-px") { "RSVP" }
             sortable_head("First Name", "first_name")
             sortable_head("Last Name", "last_name")
@@ -36,10 +40,10 @@ class Views::Guests::Index < Views::Base
             end
           end
         end
-        TableBody(id: self.class.table_body_dom_id) do
+        TableBody(id: self.class.table_body_dom_id, data: table_body_data) do
           if @guests.any?
             @guests.each do |guest|
-              render Views::Guests::Row.new(guest: guest)
+              render Views::Guests::Row.new(guest: guest, reorderable: @reorderable)
             end
           else
             render Views::Guests::EmptyRow.new(**empty_row_args)
@@ -76,6 +80,12 @@ class Views::Guests::Index < Views::Base
         end
       end
     end
+  end
+
+  def table_body_data
+    return {} unless @reorderable
+
+    { controller: "sortable", sortable_url_value: reorder_guests_path, sortable_ids_param_value: "guest_ids[]" }
   end
 
   def sortable_head(label, column)

@@ -80,7 +80,9 @@ class Views::Checklists::Body < Views::Base
         controller: "sortable",
         sortable_url_value: reorder_checklist_checklist_items_path(@checklist),
         sortable_group_value: "checklist-#{@checklist.id}-items",
-        sortable_group_id_value: group_id
+        sortable_group_id_value: group_id,
+        sortable_group_param_value: "checklist_group_id",
+        sortable_ids_param_value: "checklist_item_ids[]"
       }
     ) do
       if list.any?
