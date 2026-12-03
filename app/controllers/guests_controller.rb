@@ -64,9 +64,13 @@ class GuestsController < ApplicationController
   end
 
   def reorder
-    result = Guests::Reorder.new(event: current_event, guest_ids: reorder_params[:guest_ids]).call
+    result = Guests::Reorder.new(event: current_event, guest_ids: reorder_params).call
 
-    head(result.success? ? :no_content : :unprocessable_content)
+    if result.success?
+      respond_with_reordered
+    else
+      respond_with_reorder_error
+    end
   end
 
   private
@@ -114,7 +118,7 @@ class GuestsController < ApplicationController
       format.turbo_stream do
         streams = [ turbo_stream.remove(Views::Guests::Row.dom_id(guest)) ]
         if current_event.guests.empty?
-          streams << append_view(Views::Guests::Index.table_body_dom_id, Views::Guests::EmptyRow.new(reorderable: reorderable?))
+          streams << append_view(Views::Guests::Index.table_body_dom_id, Views::Guests::EmptyRow.new)
         end
         streams.concat(rsvp_count_streams)
         streams << toast_stream(notice)
@@ -123,6 +127,10 @@ class GuestsController < ApplicationController
       format.html { redirect_to index_path, notice: notice }
     end
   end
+
+  def respond_with_reordered = head(:no_content)
+
+  def respond_with_reorder_error = head(:unprocessable_content)
 
   def respond_with_form_error(guest, alert:)
     respond_to do |format|
@@ -203,7 +211,7 @@ class GuestsController < ApplicationController
   end
 
   def reorder_params
-    params.permit(guest_ids: [])
+    params.expect(guest_ids: [])
   end
 
   def create_guest_params

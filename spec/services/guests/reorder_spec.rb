@@ -41,6 +41,13 @@ RSpec.describe Guests::Reorder do
       expect(manual_order.values_at(2, 3)).to eq(%w[Second First])
     end
 
+    it 'saves the order even when a guest would fail validation' do
+      first.update_column(:last_name, "")
+
+      expect(call([ first.id, second.id, third.id, fourth.id ])).to be_success
+      expect(manual_order).to eq(%w[First Second Third Fourth])
+    end
+
     it 'fails when none of the ids belong to the event' do
       expect(call([ create(:guest).id ])).not_to be_success
       expect(call([])).not_to be_success

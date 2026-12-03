@@ -44,13 +44,18 @@ export default class extends Controller {
         Accept: "text/vnd.turbo-stream.html"
       },
       body
-    })
+    }).catch(() => null)
 
-    // 422 also carries a body render, which reverts the optimistic drag.
+    if (!response || response.redirected) return this.reload()
+
     if (response.headers.get("Content-Type")?.includes("turbo-stream")) {
       Turbo.renderStreamMessage(await response.text())
     } else if (!response.ok) {
-      Turbo.visit(window.location.href, { action: "replace" })
+      this.reload()
     }
+  }
+
+  reload() {
+    Turbo.visit(window.location.href, { action: "replace" })
   }
 }

@@ -26,7 +26,7 @@ class Views::Guests::Row < Views::Base
 
   def view_template
     TableRow(id: self.class.dom_id(@guest), data: { id: @guest.id }) do
-      render_drag_handle if @reorderable
+      render_drag_handle
       TableCell(class: "w-px align-top md:align-middle") { limited_access? ? render_rsvp_status : render_rsvp_control }
       TableCell(class: "align-top md:align-middle") do
         div(class: "font-medium md:font-normal") do
@@ -105,6 +105,8 @@ class Views::Guests::Row < Views::Base
 
   def render_drag_handle
     TableCell(class: "w-px align-top md:align-middle") do
+      next unless @reorderable
+
       span(
         data: { sortable_handle: "" },
         aria: { label: "Reorder guest" },

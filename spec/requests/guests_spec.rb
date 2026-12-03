@@ -184,7 +184,7 @@ RSpec.describe "Guests", type: :request do
       expect(doc.at_css("#guests-empty-row td")["colspan"]).to eq("8")
 
       get guests_path(sort: "first_name", direction: "asc")
-      expect(Nokogiri::HTML(response.body).at_css("#guests-empty-row td")["colspan"]).to eq("7")
+      expect(Nokogiri::HTML(response.body).at_css("#guests-empty-row td")["colspan"]).to eq("8")
     end
   end
 
@@ -268,10 +268,18 @@ RSpec.describe "Guests", type: :request do
       get guests_path(sort: "first_name", direction: "asc")
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.css("thead th").size).to eq(7)
+      expect(doc.css("thead th").size).to eq(8)
       expect(doc.css("thead th a").size).to eq(5)
-      expect(doc.css("thead th").first.text.strip).to eq("RSVP")
-      expect(doc.css("thead th").first.css("a")).to be_empty
+      expect(doc.css("thead th")[1].text.strip).to eq("RSVP")
+      expect(doc.css("thead th")[1].css("a")).to be_empty
+    end
+
+    it "keeps the same columns whether or not rows can be dragged" do
+      get guests_path(sort: "first_name", direction: "asc")
+      sorted = Nokogiri::HTML(response.body)
+
+      expect(sorted.css("tbody tr").map { |row| row.css("td").size }).to all(eq(8))
+      expect(sorted.css("[data-sortable-handle]")).to be_empty
     end
 
     it "offers drag handles in the default manual order" do

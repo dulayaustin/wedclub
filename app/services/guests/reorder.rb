@@ -12,16 +12,24 @@ module Guests
     def call
       return Result.new(success: false) if moved_guests.empty?
 
-      Guest.transaction do
-        reordered_guests.each_with_index do |guest, index|
-          guest.update!(position: index) unless guest.position == index
-        end
-      end
+      write_positions if changed_positions.any?
 
       Result.new(success: true)
     end
 
     private
+
+    def changed_positions
+      @changed_positions ||= reordered_guests.each_with_index.filter_map do |guest, index|
+        [ guest.id, index ] unless guest.position == index
+      end
+    end
+
+    def write_positions
+      cases = changed_positions.map { |id, position| Guest.sanitize_sql_array([ "WHEN ? THEN ?", id, position ]) }
+
+      @event.guests.where(id: changed_positions.map(&:first)).update_all("position = CASE id #{cases.join(" ")} END")
+    end
 
     def current_order
       @current_order ||= @event.guests.order(:position, id: :desc).to_a

@@ -26,10 +26,8 @@ class Views::Guests::Index < Views::Base
       Table do
         TableHeader(class: "hidden md:table-header-group") do
           TableRow do
-            if @reorderable
-              TableHead(class: "w-px") do
-                span(class: "sr-only") { "Reorder" }
-              end
+            TableHead(class: "w-px") do
+              span(class: "sr-only") { "Reorder" }
             end
             TableHead(class: "w-px") { "RSVP" }
             sortable_head("First Name", "first_name")
@@ -110,8 +108,8 @@ class Views::Guests::Index < Views::Base
   def filter_params = @rsvp_filter == "all" ? {} : { rsvp: @rsvp_filter }
 
   def empty_row_args
-    return { reorderable: @reorderable } if @rsvp_filter == "all"
+    return {} if @rsvp_filter == "all"
 
-    { message: "No guests match this filter.", reorderable: @reorderable }
+    { message: "No guests match this filter." }
   end
 end
