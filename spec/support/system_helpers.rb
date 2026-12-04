@@ -27,6 +27,16 @@ module SystemHelpers
     visit account_session_path(account_id: account.id)
   end
 
+  def choose_select_option(input_id, value)
+    select_component = find("input##{input_id}", visible: false).find(:xpath, "..")
+    select_component.find("[role='combobox']").click
+    select_component.find("[role='option'][data-value='#{value}']").click
+  end
+
+  def resize_window(width, height)
+    page.driver.resize_window_to(page.driver.current_window_handle, width, height)
+  end
+
   # Chromium reads files under the bind-mounted project path as zero bytes and
   # then stalls the renderer mid-upload, so `attach_file` has to be pointed at a
   # copy outside the workspace.

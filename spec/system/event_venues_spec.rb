@@ -158,8 +158,8 @@ RSpec.describe "EventVenues", type: :system do
 
       within("form#event-venue-add-form") do
         fill_in "event_venue_name", with: "Grand Ballroom"
-        find("input#event_venue_venue_type", visible: false).set("hall")
-        find("input#event_venue_role", visible: false).set("ceremony")
+        choose_select_option("event_venue_venue_type", "hall")
+        choose_select_option("event_venue_role", "ceremony")
         click_button "Assign Venue"
       end
 
@@ -179,7 +179,7 @@ RSpec.describe "EventVenues", type: :system do
         expect(page).to have_no_css("button", text: "Select a role")
         expect(page).to have_field("event_venue_role_display", with: "Ceremony", disabled: true)
         fill_in "event_venue_name", with: "Grand Ballroom"
-        find("input#event_venue_venue_type", visible: false).set("hall")
+        choose_select_option("event_venue_venue_type", "hall")
         click_button "Assign Venue"
       end
 

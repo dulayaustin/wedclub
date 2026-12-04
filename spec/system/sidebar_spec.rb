@@ -89,7 +89,7 @@ RSpec.describe "Event sidebar", type: :system do
     end
 
     it "scrolls the menu when it outgrows a short viewport" do
-      page.driver.resize(844, 390)
+      resize_window(844, 390)
       visit event_path(event)
       collapse_sidebar
 
@@ -101,7 +101,7 @@ RSpec.describe "Event sidebar", type: :system do
     end
 
     it "anchors a collapsed tooltip past the edge of the scrolling rail" do
-      page.driver.resize(844, 390)
+      resize_window(844, 390)
       visit event_path(event)
       collapse_sidebar
 
@@ -143,7 +143,7 @@ RSpec.describe "Event sidebar", type: :system do
     def trigger = find("[data-sidebar=trigger]", visible: :all)
 
     it "is hidden on desktop, where the rail collapses the sidebar instead" do
-      page.driver.resize(1280, 800)
+      resize_window(1280, 800)
       visit event_path(event)
 
       expect(trigger).not_to be_visible
@@ -151,7 +151,7 @@ RSpec.describe "Event sidebar", type: :system do
     end
 
     it "is visible on mobile, where it opens the sidebar sheet" do
-      page.driver.resize(500, 800)
+      resize_window(500, 800)
       visit event_path(event)
 
       expect(trigger).to be_visible
@@ -162,7 +162,7 @@ RSpec.describe "Event sidebar", type: :system do
     end
 
     it "drops the open drawer before Turbo caches the page, so no preview render replays it" do
-      page.driver.resize(500, 800)
+      resize_window(500, 800)
       visit event_path(event)
 
       trigger.click

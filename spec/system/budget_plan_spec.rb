@@ -92,7 +92,7 @@ RSpec.describe "BudgetPlan", type: :system do
 
       click_button "Add Budget Line"
       within("form#budget-item-add-form") do
-        find("input#budget_item_subject", visible: false).set("supplier_category:#{photography.id}")
+        choose_select_option("budget_item_subject", "supplier_category:#{photography.id}")
         fill_in "budget_item_allocated_cost", with: "80000"
         click_button "Add Budget Line"
       end
@@ -111,7 +111,7 @@ RSpec.describe "BudgetPlan", type: :system do
 
       click_button "Add Budget Line"
       within("form#budget-item-add-form") do
-        find("input#budget_item_subject", visible: false).set("supplier_category:#{photography.id}")
+        choose_select_option("budget_item_subject", "supplier_category:#{photography.id}")
         fill_in "budget_item_allocated_cost", with: "80000"
         click_button "Add Budget Line"
       end
@@ -128,7 +128,7 @@ RSpec.describe "BudgetPlan", type: :system do
 
       click_button "Add Budget Line"
       within("form#budget-item-add-form") do
-        find("input#budget_item_subject", visible: false).set("venue_role:ceremony")
+        choose_select_option("budget_item_subject", "venue_role:ceremony")
         find("input#budget_item_allocated_cost").set("")
         click_button "Add Budget Line"
       end
@@ -148,7 +148,7 @@ RSpec.describe "BudgetPlan", type: :system do
 
       click_button "Add Budget Line"
       within("form#budget-item-add-form") do
-        find("input#budget_item_subject", visible: false).set("supplier_category:#{photography.id}")
+        choose_select_option("budget_item_subject", "supplier_category:#{photography.id}")
         fill_in "budget_item_allocated_cost", with: "20000"
         click_button "Add Budget Line"
       end
@@ -162,7 +162,7 @@ RSpec.describe "BudgetPlan", type: :system do
     let!(:photography) { create(:supplier_category, event: event, name: "Photography") }
 
     before do
-      page.driver.resize_window_to(page.driver.current_window_handle, 390, 760)
+      resize_window(390, 760)
       visit budget_plan_path
     end
 
@@ -176,7 +176,7 @@ RSpec.describe "BudgetPlan", type: :system do
       click_button "Add Budget Line"
 
       within("form#budget-item-add-form") do
-        find("input#budget_item_subject", visible: false).set("supplier_category:#{photography.id}")
+        choose_select_option("budget_item_subject", "supplier_category:#{photography.id}")
         fill_in "budget_item_allocated_cost", with: "80000"
         click_button "Add Budget Line"
       end
@@ -186,14 +186,14 @@ RSpec.describe "BudgetPlan", type: :system do
     end
 
     it "renders server-side errors inside the sheet opened from the dropdown" do
-      create(:budget_item, event: event, venue_role: nil, supplier_category: photography, allocated_cost: 10_000)
-      visit budget_plan_path
-
       click_button "Budget actions"
       click_button "Add Budget Line"
 
       within("form#budget-item-add-form") do
-        find("input#budget_item_subject", visible: false).set("supplier_category:#{photography.id}")
+        expect(page).to have_css("[role='option'][data-value='supplier_category:#{photography.id}']", visible: :all)
+        create(:budget_item, event: event, venue_role: nil, supplier_category: photography, allocated_cost: 10_000)
+
+        choose_select_option("budget_item_subject", "supplier_category:#{photography.id}")
         fill_in "budget_item_allocated_cost", with: "80000"
         click_button "Add Budget Line"
 
