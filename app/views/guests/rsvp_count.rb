@@ -29,6 +29,5 @@ class Views::Guests::RsvpCount < Views::Base
 
   private
 
-  # A zero count is not worth coloring — nothing is outstanding, so it stays quiet.
-  def color_class = @count.zero? ? MUTED : COLORS.fetch(@filter, MUTED)
+  def color_class = COLORS.fetch(@filter, MUTED)
 end
