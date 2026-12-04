@@ -466,7 +466,7 @@ RSpec.describe "Guests", type: :request do
 
     it "opts the sort headings and sort menu out of turbo prefetching" do
       get guests_path
-      sort_links = Nokogiri::HTML(response.body).css("thead a, a[role=menuitem][href*='sort=']")
+      sort_links = Nokogiri::HTML(response.body).css("th[aria-sort] a, a[role=menuitem][href*='sort=']")
 
       expect(sort_links.size).to eq(10)
       expect(sort_links.map { |link| link["data-turbo-prefetch"] }).to all(eq("false"))
