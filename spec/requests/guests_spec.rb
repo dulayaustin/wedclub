@@ -188,6 +188,22 @@ RSpec.describe "Guests", type: :request do
       expect(pressed.first["value"]).to eq("attending")
     end
 
+    it "omits the reply date from the mobile guest details" do
+      get guests_path
+      details = Nokogiri::HTML(response.body).css("#guest-row-#{attending_guest.id} td")[2]
+
+      expect(details.css("div.text-muted-foreground").map(&:text)).not_to include(a_string_matching(/Attending ·/))
+    end
+
+    it "groups the mobile row actions in a menu" do
+      get guests_path
+      row = Nokogiri::HTML(response.body).at_css("#guest-row-#{attending_guest.id}")
+
+      menu = row.at_css("[data-controller='ruby-ui--dropdown-menu']")
+      expect(menu.at_css("button[aria-label='Actions']")).to be_present
+      expect(menu.css("[role=menuitem]").map { |item| item.text.squish }).to eq(%w[Edit Delete])
+    end
+
     it "spans the full width on the empty state" do
       event.guests.destroy_all
       get guests_path

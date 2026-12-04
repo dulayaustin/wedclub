@@ -24,7 +24,7 @@ class Views::Guests::Index < Views::Base
       render_filters
 
       Table do
-        TableHeader(class: "hidden md:table-header-group") do
+        TableHeader(class: "hidden lg:table-header-group") do
           TableRow do
             TableHead(class: "w-px") do
               span(class: "sr-only") { "Reorder" }
