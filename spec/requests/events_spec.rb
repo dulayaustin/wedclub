@@ -43,6 +43,23 @@ RSpec.describe "Events", type: :request do
       expect(tooltips).to include([ "Butter Yellow", "#FAE8A4" ], [ "Olive Green", "#708238" ])
     end
 
+    it "links the attending count to the attending guests and the invited count to every guest" do
+      create_list(:guest, 2, event: event, rsvp_status: :attending)
+      create(:guest, event: event, rsvp_status: :declined)
+
+      get event_path(event)
+
+      guest_links = Nokogiri::HTML(response.body).css("[data-controller='ruby-ui--tooltip']").filter_map do |tooltip|
+        link    = tooltip.at_css("[data-ruby-ui--tooltip-target=trigger] a")
+        content = tooltip.at_css("[data-ruby-ui--tooltip-target=content]")
+        [ content.text.squish, link.text.squish, link["href"] ] if link && content
+      end
+      expect(guest_links).to eq([
+        [ "Attending", "2", guests_path(rsvp: "attending") ],
+        [ "Invited", "3", guests_path ]
+      ])
+    end
+
     it "redirects to the events list for an event belonging to another account" do
       other_event = create(:event)
       get event_path(other_event)

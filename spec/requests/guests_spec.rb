@@ -119,6 +119,18 @@ RSpec.describe "Guests", type: :request do
       expect(doc.at_css("#guest-count-no_reply").text).to eq("1")
     end
 
+    it "keeps each rsvp filter count colored when it drops to zero" do
+      event.guests.destroy_all
+
+      get guests_path
+      doc = Nokogiri::HTML(response.body)
+
+      expect(doc.at_css("#guest-count-attending")["class"]).to include("text-success")
+      expect(doc.at_css("#guest-count-declined")["class"]).to include("text-destructive")
+      expect(doc.at_css("#guest-count-no_reply")["class"]).to include("text-warning")
+      expect(doc.at_css("#guest-count-all")["class"]).to include("text-muted-foreground")
+    end
+
     it "keeps the counts unfiltered while filtering the table" do
       get guests_path(rsvp: "attending")
       doc = Nokogiri::HTML(response.body)
