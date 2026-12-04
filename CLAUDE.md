@@ -50,7 +50,25 @@ All components live in `app/components/`. RubyUI components (buttons, forms, tab
 
 ### Branch naming
 
-Name branches `feature/<short-kebab-slug>` (e.g. `feature/guest-reorder`), or `fix/<short-kebab-slug>` for bug fixes. **Never prefix a branch with a person's name or username** (no `austindulay/...`). Create and check out the correctly named branch before committing or opening a pull request, so no tool generates a username-prefixed one.
+Name branches `<type>/<short-kebab-slug>`, picking the type from the change's main purpose:
+
+| Type | Prefix | Example |
+|---|---|---|
+| Feature | `feature/` | `feature/123-user-login` |
+| Bug fix | `bugfix/` | `bugfix/456-fix-login-error` |
+| Hotfix | `hotfix/` | `hotfix/789-fix-payment-crash` |
+| Refactoring | `refactor/` | `refactor/clean-auth-service` |
+| Documentation | `docs/` | `docs/update-api-guide` |
+| Testing | `test/` | `test/add-auth-unit-tests` |
+| Chore | `chore/` | `chore/update-dependencies` |
+| Release | `release/` | `release/2.1.0` |
+
+- Lead the slug with the issue number when there is one (`feature/123-user-login`); otherwise use a few lowercase, hyphen-separated words describing the change.
+- Release branches use the version number as the slug.
+- When a change mixes types, use the prefix of its dominant purpose.
+- **Never prefix a branch with a person's name or username** (no `austindulay/...`).
+
+Create and check out the correctly named branch as soon as work starts on `main` — before committing or opening a pull request — so no tool generates a username-prefixed one.
 
 ### Naming
 
