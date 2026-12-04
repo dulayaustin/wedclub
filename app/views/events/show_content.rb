@@ -40,9 +40,7 @@ class Views::Events::ShowContent < Views::Base
           detail_item("Date", icon: "calendar") do
             format_event_date(@event.event_date, zone: @event.time_zone, format: DatetimeFormatting::EVENT_DATE_LONG).presence || "—"
           end
-          detail_item("Guests", icon: "users") do
-            a(href: guests_path, class: "hover:underline") { @overview.guest_count.to_s }
-          end
+          detail_item("Guests", icon: "users", value_tag: :div) { render_guest_counts }
           detail_item("Time Zone", icon: "globe-alt") { @event.time_zone.presence || "—" }
           detail_item("Currency", icon: "banknotes") { @event.currency.presence || "—" }
         end
@@ -57,6 +55,23 @@ class Views::Events::ShowContent < Views::Base
           detail_item("Hashtag", icon: "hashtag") { @event.hashtag.presence || "—" }
         end
       end
+    end
+  end
+
+  def render_guest_counts
+    div(class: "flex items-baseline gap-1 tabular-nums") do
+      guest_count_link(@overview.attending_guest_count, tooltip: "Attending", href: guests_path(rsvp: "attending"), color_class: "text-success")
+      span(class: "text-muted-foreground") { "/" }
+      guest_count_link(@overview.guest_count, tooltip: "Invited", href: guests_path, color_class: "text-foreground")
+    end
+  end
+
+  def guest_count_link(count, tooltip:, href:, color_class:)
+    Tooltip do
+      TooltipTrigger do
+        a(href: href, class: [ "hover:underline", color_class ], aria: { label: "#{count} #{tooltip.downcase}" }) { count.to_s }
+      end
+      TooltipContent { tooltip }
     end
   end
 

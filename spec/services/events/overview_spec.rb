@@ -86,6 +86,15 @@ RSpec.describe Events::Overview do
 
       expect(snapshot.guest_count).to eq(0)
     end
+
+    it "counts only attending guests as attending" do
+      create_list(:guest, 2, event: event, rsvp_status: :attending)
+      create(:guest, event: event, rsvp_status: :declined)
+      create(:guest, event: event, rsvp_status: :no_reply)
+
+      expect(snapshot.attending_guest_count).to eq(2)
+      expect(snapshot.guest_count).to eq(4)
+    end
   end
 
   describe "upcoming payments" do

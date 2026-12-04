@@ -7,6 +7,7 @@ module Events
   class Overview
     Snapshot = Data.define(
       :guest_count,
+      :attending_guest_count,
       :venues_by_role,
       :supplier_counts,
       :supplier_total,
@@ -28,6 +29,7 @@ module Events
     def call
       Snapshot.new(
         guest_count:             @event.guests.count,
+        attending_guest_count:   @event.guests.rsvp_attending.count,
         venues_by_role:          listed_venues.index_by(&:role),
         supplier_counts:         supplier_counts,
         supplier_total:          suppliers.size,
