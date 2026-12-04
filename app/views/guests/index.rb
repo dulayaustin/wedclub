@@ -10,6 +10,14 @@ class Views::Guests::Index < Views::Base
     [ "no_reply", "No reply" ]
   ].freeze
 
+  SORT_COLUMNS = [
+    [ "First Name", "first_name" ],
+    [ "Last Name", "last_name" ],
+    [ "Age Group", "age_group" ],
+    [ "Guest Of", "guest_of" ],
+    [ "Category", "category" ]
+  ].freeze
+
   def initialize(guests:, categories:, sort:, rsvp_filter: "all", rsvp_counts: {}, reorderable: false)
     @guests = guests
     @categories = categories
@@ -30,11 +38,7 @@ class Views::Guests::Index < Views::Base
               span(class: "sr-only") { "Reorder" }
             end
             TableHead(class: "w-px") { "RSVP" }
-            sortable_head("First Name", "first_name")
-            sortable_head("Last Name", "last_name")
-            sortable_head("Age Group", "age_group")
-            sortable_head("Guest Of", "guest_of")
-            sortable_head("Category", "category")
+            SORT_COLUMNS.each { |label, column| sortable_head(label, column) }
             TableHead(class: "w-px") do
               span(class: "sr-only") { "Actions" }
             end
@@ -68,18 +72,53 @@ class Views::Guests::Index < Views::Base
   end
 
   def render_filters
-    div(class: "flex items-center gap-1 mb-4") do
-      FILTERS.each do |value, label|
-        Link(
-          href: filter_href(value),
-          variant: value == @rsvp_filter ? :secondary : :ghost,
-          size: :sm
-        ) do
-          plain label
-          render Views::Guests::RsvpCount.new(filter: value, count: @rsvp_counts.fetch(value, 0))
+    div(class: "flex items-start justify-between gap-2 mb-4") do
+      div(class: "flex flex-wrap items-center gap-1") do
+        FILTERS.each do |value, label|
+          Link(
+            href: filter_href(value),
+            variant: value == @rsvp_filter ? :secondary : :ghost,
+            size: :sm
+          ) do
+            plain label
+            render Views::Guests::RsvpCount.new(filter: value, count: @rsvp_counts.fetch(value, 0))
+          end
         end
       end
+      div(class: "lg:hidden") { render_sort_menu }
     end
+  end
+
+  def render_sort_menu
+    DropdownMenu(options: { placement: "bottom-end" }) do
+      DropdownMenuTrigger do
+        Button(variant: :ghost, size: :sm, aria: { label: "Sort guests" }) do
+          heroicon "arrows-up-down", variant: :outline, options: { class: "size-4" }
+          plain "Sort"
+        end
+      end
+      DropdownMenuContent(class: "w-44") do
+        SORT_COLUMNS.each { |label, column| sort_menu_item(label, column) }
+      end
+    end
+  end
+
+  def sort_menu_item(label, column)
+    DropdownMenuItem(
+      href: sort_path(column),
+      class: "justify-between gap-2",
+      aria: { current: (@sort.active?(column) ? "true" : nil) },
+      data: { turbo_prefetch: "false" }
+    ) do
+      plain label
+      sort_menu_indicator if @sort.active?(column)
+    end
+  end
+
+  def sort_menu_indicator
+    icon = @sort.ascending? ? "arrow-long-up" : "arrow-long-down"
+    heroicon icon, variant: :outline, options: { class: "size-3.5" }
+    span(class: "sr-only") { @sort.ascending? ? "sorted ascending" : "sorted descending" }
   end
 
   def table_body_data
