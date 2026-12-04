@@ -71,7 +71,7 @@ class Views::Events::ShowContent < Views::Base
       TooltipTrigger do
         a(href: href, class: [ "hover:underline", color_class ], aria: { label: "#{count} #{tooltip.downcase}" }) { count.to_s }
       end
-      TooltipContent { tooltip }
+      TooltipContent(class: "peer-focus-within:visible peer-focus-within:animate-in peer-focus-within:fade-in-0") { tooltip }
     end
   end
 

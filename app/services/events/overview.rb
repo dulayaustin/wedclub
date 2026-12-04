@@ -28,8 +28,8 @@ module Events
 
     def call
       Snapshot.new(
-        guest_count:             @event.guests.count,
-        attending_guest_count:   @event.guests.rsvp_attending.count,
+        guest_count:             guest_counts_by_rsvp_status.values.sum,
+        attending_guest_count:   guest_counts_by_rsvp_status.fetch("attending", 0),
         venues_by_role:          listed_venues.index_by(&:role),
         supplier_counts:         supplier_counts,
         supplier_total:          suppliers.size,
@@ -39,6 +39,10 @@ module Events
     end
 
     private
+
+    def guest_counts_by_rsvp_status
+      @guest_counts_by_rsvp_status ||= @event.guests.group(:rsvp_status).count
+    end
 
     def suppliers
       @suppliers ||= (@include_cancelled ? @event.event_suppliers : @event.event_suppliers.not_status_cancelled).to_a
