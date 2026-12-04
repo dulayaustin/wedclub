@@ -23,22 +23,25 @@ export default class extends Controller {
   connect() {
     this.boundHandleKeydown = this.#handleKeydown.bind(this); // Bind the function so we can remove it later
     this.selectedIndex = -1;
-
-    this.#setupAutoUpdate();
   }
 
   disconnect() {
-    if (this.autoUpdateCleanup) {
-      this.autoUpdateCleanup();
-    }
+    this.#stopAutoUpdate();
+    this.#removeEventListeners();
   }
 
-  #setupAutoUpdate() {
+  #startAutoUpdate() {
+    this.#stopAutoUpdate();
     this.autoUpdateCleanup = autoUpdate(
       this.triggerTarget,
       this.contentTarget,
       this.#computeTooltip.bind(this),
     );
+  }
+
+  #stopAutoUpdate() {
+    this.autoUpdateCleanup?.();
+    this.autoUpdateCleanup = null;
   }
 
   #computeTooltip() {
@@ -72,13 +75,14 @@ export default class extends Controller {
     this.openValue = true;
     this.#deselectAll();
     this.#addEventListeners();
-    this.#computeTooltip();
     this.contentTarget.classList.remove("hidden");
+    this.#startAutoUpdate();
   }
 
   close() {
     this.openValue = false;
     this.#removeEventListeners();
+    this.#stopAutoUpdate();
     this.contentTarget.classList.add("hidden");
   }
 

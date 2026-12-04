@@ -202,6 +202,30 @@ RSpec.describe "Guests", type: :request do
       menu = row.at_css("[data-controller='ruby-ui--dropdown-menu']")
       expect(menu.at_css("button[aria-label='Actions']")).to be_present
       expect(menu.css("[role=menuitem]").map { |item| item.text.squish }).to eq(%w[Edit Delete])
+      expect(menu.css("[role=menuitem]").map { |item| item["data-ruby-ui--dropdown-menu-target"] }).to all(eq("menuItem"))
+      expect(JSON.parse(menu["data-ruby-ui--dropdown-menu-options-value"])).to include("strategy" => "fixed")
+    end
+
+    it "renders each row's edit sheet and delete dialog once for both layouts" do
+      get guests_path
+      row = Nokogiri::HTML(response.body).at_css("#guest-row-#{attending_guest.id}")
+
+      expect(row.css("[data-controller='ruby-ui--sheet']").size).to eq(1)
+      expect(row.css("[role=alertdialog]").size).to eq(1)
+      expect(row.css("[aria-label='Edit'], [role=menuitem]").map { |trigger| trigger.text.squish.presence || trigger["aria-label"] })
+        .to eq(%w[Edit Edit Delete])
+    end
+
+    it "offers a sort menu for the compact layout" do
+      get guests_path(sort: "last_name", direction: "asc")
+      menu = Nokogiri::HTML(response.body).at_css("[aria-label='Sort guests']")
+        .ancestors("[data-controller='ruby-ui--dropdown-menu']").first
+
+      items = menu.css("a[role=menuitem]")
+      expect(items.map { |item| item.text.squish.sub(/ sorted.*/, "") })
+        .to eq([ "First Name", "Last Name", "Age Group", "Guest Of", "Category" ])
+      expect(items.select { |item| item["aria-current"] == "true" }.map { |item| item["href"] })
+        .to eq([ guests_path(sort: "last_name", direction: "desc") ])
     end
 
     it "spans the full width on the empty state" do
@@ -440,13 +464,12 @@ RSpec.describe "Guests", type: :request do
         .to eq({ "column" => "first_name", "direction" => "asc" })
     end
 
-    it "opts the sort headings out of turbo prefetching" do
+    it "opts the sort headings and sort menu out of turbo prefetching" do
       get guests_path
+      sort_links = Nokogiri::HTML(response.body).css("th[aria-sort] a, a[role=menuitem][href*='sort=']")
 
-      sort_heading_links = Nokogiri::HTML(response.body).css("th[aria-sort] a")
-
-      expect(sort_heading_links.size).to eq(5)
-      expect(sort_heading_links.map { |link| link["data-turbo-prefetch"] }).to all(eq("false"))
+      expect(sort_links.size).to eq(10)
+      expect(sort_links.map { |link| link["data-turbo-prefetch"] }).to all(eq("false"))
     end
 
     it "does not save a preference for a visit with no sort params" do

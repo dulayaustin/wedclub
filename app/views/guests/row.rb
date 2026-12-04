@@ -4,7 +4,8 @@ class Views::Guests::Row < Views::Base
   def self.dom_id(guest) = "guest-row-#{guest.id}"
 
   MENU_ITEM_CLASS = "flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 " \
-                    "text-sm hover:bg-accent hover:text-accent-foreground"
+                    "text-sm hover:bg-accent hover:text-accent-foreground aria-selected:bg-accent aria-selected:text-accent-foreground"
+  MENU_ITEM_DATA = { ruby_ui__dropdown_menu_target: "menuItem" }.freeze
 
   # label is the stable accessible name; the tooltip shows `action` when the option is
   # not the current answer and `state` when it is.
@@ -52,11 +53,7 @@ class Views::Guests::Row < Views::Base
       TableCell(class: "text-right align-top lg:align-middle") do
         next if limited_access?
 
-        div(class: "hidden lg:flex items-center justify-end gap-2") do
-          edit_sheet { icon_trigger("pencil-square", "Edit") }
-          delete_dialog { icon_delete_trigger }
-        end
-        div(class: "lg:hidden") { actions_menu }
+        render_actions
       end
     end
   end
@@ -67,17 +64,29 @@ class Views::Guests::Row < Views::Base
     limited_access? ? render_rsvp_status : render_rsvp_control
   end
 
+  def render_actions
+    edit_sheet do
+      delete_dialog do
+        div(class: "hidden lg:flex items-center justify-end gap-2") do
+          icon_trigger("pencil-square", "Edit")
+          icon_delete_trigger
+        end
+        div(class: "lg:hidden") { actions_menu }
+      end
+    end
+  end
+
   def actions_menu
-    DropdownMenu do
+    DropdownMenu(options: { strategy: "fixed", placement: "bottom-end" }) do
       DropdownMenuTrigger do
         Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Actions" }) do
           heroicon "ellipsis-horizontal", variant: :outline, options: { class: "size-4" }
         end
       end
       DropdownMenuContent do
-        edit_sheet { menu_trigger("pencil-square", "Edit") }
+        menu_trigger("pencil-square", "Edit")
         DropdownMenuSeparator()
-        delete_dialog(class: "block w-full") { menu_delete_trigger }
+        menu_delete_trigger
       end
     end
   end
@@ -108,16 +117,16 @@ class Views::Guests::Row < Views::Base
       class: "block w-full",
       data:  { action: "click->ruby-ui--dropdown-menu#close" }
     ) do
-      button(type: "button", role: "menuitem", class: MENU_ITEM_CLASS) do
+      button(type: "button", role: "menuitem", class: MENU_ITEM_CLASS, data: MENU_ITEM_DATA) do
         heroicon icon, variant: :outline, options: { class: "size-4" }
         plain label
       end
     end
   end
 
-  def delete_dialog(**attributes, &trigger)
-    AlertDialog(**attributes) do
-      trigger.call
+  def delete_dialog(&triggers)
+    AlertDialog(class: "block") do
+      triggers.call
       AlertDialogContent do
         AlertDialogHeader do
           AlertDialogTitle { "Delete guest?" }
@@ -154,7 +163,7 @@ class Views::Guests::Row < Views::Base
       class: "block w-full",
       data:  { action: "click->ruby-ui--dropdown-menu#close" }
     ) do
-      button(type: "button", role: "menuitem", class: "#{MENU_ITEM_CLASS} text-destructive") do
+      button(type: "button", role: "menuitem", class: "#{MENU_ITEM_CLASS} text-destructive", data: MENU_ITEM_DATA) do
         heroicon "trash", variant: :outline, options: { class: "size-4" }
         plain "Delete"
       end

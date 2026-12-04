@@ -192,6 +192,46 @@ RSpec.describe "Guests", type: :system do
     end
   end
 
+  describe "on a mobile viewport", js: true do
+    let!(:guest) { event.guests.create!(first_name: "Alice", last_name: "Smith") }
+
+    before do
+      resize_window(390, 760)
+      visit guests_path
+    end
+
+    it "edits a guest from the row actions menu" do
+      within("##{Views::Guests::Row.dom_id(guest)}") do
+        click_button "Actions"
+        click_button "Edit"
+      end
+
+      fill_in "guest_first_name", with: "Alicia"
+      click_button "Update Guest"
+
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(guest)}", text: "Alicia")
+    end
+
+    it "deletes a guest from the row actions menu" do
+      within("##{Views::Guests::Row.dom_id(guest)}") do
+        click_button "Actions"
+        click_button "Delete"
+      end
+
+      within("[role=alertdialog]") { click_button "Delete" }
+
+      expect(page).to have_no_css("##{Views::Guests::Row.dom_id(guest)}")
+      expect(Guest.exists?(guest.id)).to be(false)
+    end
+
+    it "sorts from the sort menu" do
+      click_button "Sort guests"
+      click_link "Last Name"
+
+      expect(page).to have_current_path(guests_path(sort: "last_name", direction: "asc"))
+    end
+  end
+
   describe "reordering by drag and drop", js: true do
     let!(:first)  { create(:guest, event: event, first_name: "First", last_name: "Guest") }
     let!(:second) { create(:guest, event: event, first_name: "Second", last_name: "Guest") }
