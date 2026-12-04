@@ -48,6 +48,10 @@ All components live in `app/components/`. RubyUI components (buttons, forms, tab
 
 ## Patterns
 
+### Branch naming
+
+Name branches `feature/<short-kebab-slug>` (e.g. `feature/guest-reorder`), or `fix/<short-kebab-slug>` for bug fixes. **Never prefix a branch with a person's name or username** (no `austindulay/...`). Create and check out the correctly named branch before committing or opening a pull request, so no tool generates a username-prefixed one.
+
 ### Naming
 
 Use full, descriptive names for variables, method parameters, and block arguments — **do not abbreviate**. Prefer `attachment` over `att`, `record` over `rec`, `payment_term` over `pt`, `event_venue` over `ev`. Block variables get the full noun (`contracts.each do |contract|`), never a truncation. The only exceptions are established domain idioms that are already unambiguous as short forms (e.g. `id`, `io`, `db`, `url`, `params`).
