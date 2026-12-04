@@ -247,7 +247,10 @@ RSpec.describe "EventVenues", type: :request do
     it "opts the sort headings out of turbo prefetching" do
       get event_venues_path
 
-      expect(response.body.scan('data-turbo-prefetch="false"').size).to eq(6)
+      sort_heading_links = Nokogiri::HTML(response.body).css("th[aria-sort] a")
+
+      expect(sort_heading_links.size).to eq(6)
+      expect(sort_heading_links.map { |link| link["data-turbo-prefetch"] }).to all(eq("false"))
     end
 
     it "does not save a preference for a visit with no sort params" do
