@@ -196,7 +196,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
         sidebar_tooltip "Settings"
       end
       DialogContent(size: :xl, class: "max-w-5xl w-[95vw] h-[85vh] gap-0 overflow-hidden p-0") do
-        turbo_frame_tag "settings_panel", src: settings_path, class: "flex min-h-0 flex-1 flex-col" do
+        turbo_frame_tag "settings_panel", src: settings_path, class: "flex min-h-0 flex-1 flex-col", data: { turbo_prefetch: "false" } do
           DialogHeader(class: "shrink-0 border-b px-6 py-4 text-left") do
             DialogTitle { "Settings" }
           end
