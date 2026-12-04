@@ -3,6 +3,9 @@
 class Views::Guests::Row < Views::Base
   def self.dom_id(guest) = "guest-row-#{guest.id}"
 
+  MENU_ITEM_CLASS = "flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 " \
+                    "text-sm hover:bg-accent hover:text-accent-foreground"
+
   # label is the stable accessible name; the tooltip shows `action` when the option is
   # not the current answer and `state` when it is.
   Option = Data.define(:status, :icon, :label, :action, :state, :active_classes)
@@ -27,84 +30,139 @@ class Views::Guests::Row < Views::Base
   def view_template
     TableRow(id: self.class.dom_id(@guest), data: { id: @guest.id }) do
       render_drag_handle
-      TableCell(class: "w-px align-top md:align-middle") { limited_access? ? render_rsvp_status : render_rsvp_control }
-      TableCell(class: "align-top md:align-middle") do
-        div(class: "font-medium md:font-normal") do
+      TableCell(class: "w-px align-middle") { render_rsvp }
+      TableCell(class: "align-top lg:align-middle") do
+        div(class: "font-medium lg:font-normal") do
           plain @guest.first_name
-          span(class: "md:hidden") { " #{@guest.last_name}" }
+          span(class: "lg:hidden") { " #{@guest.last_name}" }
         end
 
-        div(class: "md:hidden mt-1 space-y-1") do
+        div(class: "lg:hidden mt-1 space-y-1") do
           div(class: "flex flex-wrap items-center gap-1") do
             age_group_badge
             guest_of_badge
           end
           div(class: "text-muted-foreground") { category_name } if category_name
-          # The desktop tooltip lives on the button title, which mobile can't hover.
-          div(class: "text-muted-foreground") { replied_label } if @guest.replied?
         end
       end
-      TableCell(class: "hidden md:table-cell") { @guest.last_name }
-      TableCell(class: "hidden md:table-cell") { age_group_badge }
-      TableCell(class: "hidden md:table-cell") { guest_of_badge }
-      TableCell(class: "hidden md:table-cell") { category_name }
-      TableCell(class: "text-right align-top md:align-middle") do
+      TableCell(class: "hidden lg:table-cell") { @guest.last_name }
+      TableCell(class: "hidden lg:table-cell") { age_group_badge }
+      TableCell(class: "hidden lg:table-cell") { guest_of_badge }
+      TableCell(class: "hidden lg:table-cell") { category_name }
+      TableCell(class: "text-right align-top lg:align-middle") do
         next if limited_access?
 
-        div(class: "flex items-center justify-end gap-1 md:flex-nowrap md:gap-2") do
-          render Views::Shared::SheetFrame.new(
-            frame_id: Views::Guests::Form.frame_id(@guest),
-            src:      edit_guest_path(@guest),
-            title:    "Edit Guest"
-          ) do
-            SheetTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Edit" }) do
-                    heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
-                  end
-                end
-                TooltipContent { "Edit" }
-              end
-            end
-          end
-
-          AlertDialog do
-            AlertDialogTrigger do
-              Tooltip do
-                TooltipTrigger do
-                  Button(variant: :ghost, size: :sm, icon: true, class: "text-destructive hover:text-destructive", aria: { label: "Delete" }) do
-                    heroicon "trash", variant: :outline, options: { class: "size-4" }
-                  end
-                end
-                TooltipContent { "Delete" }
-              end
-            end
-            AlertDialogContent do
-              AlertDialogHeader do
-                AlertDialogTitle { "Delete guest?" }
-                AlertDialogDescription { "This will permanently delete #{@guest.first_name} #{@guest.last_name}. This action cannot be undone." }
-              end
-              AlertDialogFooter do
-                AlertDialogCancel(size: :sm) { "Cancel" }
-                Form(action: guest_path(@guest), method: :post,
-                     data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
-                  input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-                  input(type: :hidden, name: "_method", value: "delete")
-                  Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
-                end
-              end
-            end
-          end
+        div(class: "hidden lg:flex items-center justify-end gap-2") do
+          edit_sheet { icon_trigger("pencil-square", "Edit") }
+          delete_dialog { icon_delete_trigger }
         end
+        div(class: "lg:hidden") { actions_menu }
       end
     end
   end
 
   private
 
+  def render_rsvp
+    limited_access? ? render_rsvp_status : render_rsvp_control
+  end
+
+  def actions_menu
+    DropdownMenu do
+      DropdownMenuTrigger do
+        Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Actions" }) do
+          heroicon "ellipsis-horizontal", variant: :outline, options: { class: "size-4" }
+        end
+      end
+      DropdownMenuContent do
+        edit_sheet { menu_trigger("pencil-square", "Edit") }
+        DropdownMenuSeparator()
+        delete_dialog(class: "block w-full") { menu_delete_trigger }
+      end
+    end
+  end
+
+  def edit_sheet(&trigger)
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::Guests::Form.frame_id(@guest),
+      src:      edit_guest_path(@guest),
+      title:    "Edit Guest"
+    ), &trigger
+  end
+
+  def icon_trigger(icon, label)
+    SheetTrigger do
+      Tooltip do
+        TooltipTrigger do
+          Button(variant: :ghost, size: :sm, icon: true, aria: { label: label }) do
+            heroicon icon, variant: :outline, options: { class: "size-4" }
+          end
+        end
+        TooltipContent { label }
+      end
+    end
+  end
+
+  def menu_trigger(icon, label)
+    SheetTrigger(
+      class: "block w-full",
+      data:  { action: "click->ruby-ui--dropdown-menu#close" }
+    ) do
+      button(type: "button", role: "menuitem", class: MENU_ITEM_CLASS) do
+        heroicon icon, variant: :outline, options: { class: "size-4" }
+        plain label
+      end
+    end
+  end
+
+  def delete_dialog(**attributes, &trigger)
+    AlertDialog(**attributes) do
+      trigger.call
+      AlertDialogContent do
+        AlertDialogHeader do
+          AlertDialogTitle { "Delete guest?" }
+          AlertDialogDescription { "This will permanently delete #{@guest.first_name} #{@guest.last_name}. This action cannot be undone." }
+        end
+        AlertDialogFooter do
+          AlertDialogCancel(size: :sm) { "Cancel" }
+          Form(action: guest_path(@guest), method: :post,
+               data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
+            input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+            input(type: :hidden, name: "_method", value: "delete")
+            Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
+          end
+        end
+      end
+    end
+  end
+
+  def icon_delete_trigger
+    AlertDialogTrigger do
+      Tooltip do
+        TooltipTrigger do
+          Button(variant: :ghost, size: :sm, icon: true, class: "text-destructive hover:text-destructive", aria: { label: "Delete" }) do
+            heroicon "trash", variant: :outline, options: { class: "size-4" }
+          end
+        end
+        TooltipContent { "Delete" }
+      end
+    end
+  end
+
+  def menu_delete_trigger
+    AlertDialogTrigger(
+      class: "block w-full",
+      data:  { action: "click->ruby-ui--dropdown-menu#close" }
+    ) do
+      button(type: "button", role: "menuitem", class: "#{MENU_ITEM_CLASS} text-destructive") do
+        heroicon "trash", variant: :outline, options: { class: "size-4" }
+        plain "Delete"
+      end
+    end
+  end
+
   def render_drag_handle
-    TableCell(class: "w-px align-top md:align-middle") do
+    TableCell(class: "w-px align-middle") do
       next unless @reorderable
 
       span(
@@ -176,10 +234,6 @@ class Views::Guests::Row < Views::Base
         end
       end
     end
-  end
-
-  def replied_label
-    "#{@guest.rsvp_status.humanize} · #{format_event_datetime(@guest.rsvp_at, zone: @guest.time_zone)}"
   end
 
   def age_group_badge
