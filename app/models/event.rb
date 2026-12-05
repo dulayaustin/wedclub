@@ -23,12 +23,14 @@
 #
 class Event < ApplicationRecord
   after_create :create_default_guest_categories
+  after_create :create_default_entourage_tags
   after_create :create_default_supplier_categories
   after_create :create_default_checklists
 
   belongs_to :account
   has_many :guests, dependent: :destroy
   has_many :guest_categories, dependent: :destroy
+  has_many :entourage_tags, dependent: :destroy
   has_many :supplier_categories, dependent: :destroy
   has_many :event_venues, dependent: :destroy
   has_many :event_suppliers, dependent: :destroy, inverse_of: :event
@@ -78,6 +80,12 @@ class Event < ApplicationRecord
   def create_default_guest_categories
     GuestCategory::DEFAULT_CATEGORIES.each do |name|
       guest_categories.find_or_create_by!(name: name)
+    end
+  end
+
+  def create_default_entourage_tags
+    EntourageTag::DEFAULT_TAGS.each do |name|
+      entourage_tags.find_or_create_by!(name: name)
     end
   end
 

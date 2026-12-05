@@ -14,6 +14,32 @@ RSpec.describe "Guests", type: :request do
     post account_session_path, params: { account_id: account.id }
   end
 
+  describe "PATCH /guests/:id (entourage tags)" do
+    let(:best_man) { event.entourage_tags.find_by!(name: "Best Man") }
+
+    it "clears every tag when only the blank value is sent" do
+      guest.update!(entourage_tags: [ best_man ])
+
+      patch guest_path(guest), params: { guest: { first_name: guest.first_name, entourage_tag_ids: [ "" ] } }
+
+      expect(guest.reload.entourage_tags).to be_empty
+    end
+
+    it "keeps the tags when the param is absent" do
+      guest.update!(entourage_tags: [ best_man ])
+
+      patch guest_path(guest), params: { guest: { rsvp_status: "attending" } }
+
+      expect(guest.reload.entourage_tags).to contain_exactly(best_man)
+    end
+
+    it "shows the tags in the updated row" do
+      patch guest_path(guest), params: { guest: { entourage_tag_ids: [ best_man.id ] } }, as: :turbo_stream
+
+      expect(response.body).to include("Best Man")
+    end
+  end
+
   describe "PATCH /guests/:id (rsvp control)" do
     it "marks the guest as attending" do
       patch guest_path(guest), params: { guest: { rsvp_status: "attending" } }
@@ -54,6 +80,23 @@ RSpec.describe "Guests", type: :request do
   end
 
   describe "POST /guests" do
+    it "assigns the selected entourage tags" do
+      best_man = event.entourage_tags.find_by!(name: "Best Man")
+      ninong = event.entourage_tags.find_by!(name: "Ninong")
+
+      post guests_path, params: { guest: { first_name: "Bob", last_name: "Jones", entourage_tag_ids: [ "", best_man.id, ninong.id ] } }
+
+      expect(event.guests.last.entourage_tags).to contain_exactly(best_man, ninong)
+    end
+
+    it "drops entourage tags from another event" do
+      foreign_tag = create(:entourage_tag)
+
+      post guests_path, params: { guest: { first_name: "Bob", last_name: "Jones", entourage_tag_ids: [ foreign_tag.id ] } }
+
+      expect(event.guests.last.entourage_tags).to be_empty
+    end
+
     it "ignores rsvp status at create time" do
       post guests_path, params: { guest: { first_name: "Bob", last_name: "Jones", rsvp_status: "attending" } }
       expect(event.guests.last.rsvp_status).to eq("no_reply")
@@ -144,8 +187,8 @@ RSpec.describe "Guests", type: :request do
       get guests_path
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.css("thead tr th").size).to eq(8)
-      expect(doc.css("tbody tr").map { |tr| tr.css("td").size }).to all(eq(8))
+      expect(doc.css("thead tr th").size).to eq(9)
+      expect(doc.css("tbody tr").map { |tr| tr.css("td").size }).to all(eq(9))
 
       buttons = doc.css("tbody tr:first-child td button[name='guest[rsvp_status]']")
       expect(buttons.map { |b| b["value"] }).to eq(%w[attending declined no_reply])
@@ -233,10 +276,10 @@ RSpec.describe "Guests", type: :request do
       get guests_path
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.at_css("#guests-empty-row td")["colspan"]).to eq("8")
+      expect(doc.at_css("#guests-empty-row td")["colspan"]).to eq("9")
 
       get guests_path(sort: "first_name", direction: "asc")
-      expect(Nokogiri::HTML(response.body).at_css("#guests-empty-row td")["colspan"]).to eq("8")
+      expect(Nokogiri::HTML(response.body).at_css("#guests-empty-row td")["colspan"]).to eq("9")
     end
   end
 
@@ -334,7 +377,7 @@ RSpec.describe "Guests", type: :request do
       get guests_path(sort: "first_name", direction: "asc")
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.css("thead th").size).to eq(8)
+      expect(doc.css("thead th").size).to eq(9)
       expect(doc.css("thead th a").size).to eq(5)
       expect(doc.css("thead th")[1].text.strip).to eq("RSVP")
       expect(doc.css("thead th")[1].css("a")).to be_empty
@@ -344,7 +387,7 @@ RSpec.describe "Guests", type: :request do
       get guests_path(sort: "first_name", direction: "asc")
       sorted = Nokogiri::HTML(response.body)
 
-      expect(sorted.css("tbody tr").map { |row| row.css("td").size }).to all(eq(8))
+      expect(sorted.css("tbody tr").map { |row| row.css("td").size }).to all(eq(9))
       expect(sorted.css("[data-sortable-handle]")).to be_empty
     end
 
@@ -352,7 +395,7 @@ RSpec.describe "Guests", type: :request do
       get guests_path
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.css("thead th").size).to eq(8)
+      expect(doc.css("thead th").size).to eq(9)
       expect(doc.at_css("##{Views::Guests::Index.table_body_dom_id}")["data-controller"]).to eq("sortable")
       expect(doc.css("[data-sortable-handle]").size).to eq(3)
     end
@@ -493,10 +536,13 @@ RSpec.describe "Guests", type: :request do
     end
 
     it "keeps the index query count flat as guests are added" do
+      newest.update!(entourage_tags: event.entourage_tags.first(1))
       get guests_path(sort: "category", direction: "asc")
       baseline = count_queries { get guests_path(sort: "category", direction: "asc") }
 
-      create_list(:guest, 8, :with_category, event: event)
+      create_list(:guest, 8, :with_category, event: event).each do |listed_guest|
+        listed_guest.update!(entourage_tags: event.entourage_tags.first(2))
+      end
 
       expect(count_queries { get guests_path(sort: "category", direction: "asc") }).to eq(baseline)
     end

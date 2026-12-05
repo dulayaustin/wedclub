@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -214,6 +214,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
     t.index ["user_id"], name: "index_email_subscriptions_on_user_id"
   end
 
+  create_table "entourage_tags", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id", "name"], name: "index_entourage_tags_on_event_id_and_name", unique: true
+    t.index ["event_id"], name: "index_entourage_tags_on_event_id"
+  end
+
   create_table "event_members", force: :cascade do |t|
     t.bigint "event_id", null: false
     t.bigint "user_id", null: false
@@ -279,6 +288,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
     t.string "name", null: false
     t.datetime "updated_at", null: false
     t.index ["event_id"], name: "index_guest_categories_on_event_id"
+  end
+
+  create_table "guest_entourage_tags", force: :cascade do |t|
+    t.bigint "guest_id", null: false
+    t.bigint "entourage_tag_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entourage_tag_id"], name: "index_guest_entourage_tags_on_entourage_tag_id"
+    t.index ["guest_id", "entourage_tag_id"], name: "index_guest_entourage_tags_on_guest_id_and_entourage_tag_id", unique: true
+    t.index ["guest_id"], name: "index_guest_entourage_tags_on_guest_id"
   end
 
   create_table "guests", force: :cascade do |t|
@@ -398,6 +417,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
   add_foreign_key "checklists", "events"
   add_foreign_key "contact_channels", "contact_people"
   add_foreign_key "email_subscriptions", "users"
+  add_foreign_key "entourage_tags", "events"
   add_foreign_key "event_members", "events"
   add_foreign_key "event_members", "users"
   add_foreign_key "event_suppliers", "events"
@@ -405,6 +425,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
   add_foreign_key "event_venues", "events"
   add_foreign_key "events", "accounts"
   add_foreign_key "guest_categories", "events"
+  add_foreign_key "guest_entourage_tags", "entourage_tags"
+  add_foreign_key "guest_entourage_tags", "guests"
   add_foreign_key "guests", "events"
   add_foreign_key "notifications", "accounts"
   add_foreign_key "notifications", "activities"

@@ -2,8 +2,8 @@ class SettingsController < ApplicationController
   before_action :require_account
   before_action :require_event, if: :event_panel?
 
-  PANELS = %w[profile email_preferences account members guest_categories supplier_categories switch_account].freeze
-  EVENT_PANELS = %w[guest_categories supplier_categories].freeze
+  PANELS = %w[profile email_preferences account members guest_categories entourage_tags supplier_categories switch_account].freeze
+  EVENT_PANELS = %w[guest_categories entourage_tags supplier_categories].freeze
 
   def show
     render Views::Settings::Panel.new(panel: panel, body: body_view, account: current_account), layout: false
@@ -31,6 +31,8 @@ class SettingsController < ApplicationController
       Views::Accounts::MembersList.new(account: current_account, current_user: current_user)
     when "guest_categories"
       Views::GuestCategories::Body.new(guest_categories: current_event.guest_categories.order(:name))
+    when "entourage_tags"
+      Views::EntourageTags::Body.new(entourage_tags: current_event.entourage_tags.order(:id))
     when "supplier_categories"
       Views::SupplierCategories::Body.new(supplier_categories: current_event.supplier_categories.order(:name))
     when "switch_account"

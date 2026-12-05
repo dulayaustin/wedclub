@@ -28,6 +28,8 @@
 class Guest < ApplicationRecord
   belongs_to :event
   belongs_to :guest_category, optional: true
+  has_many :guest_entourage_tags, dependent: :destroy
+  has_many :entourage_tags, through: :guest_entourage_tags
 
   delegate :time_zone, to: :event
 

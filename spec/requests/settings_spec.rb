@@ -68,6 +68,12 @@ RSpec.describe "Settings", type: :request do
       expect(response.body).to include("Family")
     end
 
+    it "renders the entourage tags panel" do
+      get settings_path, params: { panel: "entourage_tags" }
+      expect(response.body).to include('id="entourage-tags-table-body"')
+      expect(response.body).to include("Maid of Honor")
+    end
+
     it "renders the supplier categories panel" do
       get settings_path, params: { panel: "supplier_categories" }
       expect(response.body).to include('id="supplier-categories-table-body"')

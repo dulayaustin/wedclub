@@ -5,6 +5,7 @@ RSpec.describe Event, type: :model do
     it { should belong_to(:account) }
     it { should have_many(:guests).dependent(:destroy) }
     it { should have_many(:guest_categories).dependent(:destroy) }
+    it { should have_many(:entourage_tags).dependent(:destroy) }
     it { should have_many(:supplier_categories).dependent(:destroy) }
     it { should have_many(:checklists).dependent(:destroy) }
   end
@@ -95,6 +96,10 @@ RSpec.describe Event, type: :model do
     let(:event) { create(:event) }
     it 'creates default guest categories' do
       expect(event.guest_categories.pluck(:name)).to match_array(GuestCategory::DEFAULT_CATEGORIES)
+    end
+
+    it 'creates default entourage tags' do
+      expect(event.entourage_tags.pluck(:name)).to match_array(EntourageTag::DEFAULT_TAGS)
     end
 
     it 'creates default supplier categories' do

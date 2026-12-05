@@ -154,6 +154,7 @@ class GuestsController < ApplicationController
     Views::Guests::Form.new(
       guest: guest,
       categories: current_event.guest_categories,
+      entourage_tags: current_event.entourage_tags.order(:id),
       sheet_mode: true,
       form_id: Views::Guests::Form.dom_id(guest)
     )
@@ -170,7 +171,7 @@ class GuestsController < ApplicationController
   def sorted_guests
     filtered_guests
       .left_joins(:guest_category)
-      .preload(:guest_category)
+      .preload(:guest_category, :entourage_tags)
       .order(current_sort.clause, id: :desc)
   end
 
@@ -215,19 +216,30 @@ class GuestsController < ApplicationController
   end
 
   def create_guest_params
-    scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id ]))
+    scrub_entourage_tags(
+      scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, entourage_tag_ids: [] ]))
+    )
   end
 
   # RSVP is only assignable on update — it is set from the inline control, never at create time.
   def update_guest_params
     scrub_rsvp_status(
-      scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :rsvp_status ]))
+      scrub_entourage_tags(
+        scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :rsvp_status, entourage_tag_ids: [] ]))
+      )
     )
   end
 
   def scrub_category(permitted)
     cat_id = permitted[:guest_category_id]
     permitted.delete(:guest_category_id) if cat_id.present? && !current_event.guest_categories.exists?(cat_id.to_i)
+    permitted
+  end
+
+  def scrub_entourage_tags(permitted)
+    return permitted unless permitted.key?(:entourage_tag_ids)
+
+    permitted[:entourage_tag_ids] = current_event.entourage_tags.where(id: permitted[:entourage_tag_ids].compact_blank).pluck(:id)
     permitted
   end
 

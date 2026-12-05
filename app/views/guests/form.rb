@@ -5,9 +5,10 @@ class Views::Guests::Form < Views::Base
 
   def self.frame_id(guest) = "#{dom_id(guest)}-frame"
 
-  def initialize(guest:, categories:, sheet_mode: false, form_id: nil)
+  def initialize(guest:, categories:, entourage_tags:, sheet_mode: false, form_id: nil)
     @guest = guest
     @categories = categories
+    @entourage_tags = entourage_tags
     @sheet_mode = sheet_mode
     @form_id = form_id
   end
@@ -104,11 +105,40 @@ class Views::Guests::Form < Views::Base
         FormFieldError { @guest.errors[:guest_category].first }
       end
 
+      FormField do
+        FormFieldLabel { "Tags" }
+        input(type: :hidden, name: "guest[entourage_tag_ids][]", value: "", autocomplete: "off")
+        Combobox(term: "tags") do
+          ComboboxTrigger(placeholder: "Select tags")
+          ComboboxPopover do
+            ComboboxSearchInput(placeholder: "Search tags...")
+            ComboboxList do
+              @entourage_tags.each do |entourage_tag|
+                ComboboxItem do
+                  ComboboxCheckbox(
+                    name:    "guest[entourage_tag_ids][]",
+                    value:   entourage_tag.id.to_s,
+                    checked: selected_entourage_tag_ids.include?(entourage_tag.id)
+                  )
+                  span(class: "truncate") { entourage_tag.name }
+                end
+              end
+              ComboboxEmptyState { "No tag found." }
+            end
+          end
+        end
+        FormFieldError { @guest.errors[:entourage_tags].first }
+      end
+
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end
 
   private
+
+  def selected_entourage_tag_ids
+    @selected_entourage_tag_ids ||= @guest.entourage_tag_ids
+  end
 
   def form_url     = @guest.persisted? ? guest_path(@guest) : guests_path
   def submit_label = @guest.persisted? ? "Update Guest" : "Add Guest"

@@ -17,6 +17,7 @@ class Account < ApplicationRecord
   has_many :events, dependent: :destroy
   has_many :guests, through: :events
   has_many :guest_categories, through: :events
+  has_many :entourage_tags, through: :events
   has_many :supplier_categories, through: :events
   has_many :checklists, through: :events
   has_many :activities, dependent: :destroy
