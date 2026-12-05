@@ -9,12 +9,30 @@ class Views::EntourageTags::Row < Views::Base
 
   def view_template
     TableRow(id: self.class.dom_id(@entourage_tag)) do
-      TableCell { @entourage_tag.name }
+      TableCell { render Views::Shared::EntourageTagBadge.new(entourage_tag: @entourage_tag) }
       TableCell { "#{guests_count} #{"guest".pluralize(guests_count)}" }
       TableCell(class: "text-right") do
         next if limited_access?
 
         div(class: "flex items-center justify-end gap-2") do
+          render Views::Shared::DialogFrame.new(
+            frame_id:    Views::EntourageTags::ColorForm.frame_id(@entourage_tag),
+            src:         edit_entourage_tag_color_path(@entourage_tag),
+            title:       "Tag Color",
+            description: "Pick a color from the event's theme palette."
+          ) do
+            DialogTrigger do
+              Tooltip do
+                TooltipTrigger do
+                  Button(variant: :ghost, size: :sm, icon: true, aria: { label: "Color" }) do
+                    heroicon "paint-brush", variant: :outline, options: { class: "size-4" }
+                  end
+                end
+                TooltipContent { "Color" }
+              end
+            end
+          end
+
           render Views::Shared::SheetFrame.new(
             frame_id: Views::EntourageTags::Form.frame_id(@entourage_tag),
             src:      edit_entourage_tag_path(@entourage_tag),

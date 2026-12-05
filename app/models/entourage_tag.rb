@@ -3,6 +3,7 @@
 # Table name: entourage_tags
 #
 #  id         :bigint           not null, primary key
+#  color      :string
 #  name       :string           not null
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
@@ -28,5 +29,19 @@ class EntourageTag < ApplicationRecord
   has_many :guest_entourage_tags, dependent: :destroy
   has_many :guests, through: :guest_entourage_tags
 
+  normalizes :color, with: ->(color) { color.strip.upcase.presence }
+
   validates :name, presence: true, uniqueness: { scope: :event_id }
+  validates :color, format: { with: ThemeColor::HEX_FORMAT }, allow_nil: true
+  validate :color_must_be_in_event_palette, if: -> { event.present? && color.present? && will_save_change_to_color? }
+
+  def theme_color
+    ThemeColor.new(name: color, hex: color) if color.present?
+  end
+
+  private
+
+  def color_must_be_in_event_palette
+    errors.add(:color, "must be one of the event's theme colors") unless event.theme_color_list.any? { |palette_color| palette_color.hex == color }
+  end
 end
