@@ -98,27 +98,54 @@ RSpec.describe "Guests", type: :system do
       expect(page).to have_css("td", text: "Jones")
     end
 
-    it "tags a new guest with entourage roles" do
-      click_button "Add Guest"
-      fill_in "guest_first_name", with: "Bob"
-      fill_in "guest_last_name", with: "Jones"
+    it "tags a guest inline with combobox chips and saves on clicking outside" do
+      bob = event.guests.create!(first_name: "Bob", last_name: "Jones")
+      visit guests_path
+      desktop_frame = "##{Views::Guests::EntourageTagsForm.frame_id(bob, 'desktop')}"
 
-      within("form#guest-add-form") do
-        find("[data-slot='combobox-chip-input']").click
-      end
+      within(desktop_frame) { click_link "Manage tags" }
+      within(desktop_frame) { find("[data-slot='combobox-chip-input']").click }
       find("[role='option']", text: "Best Man").click
-      find("[data-slot='combobox-chip-input']").fill_in(with: "nin")
+      within(desktop_frame) { find("[data-slot='combobox-chip-input']").fill_in(with: "nin") }
       find("[role='option']", exact_text: "Ninong").click
-      find("[data-slot='combobox-chip-input']").send_keys(:escape)
-
-      within("form#guest-add-form") do
+      within(desktop_frame) do
         expect(page).to have_css("[data-slot='combobox-chip']", text: "Best Man")
         expect(page).to have_css("[data-slot='combobox-chip']", text: "Ninong")
-        click_button "Add Guest"
       end
 
-      expect(page).to have_css("td", text: "Bob")
-      expect(event.guests.find_by!(first_name: "Bob").entourage_tags.pluck(:name)).to contain_exactly("Best Man", "Ninong")
+      find("h1", text: "Guest List").click
+
+      expect(page).to have_text("Guest tags updated.")
+      within(desktop_frame) do
+        expect(page).to have_no_css("[data-slot='combobox-chips']")
+        expect(page).to have_text("Best Man")
+        expect(page).to have_text("Ninong")
+        expect(page).to have_link("Manage tags")
+      end
+      expect(bob.reload.entourage_tags.pluck(:name)).to contain_exactly("Best Man", "Ninong")
+    end
+
+    it "returns to the tag icon without saving when nothing changed" do
+      bob = event.guests.create!(first_name: "Bob", last_name: "Jones")
+      visit guests_path
+      desktop_frame = "##{Views::Guests::EntourageTagsForm.frame_id(bob, 'desktop')}"
+
+      within(desktop_frame) { click_link "Manage tags" }
+      within(desktop_frame) { expect(page).to have_css("[data-slot='combobox-chips']") }
+
+      find("h1", text: "Guest List").click
+
+      within(desktop_frame) { expect(page).to have_link("Manage tags") }
+      expect(page).to have_no_text("Guest tags updated.")
+    end
+
+    it "no longer offers tags in the guest form" do
+      click_button "Add Guest"
+
+      within("form#guest-add-form") do
+        expect(page).to have_no_text("Tags")
+        expect(page).to have_no_css("[data-slot='combobox-chip-input']")
+      end
     end
   end
 

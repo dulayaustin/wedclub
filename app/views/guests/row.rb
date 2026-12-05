@@ -42,7 +42,7 @@ class Views::Guests::Row < Views::Base
           age_group_badge
           guest_of_badge
           category_badge
-          entourage_tag_badges
+          entourage_tags_frame("mobile", class: "contents")
         end
       end
       TableCell(class: "hidden lg:table-cell") { @guest.last_name }
@@ -50,7 +50,7 @@ class Views::Guests::Row < Views::Base
       TableCell(class: "hidden lg:table-cell") { guest_of_badge }
       TableCell(class: "hidden lg:table-cell") { category_badge }
       TableCell(class: "hidden lg:table-cell") do
-        div(class: "flex flex-wrap gap-1") { entourage_tag_badges }
+        entourage_tags_frame("desktop", class: "block")
       end
       TableCell(class: "text-right align-top lg:align-middle") do
         next if limited_access?
@@ -259,13 +259,9 @@ class Views::Guests::Row < Views::Base
     Badge(variant: :outline) { @guest.guest_category.name } if @guest.guest_category
   end
 
-  def entourage_tag_badges
-    sorted_entourage_tags.each do |entourage_tag|
-      render Views::Shared::EntourageTagBadge.new(entourage_tag: entourage_tag)
+  def entourage_tags_frame(placement, **frame_attributes)
+    turbo_frame_tag(Views::Guests::EntourageTagsForm.frame_id(@guest, placement), **frame_attributes) do
+      render Views::Guests::EntourageTagsDisplay.new(guest: @guest, placement: placement)
     end
-  end
-
-  def sorted_entourage_tags
-    @sorted_entourage_tags ||= @guest.entourage_tags.sort_by(&:id)
   end
 end
