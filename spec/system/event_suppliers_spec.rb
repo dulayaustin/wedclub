@@ -54,6 +54,21 @@ RSpec.describe "EventSuppliers", type: :system do
       expect(page).to have_current_path(event_supplier_path(EventSupplier.order(:created_at).last))
     end
 
+    it "picks a category by searching the category combobox" do
+      click_button "Add Supplier"
+      fill_in "event_supplier_name", with: "Petal Studio"
+
+      find("button[role='combobox']", text: "Select a category").click
+      find("[role='dialog'] input[role='combobox']").fill_in(with: "flor")
+      find("[role='option']", exact_text: "Florist").click
+      expect(page).to have_css("button[role='combobox']", text: "Florist")
+
+      within("form#event-supplier-add-form") { click_button "Add Supplier" }
+
+      expect(page).to have_css("h1", text: "Petal Studio")
+      expect(event.event_suppliers.find_by!(name: "Petal Studio").supplier_category.name).to eq("Florist")
+    end
+
     it "refetches a blank form when the sheet is reopened" do
       click_button "Add Supplier"
       fill_in "event_supplier_name", with: "DJ Max"

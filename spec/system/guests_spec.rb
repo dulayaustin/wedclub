@@ -104,11 +104,16 @@ RSpec.describe "Guests", type: :system do
       fill_in "guest_last_name", with: "Jones"
 
       within("form#guest-add-form") do
-        click_button "Select tags"
-        find("label[role='option']", text: "Best Man").click
-        find("label[role='option']", text: "Ninong").click
-        find("[role='popover']").send_keys(:escape)
-        expect(page).to have_button("2 tags")
+        find("[data-slot='combobox-chip-input']").click
+      end
+      find("[role='option']", text: "Best Man").click
+      find("[data-slot='combobox-chip-input']").fill_in(with: "nin")
+      find("[role='option']", exact_text: "Ninong").click
+      find("[data-slot='combobox-chip-input']").send_keys(:escape)
+
+      within("form#guest-add-form") do
+        expect(page).to have_css("[data-slot='combobox-chip']", text: "Best Man")
+        expect(page).to have_css("[data-slot='combobox-chip']", text: "Ninong")
         click_button "Add Guest"
       end
 

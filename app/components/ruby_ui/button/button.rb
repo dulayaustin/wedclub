@@ -26,6 +26,7 @@ module RubyUI
     def size_classes
       if @icon
         case @size
+        when :xs then "h-5 w-5"
         when :sm then "h-6 w-6"
         when :md then "h-9 w-9"
         when :lg then "h-10 w-10"
@@ -33,6 +34,7 @@ module RubyUI
         end
       else
         case @size
+        when :xs then "px-2 h-6 text-xs"
         when :sm then "px-3 py-1.5 h-8 text-xs"
         when :md then "px-4 py-2 h-9 text-sm"
         when :lg then "px-4 py-2 h-10 text-base"
