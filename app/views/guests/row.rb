@@ -38,20 +38,20 @@ class Views::Guests::Row < Views::Base
           span(class: "lg:hidden") { " #{@guest.last_name}" }
         end
 
-        div(class: "lg:hidden mt-1 space-y-1") do
-          div(class: "flex flex-wrap items-center gap-1") do
-            age_group_badge
-            guest_of_badge
-          end
-          div(class: "text-muted-foreground") { category_name } if category_name
+        div(class: "lg:hidden mt-1 flex flex-wrap items-center gap-1") do
+          age_group_badge
+          guest_of_badge
+          category_badge
           entourage_tag_badges
         end
       end
       TableCell(class: "hidden lg:table-cell") { @guest.last_name }
       TableCell(class: "hidden lg:table-cell") { age_group_badge }
       TableCell(class: "hidden lg:table-cell") { guest_of_badge }
-      TableCell(class: "hidden lg:table-cell") { category_name }
-      TableCell(class: "hidden lg:table-cell") { entourage_tag_badges }
+      TableCell(class: "hidden lg:table-cell") { category_badge }
+      TableCell(class: "hidden lg:table-cell") do
+        div(class: "flex flex-wrap gap-1") { entourage_tag_badges }
+      end
       TableCell(class: "text-right align-top lg:align-middle") do
         next if limited_access?
 
@@ -255,17 +255,13 @@ class Views::Guests::Row < Views::Base
     Badge(variant: :outline) { @guest.guest_of.humanize } if @guest.guest_of
   end
 
-  def category_name
-    @guest.guest_category&.name
+  def category_badge
+    Badge(variant: :outline) { @guest.guest_category.name } if @guest.guest_category
   end
 
   def entourage_tag_badges
-    return if sorted_entourage_tags.empty?
-
-    div(class: "flex flex-wrap gap-1") do
-      sorted_entourage_tags.each do |entourage_tag|
-        Badge(variant: :secondary) { entourage_tag.name }
-      end
+    sorted_entourage_tags.each do |entourage_tag|
+      Badge(variant: :secondary) { entourage_tag.name }
     end
   end
 

@@ -23,7 +23,7 @@ class Views::BudgetPlans::TotalBudgetForm < Views::Base
       input(type: :hidden, name: "status", value: @status_filter)
 
       FormField do
-        FormFieldLabel(for: "event_total_budget") { "Total Budget" }
+        FormFieldLabel(for: "event_total_budget", class: "sr-only") { "Total Budget" }
         div(class: "flex items-center gap-2") do
           span(class: "text-sm text-muted-foreground") { currency_symbol_for(@event.currency) }
           Input(
