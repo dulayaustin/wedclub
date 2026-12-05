@@ -39,6 +39,13 @@ RSpec.describe EntourageTag, type: :model do
       expect(entourage_tag.errors[:color]).to include("must be one of the event's theme colors")
     end
 
+    it 'reports a missing event instead of raising when a color is set' do
+      orphan_tag = EntourageTag.new(name: "Orphan", color: "#1F2A44")
+
+      expect(orphan_tag).not_to be_valid
+      expect(orphan_tag.errors[:event]).to be_present
+    end
+
     it 'keeps a color that was later removed from the palette' do
       entourage_tag.update!(color: "#1F2A44")
       event.update!(theme_colors: [])

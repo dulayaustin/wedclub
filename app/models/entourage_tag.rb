@@ -33,7 +33,7 @@ class EntourageTag < ApplicationRecord
 
   validates :name, presence: true, uniqueness: { scope: :event_id }
   validates :color, format: { with: ThemeColor::HEX_FORMAT }, allow_nil: true
-  validate :color_must_be_in_event_palette, if: -> { color.present? && will_save_change_to_color? }
+  validate :color_must_be_in_event_palette, if: -> { event.present? && color.present? && will_save_change_to_color? }
 
   def theme_color
     ThemeColor.new(name: color, hex: color) if color.present?

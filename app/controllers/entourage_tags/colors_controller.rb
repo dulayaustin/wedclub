@@ -35,18 +35,23 @@ class EntourageTags::ColorsController < ApplicationController
   def sheet_frame_fallback_path = app_home
 
   def respond_with_updated(entourage_tag)
+    notice = "Tag color updated."
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           replace_view(Views::EntourageTags::Row.dom_id(entourage_tag), Views::EntourageTags::Row.new(entourage_tag: entourage_tag)),
-          replace_view(Views::EntourageTags::ColorPreview.dom_id(entourage_tag), Views::EntourageTags::ColorPreview.new(entourage_tag: entourage_tag))
+          replace_view(Views::EntourageTags::ColorPreview.dom_id(entourage_tag), Views::EntourageTags::ColorPreview.new(entourage_tag: entourage_tag)),
+          toast_stream(notice)
         ]
       end
-      format.html { redirect_to app_home }
+      format.html { redirect_to app_home, notice: notice }
     end
   end
 
   def respond_with_form_error(entourage_tag, alert:)
+    entourage_tag.restore_attributes([ :color ])
+
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [

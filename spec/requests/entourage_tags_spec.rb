@@ -50,13 +50,13 @@ RSpec.describe "Entourage tags", type: :request do
   describe "PATCH /entourage_tags/:id/color" do
     before { event.update!(theme_colors: [ { name: "Navy Blue", hex: "#1F2A44" } ]) }
 
-    it "saves a palette color and refreshes the row and preview without a toast" do
+    it "saves a palette color, refreshes the row and preview, and toasts" do
       patch entourage_tag_color_path(best_man), params: { entourage_tag: { color: "#1F2A44" } }, as: :turbo_stream
 
       expect(best_man.reload.color).to eq("#1F2A44")
       expect(response.body).to include(Views::EntourageTags::Row.dom_id(best_man), Views::EntourageTags::ColorPreview.dom_id(best_man))
       expect(response.body).to include("background-color: #1F2A44", "color: #{ThemeColor::LIGHT_TEXT_HEX}")
-      expect(response.body).not_to include('action="toast"')
+      expect(response.body).to include("Tag color updated.")
     end
 
     it "clears the color back to the default" do
@@ -72,6 +72,8 @@ RSpec.describe "Entourage tags", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(best_man.reload.color).to be_nil
+      expect(response.body).to include("must be one of the event&#39;s theme colors")
+      expect(response.body).not_to include("background-color: #800020")
     end
 
     it "does not touch another event's tag" do
