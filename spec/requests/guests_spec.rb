@@ -14,32 +14,6 @@ RSpec.describe "Guests", type: :request do
     post account_session_path, params: { account_id: account.id }
   end
 
-  describe "PATCH /guests/:id (entourage tags)" do
-    let(:best_man) { event.entourage_tags.find_by!(name: "Best Man") }
-
-    it "clears every tag when only the blank value is sent" do
-      guest.update!(entourage_tags: [ best_man ])
-
-      patch guest_path(guest), params: { guest: { first_name: guest.first_name, entourage_tag_ids: [ "" ] } }
-
-      expect(guest.reload.entourage_tags).to be_empty
-    end
-
-    it "keeps the tags when the param is absent" do
-      guest.update!(entourage_tags: [ best_man ])
-
-      patch guest_path(guest), params: { guest: { rsvp_status: "attending" } }
-
-      expect(guest.reload.entourage_tags).to contain_exactly(best_man)
-    end
-
-    it "shows the tags in the updated row" do
-      patch guest_path(guest), params: { guest: { entourage_tag_ids: [ best_man.id ] } }, as: :turbo_stream
-
-      expect(response.body).to include("Best Man")
-    end
-  end
-
   describe "PATCH /guests/:id (rsvp control)" do
     it "marks the guest as attending" do
       patch guest_path(guest), params: { guest: { rsvp_status: "attending" } }
@@ -80,19 +54,10 @@ RSpec.describe "Guests", type: :request do
   end
 
   describe "POST /guests" do
-    it "assigns the selected entourage tags" do
+    it "ignores entourage tags sent with a new guest" do
       best_man = event.entourage_tags.find_by!(name: "Best Man")
-      ninong = event.entourage_tags.find_by!(name: "Ninong")
 
-      post guests_path, params: { guest: { first_name: "Bob", last_name: "Jones", entourage_tag_ids: [ "", best_man.id, ninong.id ] } }
-
-      expect(event.guests.last.entourage_tags).to contain_exactly(best_man, ninong)
-    end
-
-    it "drops entourage tags from another event" do
-      foreign_tag = create(:entourage_tag)
-
-      post guests_path, params: { guest: { first_name: "Bob", last_name: "Jones", entourage_tag_ids: [ foreign_tag.id ] } }
+      post guests_path, params: { guest: { first_name: "Bob", last_name: "Jones", entourage_tag_ids: [ best_man.id ] } }
 
       expect(event.guests.last.entourage_tags).to be_empty
     end
@@ -137,7 +102,7 @@ RSpec.describe "Guests", type: :request do
 
       def tag_badge
         Nokogiri::HTML(response.body)
-          .css("##{Views::Guests::Row.dom_id(attending_guest)} td.lg\\:table-cell span")
+          .css("turbo-frame##{Views::Guests::EntourageTagsForm.frame_id(attending_guest, 'desktop')} span.ring-inset")
           .find { |badge| badge.text == "Best Man" }
       end
 
@@ -346,9 +311,11 @@ RSpec.describe "Guests", type: :request do
     end
 
     def expect_order(*names)
-      positions = names.map { |name| response.body.index(name) }
-      expect(positions).to all(be_present)
-      expect(positions).to eq(positions.sort)
+      guests_by_name = [ oldest, middle, newest ].flat_map { |guest| [ [ guest.first_name, guest ], [ guest.last_name, guest ] ] }.to_h
+      expected_row_ids = names.map { |name| Views::Guests::Row.dom_id(guests_by_name.fetch(name)) }
+      listed_row_ids = Nokogiri::HTML(response.body).css("tbody tr[id^='guest-row-']").map { |row| row["id"] }
+
+      expect(listed_row_ids).to eq(expected_row_ids)
     end
 
     it "defaults to newest first" do
@@ -454,7 +421,6 @@ RSpec.describe "Guests", type: :request do
       get guests_path(rsvp: "attending", sort: "first_name", direction: "asc")
 
       expect_order("Mia", "Zoe")
-      expect(response.body).not_to include("Mercer")
     end
 
     it "keeps the rsvp filter on every sort link" do
