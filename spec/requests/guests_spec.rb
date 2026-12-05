@@ -311,9 +311,11 @@ RSpec.describe "Guests", type: :request do
     end
 
     def expect_order(*names)
-      positions = names.map { |name| response.body.index(name) }
-      expect(positions).to all(be_present)
-      expect(positions).to eq(positions.sort)
+      guests_by_name = [ oldest, middle, newest ].flat_map { |guest| [ [ guest.first_name, guest ], [ guest.last_name, guest ] ] }.to_h
+      expected_row_ids = names.map { |name| Views::Guests::Row.dom_id(guests_by_name.fetch(name)) }
+      listed_row_ids = Nokogiri::HTML(response.body).css("tbody tr[id^='guest-row-']").map { |row| row["id"] }
+
+      expect(listed_row_ids).to eq(expected_row_ids)
     end
 
     it "defaults to newest first" do
@@ -419,7 +421,6 @@ RSpec.describe "Guests", type: :request do
       get guests_path(rsvp: "attending", sort: "first_name", direction: "asc")
 
       expect_order("Mia", "Zoe")
-      expect(response.body).not_to include("Mercer")
     end
 
     it "keeps the rsvp filter on every sort link" do
