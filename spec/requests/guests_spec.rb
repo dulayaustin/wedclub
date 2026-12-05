@@ -260,6 +260,20 @@ RSpec.describe "Guests", type: :request do
                      rsvp_status: :attending, created_at: 1.day.ago)
     end
 
+    it "shows the guest category as a badge in both layouts" do
+      get guests_path
+      doc = Nokogiri::HTML(response.body)
+      badge_texts = ->(cell) { cell.css("span.ring-inset").map { |badge| badge.text.squish } }
+
+      middle_cells = doc.css("##{Views::Guests::Row.dom_id(middle)} td")
+      expect(badge_texts.call(middle_cells[2])).to eq([ "Adult", "Bride", "Family" ])
+      expect(badge_texts.call(middle_cells[6])).to eq([ "Family" ])
+
+      newest_cells = doc.css("##{Views::Guests::Row.dom_id(newest)} td")
+      expect(badge_texts.call(newest_cells[2])).to be_empty
+      expect(badge_texts.call(newest_cells[6])).to be_empty
+    end
+
     def expect_order(*names)
       positions = names.map { |name| response.body.index(name) }
       expect(positions).to all(be_present)

@@ -38,12 +38,10 @@ class Views::Guests::Row < Views::Base
           span(class: "lg:hidden") { " #{@guest.last_name}" }
         end
 
-        div(class: "lg:hidden mt-1 space-y-1") do
-          div(class: "flex flex-wrap items-center gap-1") do
-            age_group_badge
-            guest_of_badge
-            category_badge
-          end
+        div(class: "lg:hidden mt-1 flex flex-wrap items-center gap-1") do
+          age_group_badge
+          guest_of_badge
+          category_badge
         end
       end
       TableCell(class: "hidden lg:table-cell") { @guest.last_name }
