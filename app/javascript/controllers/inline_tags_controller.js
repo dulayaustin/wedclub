@@ -5,18 +5,47 @@ export default class extends Controller {
 
   connect() {
     this.initialSelection = this.selection()
-    document.addEventListener("pointerdown", this.handleOutsidePointerDown, true)
+    this.finished = false
+    document.addEventListener("click", this.handleOutsideClick, true)
+    this.element.addEventListener("focusout", this.handleFocusOut)
+    this.element.addEventListener("keydown", this.handleKeydown)
+    this.element.addEventListener("submit", this.handleSubmit)
+    this.element.addEventListener("turbo:submit-end", this.handleSubmitEnd)
     requestAnimationFrame(() => this.element.querySelector("[data-slot='combobox-chip-input']")?.focus())
   }
 
   disconnect() {
-    document.removeEventListener("pointerdown", this.handleOutsidePointerDown, true)
+    document.removeEventListener("click", this.handleOutsideClick, true)
+    this.element.removeEventListener("focusout", this.handleFocusOut)
+    this.element.removeEventListener("keydown", this.handleKeydown)
+    this.element.removeEventListener("submit", this.handleSubmit)
+    this.element.removeEventListener("turbo:submit-end", this.handleSubmitEnd)
   }
 
-  handleOutsidePointerDown = (event) => {
-    if (this.element.contains(event.target)) return
+  handleOutsideClick = (event) => {
+    if (!this.element.contains(event.target)) this.finish()
+  }
 
-    document.removeEventListener("pointerdown", this.handleOutsidePointerDown, true)
+  handleFocusOut = (event) => {
+    if (event.relatedTarget && !this.element.contains(event.relatedTarget)) this.finish()
+  }
+
+  handleKeydown = (event) => {
+    if (event.key === "Escape" && !event.defaultPrevented) this.finish()
+  }
+
+  handleSubmit = () => {
+    this.finished = true
+  }
+
+  handleSubmitEnd = (event) => {
+    if (!event.detail.success) this.finished = false
+  }
+
+  finish() {
+    if (this.finished) return
+
+    this.finished = true
     if (this.selection() === this.initialSelection) {
       this.element.closest("turbo-frame").src = this.displayUrlValue
     } else {

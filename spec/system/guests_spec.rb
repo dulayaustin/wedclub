@@ -125,6 +125,24 @@ RSpec.describe "Guests", type: :system do
       expect(bob.reload.entourage_tags.pluck(:name)).to contain_exactly("Best Man", "Ninong")
     end
 
+    it "saves with the keyboard when Escape is pressed after closing the popup" do
+      bob = event.guests.create!(first_name: "Bob", last_name: "Jones")
+      visit guests_path
+      desktop_frame = "#" + Views::Guests::EntourageTagsForm.frame_id(bob, "desktop")
+
+      within(desktop_frame) { click_link "Manage tags" }
+      chip_input = find("#{desktop_frame} [data-slot='combobox-chip-input']")
+      chip_input.fill_in(with: "best")
+      chip_input.send_keys(:down, :enter)
+      within(desktop_frame) { expect(page).to have_css("[data-slot='combobox-chip']", text: "Best Man") }
+      chip_input.send_keys(:escape)
+      chip_input.send_keys(:escape)
+
+      expect(page).to have_text("Guest tags updated.")
+      within(desktop_frame) { expect(page).to have_link("Manage tags") }
+      expect(bob.reload.entourage_tags.pluck(:name)).to eq([ "Best Man" ])
+    end
+
     it "returns to the tag icon without saving when nothing changed" do
       bob = event.guests.create!(first_name: "Bob", last_name: "Jones")
       visit guests_path

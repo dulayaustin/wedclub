@@ -18,11 +18,15 @@ class Views::Guests::EntourageTagsDisplay < Views::Base
   private
 
   def edit_link
-    a(
-      href:  edit_guest_entourage_tags_path(@guest, placement: @placement),
-      class: "inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground",
-      title: "Manage tags",
-      aria:  { label: "Manage tags" }
-    ) { heroicon "tag", variant: :outline, options: { class: "size-4" } }
+    Tooltip do
+      TooltipTrigger do
+        a(
+          href:  edit_guest_entourage_tags_path(@guest, placement: @placement),
+          class: "inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground",
+          aria:  { label: "Manage tags" }
+        ) { heroicon "tag", variant: :outline, options: { class: "size-4" } }
+      end
+      TooltipContent { "Manage tags" }
+    end
   end
 end

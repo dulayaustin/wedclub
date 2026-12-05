@@ -42,7 +42,7 @@ class Views::Guests::Row < Views::Base
           age_group_badge
           guest_of_badge
           category_badge
-          entourage_tags_frame("mobile", class: "contents")
+          render Views::Guests::EntourageTagsFrame.new(guest: @guest, placement: "mobile")
         end
       end
       TableCell(class: "hidden lg:table-cell") { @guest.last_name }
@@ -50,7 +50,7 @@ class Views::Guests::Row < Views::Base
       TableCell(class: "hidden lg:table-cell") { guest_of_badge }
       TableCell(class: "hidden lg:table-cell") { category_badge }
       TableCell(class: "hidden lg:table-cell") do
-        entourage_tags_frame("desktop", class: "block")
+        render Views::Guests::EntourageTagsFrame.new(guest: @guest, placement: "desktop")
       end
       TableCell(class: "text-right align-top lg:align-middle") do
         next if limited_access?
@@ -257,11 +257,5 @@ class Views::Guests::Row < Views::Base
 
   def category_badge
     Badge(variant: :outline) { @guest.guest_category.name } if @guest.guest_category
-  end
-
-  def entourage_tags_frame(placement, **frame_attributes)
-    turbo_frame_tag(Views::Guests::EntourageTagsForm.frame_id(@guest, placement), **frame_attributes) do
-      render Views::Guests::EntourageTagsDisplay.new(guest: @guest, placement: placement)
-    end
   end
 end

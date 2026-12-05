@@ -10,21 +10,14 @@ class Guests::EntourageTagsController < ApplicationController
   end
 
   def edit
-    render_sheet_panel(
-      frame_id: frame_id(@guest, placement),
-      content:  Views::Guests::EntourageTagsForm.new(
-        guest:          @guest,
-        entourage_tags: current_event.entourage_tags.order(:id),
-        placement:      placement
-      )
-    )
+    render_sheet_panel(frame_id: frame_id(@guest, placement), content: form_view(@guest, placement))
   end
 
   def update
     if @guest.update(entourage_tag_ids: scoped_entourage_tag_ids)
       respond_with_updated(@guest)
     else
-      respond_with_update_error(alert: "Could not update guest tags.")
+      respond_with_form_error(@guest, alert: "Could not update guest tags.")
     end
   end
 
@@ -53,10 +46,18 @@ class Guests::EntourageTagsController < ApplicationController
     end
   end
 
-  def respond_with_update_error(alert:)
+  def respond_with_form_error(guest, alert:)
+    guest.reload
+
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: toast_stream(alert, variant: :error), status: :unprocessable_content
+        render turbo_stream: [
+          replace_view(
+            frame_id(guest, placement),
+            Views::Guests::EntourageTagsFrame.new(guest: guest, placement: placement, content: form_view(guest, placement))
+          ),
+          toast_stream(alert, variant: :error)
+        ], status: :unprocessable_content
       end
       format.html { redirect_to guests_path, alert: alert }
     end
@@ -64,11 +65,16 @@ class Guests::EntourageTagsController < ApplicationController
 
   def display_streams(guest)
     Views::Guests::EntourageTagsForm::PLACEMENTS.map do |frame_placement|
-      replace_view(
-        frame_id(guest, frame_placement),
-        Views::Shared::SheetPanel.new(frame_id: frame_id(guest, frame_placement), content: display_view(guest, frame_placement))
-      )
+      replace_view(frame_id(guest, frame_placement), Views::Guests::EntourageTagsFrame.new(guest: guest, placement: frame_placement))
     end
+  end
+
+  def form_view(guest, frame_placement)
+    Views::Guests::EntourageTagsForm.new(
+      guest:          guest,
+      entourage_tags: current_event.entourage_tags.order(:id),
+      placement:      frame_placement
+    )
   end
 
   def display_view(guest, frame_placement)

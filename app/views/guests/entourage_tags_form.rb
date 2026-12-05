@@ -3,7 +3,9 @@
 class Views::Guests::EntourageTagsForm < Views::Base
   PLACEMENTS = %w[desktop mobile].freeze
 
-  def self.frame_id(guest, placement) = "guest-#{guest.id}-entourage-tags-#{placement}-frame"
+  def self.dom_id(guest, placement) = "guest-#{guest.id}-entourage-tags-#{placement}"
+
+  def self.frame_id(guest, placement) = "#{dom_id(guest, placement)}-frame"
 
   def self.placement_for(value) = PLACEMENTS.include?(value) ? value : PLACEMENTS.first
 
@@ -16,7 +18,7 @@ class Views::Guests::EntourageTagsForm < Views::Base
 
   def view_template
     Form(
-      action: guest_entourage_tags_path(@guest),
+      action: guest_entourage_tags_path(@guest, placement: @placement),
       method: :post,
       class:  "w-full min-w-56 basis-full",
       data:   {

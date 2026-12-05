@@ -65,6 +65,32 @@ RSpec.describe "Guest entourage tags", type: :request do
       expect(response.body).to include("Guest tags updated.")
     end
 
+    it "keeps each frame's layout class when swapping back to badges" do
+      patch guest_entourage_tags_path(guest), params: { guest: { entourage_tag_ids: [ "", best_man.id ] } }, as: :turbo_stream
+
+      document = Nokogiri::HTML(response.body)
+      frames = document.css("template turbo-frame").to_h { |frame| [ frame["id"], frame["class"] ] }
+      expect(frames).to eq(
+        Views::Guests::EntourageTagsForm.frame_id(guest, "desktop") => "block",
+        Views::Guests::EntourageTagsForm.frame_id(guest, "mobile")  => "contents"
+      )
+    end
+
+    it "re-renders the editor from the saved tags with an error toast when the guest cannot be saved" do
+      guest.update!(entourage_tags: [ ninong ])
+      guest.update_column(:last_name, "")
+
+      patch guest_entourage_tags_path(guest, placement: "mobile"), params: { guest: { entourage_tag_ids: [ "", best_man.id ] } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(guest.reload.entourage_tags).to contain_exactly(ninong)
+      frame_selector = "turbo-frame#" + Views::Guests::EntourageTagsForm.frame_id(guest, "mobile")
+      form = Nokogiri::HTML(response.body).at_css("#{frame_selector} form[data-controller='inline-tags']")
+      expect(form).to be_present
+      expect(form.css("input[type=checkbox][checked]").map { |option| option["value"].to_i }).to eq([ ninong.id ])
+      expect(response.body).to include("Could not update guest tags.")
+    end
+
     it "clears every tag when only the blank value is sent" do
       guest.update!(entourage_tags: [ best_man ])
 
