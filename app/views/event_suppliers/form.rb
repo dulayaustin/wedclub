@@ -65,22 +65,18 @@ class Views::EventSuppliers::Form < Views::Base
 
         FormField do
           FormFieldLabel { "Category" }
-          Combobox(term: @event_supplier.supplier_category&.name) do
-            ComboboxTrigger(placeholder: "Select a category")
-            ComboboxPopover do
-              ComboboxSearchInput(placeholder: "Search categories...")
+          Combobox(name: "event_supplier[supplier_category_id]") do
+            ComboboxTrigger { ComboboxValue(placeholder: "Select a category") }
+            ComboboxContent do
+              ComboboxInput(placeholder: "Search categories...", show_trigger: false)
+              ComboboxEmpty { "No category found." }
               ComboboxList do
-                @supplier_categories.each do |cat|
-                  ComboboxItem do
-                    ComboboxRadio(
-                      name:    "event_supplier[supplier_category_id]",
-                      value:   cat.id.to_s,
-                      checked: @event_supplier.supplier_category_id == cat.id
-                    )
-                    span(class: "truncate") { cat.name }
-                  end
+                @supplier_categories.each do |supplier_category|
+                  ComboboxItem(
+                    value:    supplier_category.id.to_s,
+                    selected: @event_supplier.supplier_category_id == supplier_category.id
+                  ) { supplier_category.name }
                 end
-                ComboboxEmptyState { "No category found." }
               end
             end
           end

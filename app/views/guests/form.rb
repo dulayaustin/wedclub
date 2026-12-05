@@ -108,22 +108,19 @@ class Views::Guests::Form < Views::Base
       FormField do
         FormFieldLabel { "Tags" }
         input(type: :hidden, name: "guest[entourage_tag_ids][]", value: "", autocomplete: "off")
-        Combobox(term: "tags") do
-          ComboboxTrigger(placeholder: "Select tags")
-          ComboboxPopover do
-            ComboboxSearchInput(placeholder: "Search tags...")
+        Combobox(name: "guest[entourage_tag_ids][]", multiple: true) do
+          ComboboxChips do
+            ComboboxChipsInput(placeholder: "Add tag")
+          end
+          ComboboxContent do
+            ComboboxEmpty { "No tag found." }
             ComboboxList do
               @entourage_tags.each do |entourage_tag|
-                ComboboxItem do
-                  ComboboxCheckbox(
-                    name:    "guest[entourage_tag_ids][]",
-                    value:   entourage_tag.id.to_s,
-                    checked: selected_entourage_tag_ids.include?(entourage_tag.id)
-                  )
-                  span(class: "truncate") { entourage_tag.name }
-                end
+                ComboboxItem(
+                  value:    entourage_tag.id.to_s,
+                  selected: selected_entourage_tag_ids.include?(entourage_tag.id)
+                ) { entourage_tag.name }
               end
-              ComboboxEmptyState { "No tag found." }
             end
           end
         end
