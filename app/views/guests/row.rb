@@ -261,7 +261,7 @@ class Views::Guests::Row < Views::Base
 
   def entourage_tag_badges
     sorted_entourage_tags.each do |entourage_tag|
-      Badge(variant: :secondary) { entourage_tag.name }
+      render Views::Shared::EntourageTagBadge.new(entourage_tag: entourage_tag)
     end
   end
 

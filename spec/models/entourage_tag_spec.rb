@@ -13,4 +13,38 @@ RSpec.describe EntourageTag, type: :model do
     it { should validate_presence_of(:name) }
     it { should validate_uniqueness_of(:name).scoped_to(:event_id) }
   end
+
+  describe 'color' do
+    let(:event) { create(:event, theme_colors: [ { name: "Navy Blue", hex: "#1F2A44" } ]) }
+    let(:entourage_tag) { create(:entourage_tag, event: event) }
+
+    it 'accepts a color from the event palette, normalized to uppercase' do
+      entourage_tag.update!(color: " #1f2a44 ")
+
+      expect(entourage_tag.color).to eq("#1F2A44")
+      expect(entourage_tag.theme_color.hex).to eq("#1F2A44")
+    end
+
+    it 'treats a blank color as the default' do
+      entourage_tag.update!(color: "")
+
+      expect(entourage_tag.color).to be_nil
+      expect(entourage_tag.theme_color).to be_nil
+    end
+
+    it 'rejects a color outside the event palette' do
+      entourage_tag.color = "#800020"
+
+      expect(entourage_tag).not_to be_valid
+      expect(entourage_tag.errors[:color]).to include("must be one of the event's theme colors")
+    end
+
+    it 'keeps a color that was later removed from the palette' do
+      entourage_tag.update!(color: "#1F2A44")
+      event.update!(theme_colors: [])
+
+      expect(entourage_tag.reload.update(name: "Renamed")).to be(true)
+      expect(entourage_tag.color).to eq("#1F2A44")
+    end
+  end
 end

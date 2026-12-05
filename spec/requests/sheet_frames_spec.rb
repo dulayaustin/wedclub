@@ -43,6 +43,7 @@ RSpec.describe "Sheet frame panels", type: :request do
       "guest category edit"     => [ edit_guest_category_path(guest_category), Views::GuestCategories::Form.frame_id(guest_category) ],
       "entourage tag new"       => [ new_entourage_tag_path, Views::EntourageTags::Form.frame_id(EntourageTag.new) ],
       "entourage tag edit"      => [ edit_entourage_tag_path(entourage_tag), Views::EntourageTags::Form.frame_id(entourage_tag) ],
+      "entourage tag color"     => [ edit_entourage_tag_color_path(entourage_tag), Views::EntourageTags::ColorForm.frame_id(entourage_tag) ],
       "supplier category new"   => [ new_supplier_category_path, Views::SupplierCategories::Form.frame_id(SupplierCategory.new) ],
       "supplier category edit"  => [ edit_supplier_category_path(supplier_category), Views::SupplierCategories::Form.frame_id(supplier_category) ],
       "checklist new"           => [ new_checklist_path, Views::Checklists::Form.frame_id(Checklist.new) ],

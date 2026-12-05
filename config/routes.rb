@@ -66,7 +66,9 @@ Rails.application.routes.draw do
     collection { patch :reorder }
   end
   resources :guest_categories, only: [ :new, :edit, :create, :update, :destroy ]
-  resources :entourage_tags, only: [ :new, :edit, :create, :update, :destroy ]
+  resources :entourage_tags, only: [ :new, :edit, :create, :update, :destroy ] do
+    resource :color, only: [ :edit, :update ], module: :entourage_tags
+  end
   get "event_venues/:role", to: "event_venues#by_role",
       as: :event_venue_role, constraints: { role: /ceremony|reception/ }
   resources :event_venues, only: [ :index, :new, :show, :edit, :create, :update, :destroy ] do

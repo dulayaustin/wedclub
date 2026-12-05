@@ -132,6 +132,34 @@ RSpec.describe "Guests", type: :request do
       expect(listed_row_ids).to match_array(row_ids_for(attending_guest, declined_guest, silent_guest))
     end
 
+    describe "entourage tag badges" do
+      let(:best_man) { event.entourage_tags.find_by!(name: "Best Man") }
+
+      def tag_badge
+        Nokogiri::HTML(response.body)
+          .css("##{Views::Guests::Row.dom_id(attending_guest)} td.lg\\:table-cell span")
+          .find { |badge| badge.text == "Best Man" }
+      end
+
+      before { attending_guest.update!(entourage_tags: [ best_man ]) }
+
+      it "shows an uncolored tag in the default sky badge" do
+        get guests_path
+
+        expect(tag_badge["class"]).to include("text-sky-500")
+        expect(tag_badge["style"]).to be_nil
+      end
+
+      it "shows a colored tag in its theme color" do
+        event.update!(theme_colors: [ { name: "Ivory", hex: "#FFFFF0" } ])
+        best_man.update!(color: "#FFFFF0")
+
+        get guests_path
+
+        expect(tag_badge["style"]).to eq("background-color: #FFFFF0; color: #{ThemeColor::DARK_TEXT_HEX}")
+      end
+    end
+
     it "filters down to guests who are attending" do
       get guests_path(rsvp: "attending")
       expect(listed_row_ids).to eq(row_ids_for(attending_guest))

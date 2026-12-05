@@ -80,6 +80,8 @@ RSpec.describe "Limited coordinator access", type: :request do
       "entourage tag create"      => [ :post,   entourage_tags_path ],
       "entourage tag update"      => [ :patch,  entourage_tag_path(entourage_tag) ],
       "entourage tag destroy"     => [ :delete, entourage_tag_path(entourage_tag) ],
+      "entourage tag color edit"  => [ :get,    edit_entourage_tag_color_path(entourage_tag), frame_headers ],
+      "entourage tag color update" => [ :patch, entourage_tag_color_path(entourage_tag) ],
       "supplier category edit"    => [ :get,    edit_supplier_category_path(supplier_category), frame_headers ],
       "supplier category update"  => [ :patch,  supplier_category_path(supplier_category) ],
       "supplier category destroy" => [ :delete, supplier_category_path(supplier_category) ]

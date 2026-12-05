@@ -248,6 +248,24 @@ RSpec.describe "Settings modal", type: :system, js: true do
     expect(page).to have_css("#entourage-tags-table-body td", text: "Veil Sponsor")
   end
 
+  it "colors an entourage tag from the Color dialog without saving" do
+    event.update!(theme_colors: [ { name: "Navy Blue", hex: "#1F2A44" } ])
+    best_man = event.entourage_tags.find_by!(name: "Best Man")
+
+    open_settings
+    click_link "Entourage Tags"
+
+    within("##{Views::EntourageTags::Row.dom_id(best_man)}") { click_button "Color" }
+    expect(page).to have_css("h3", text: "Tag Color")
+
+    find("label", text: "Navy Blue").click
+
+    within("##{Views::EntourageTags::Row.dom_id(best_man)}") do
+      expect(page).to have_css("span[data-theme-color='#1F2A44']", text: "Best Man")
+    end
+    expect(best_man.reload.color).to eq("#1F2A44")
+  end
+
   it "navigates to Supplier Categories" do
     open_settings
     click_link "Supplier Categories"

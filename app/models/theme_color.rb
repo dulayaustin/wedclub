@@ -7,6 +7,9 @@ class ThemeColor
   NAME_MAXIMUM_LENGTH = 40
   MAXIMUM_PER_EVENT = 12
   UNKNOWN_SWATCH_HEX = "#E5E7EB"
+  DARK_TEXT_HEX = "#111111"
+  LIGHT_TEXT_HEX = "#FFFFFF"
+  DARK_TEXT_LUMINANCE_THRESHOLD = 0.179
 
   PRESETS = [
     [ "Ivory", "#FFFFF0" ],
@@ -46,5 +49,18 @@ class ThemeColor
 
   def swatch_hex = hex.match?(HEX_FORMAT) ? hex : UNKNOWN_SWATCH_HEX
 
+  def text_hex = relative_luminance > DARK_TEXT_LUMINANCE_THRESHOLD ? DARK_TEXT_HEX : LIGHT_TEXT_HEX
+
   def to_h = { "name" => name, "hex" => hex }
+
+  private
+
+  def relative_luminance
+    red, green, blue = swatch_hex.delete_prefix("#").scan(/\h{2}/).map { |channel| linear_channel(channel.to_i(16) / 255.0) }
+    (0.2126 * red) + (0.7152 * green) + (0.0722 * blue)
+  end
+
+  def linear_channel(value)
+    value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055)**2.4
+  end
 end
