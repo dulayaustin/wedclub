@@ -97,6 +97,24 @@ RSpec.describe "Guests", type: :system do
       expect(page).to have_css("td", text: "Bob")
       expect(page).to have_css("td", text: "Jones")
     end
+
+    it "tags a new guest with entourage roles" do
+      click_button "Add Guest"
+      fill_in "guest_first_name", with: "Bob"
+      fill_in "guest_last_name", with: "Jones"
+
+      within("form#guest-add-form") do
+        click_button "Select tags"
+        find("label[role='option']", text: "Best Man").click
+        find("label[role='option']", text: "Ninong").click
+        find("[role='popover']").send_keys(:escape)
+        expect(page).to have_button("2 tags")
+        click_button "Add Guest"
+      end
+
+      expect(page).to have_css("td", text: "Bob")
+      expect(event.guests.find_by!(first_name: "Bob").entourage_tags.pluck(:name)).to contain_exactly("Best Man", "Ninong")
+    end
   end
 
   describe "sorting the guests table" do
@@ -158,7 +176,7 @@ RSpec.describe "Guests", type: :system do
     end
 
     it "leaves the rsvp heading unsortable" do
-      expect(page).to have_css("thead th", count: 8)
+      expect(page).to have_css("thead th", count: 9)
       expect(page).to have_css("thead th a", count: 5)
       expect(page).to have_css("thead th:nth-child(2)", text: "RSVP")
     end

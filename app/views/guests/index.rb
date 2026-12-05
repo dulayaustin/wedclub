@@ -39,6 +39,7 @@ class Views::Guests::Index < Views::Base
             end
             TableHead(class: "w-px") { "RSVP" }
             SORT_COLUMNS.each { |label, column| sortable_head(label, column) }
+            TableHead { "Tags" }
             TableHead(class: "w-px") do
               span(class: "sr-only") { "Actions" }
             end

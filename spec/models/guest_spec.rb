@@ -4,6 +4,8 @@ RSpec.describe Guest, type: :model do
   describe 'associations' do
     it { should belong_to(:event) }
     it { should belong_to(:guest_category).optional }
+    it { should have_many(:guest_entourage_tags).dependent(:destroy) }
+    it { should have_many(:entourage_tags).through(:guest_entourage_tags) }
   end
 
   describe 'enums' do

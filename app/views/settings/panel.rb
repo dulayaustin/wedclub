@@ -7,6 +7,7 @@ class Views::Settings::Panel < Views::Base
     { key: "account",             label: "Account Details",     icon: "identification" },
     { key: "members",             label: "Members",             icon: "users" },
     { key: "guest_categories",    label: "Guest Categories",    icon: "tag", event_scoped: true },
+    { key: "entourage_tags",      label: "Entourage Tags",      icon: "user-group", event_scoped: true },
     { key: "supplier_categories", label: "Supplier Categories", icon: "tag", event_scoped: true },
     { key: "switch_account",      label: "Switch Account",      icon: "arrows-right-left" }
   ].freeze

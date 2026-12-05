@@ -12,6 +12,7 @@ RSpec.describe "Sheet frame panels", type: :request do
   let!(:guest)            { create(:guest, event: event) }
   let!(:guest_category)   { event.guest_categories.first || create(:guest_category, event: event) }
   let!(:supplier_category) { event.supplier_categories.first }
+  let!(:entourage_tag)    { event.entourage_tags.first }
   let(:checklist)         { event.checklists.first }
   let!(:checklist_group)  { create(:checklist_group, checklist: checklist) }
   let!(:checklist_item)   { create(:checklist_item, checklist: checklist) }
@@ -40,6 +41,8 @@ RSpec.describe "Sheet frame panels", type: :request do
       "guest edit"              => [ edit_guest_path(guest), Views::Guests::Form.frame_id(guest) ],
       "guest category new"      => [ new_guest_category_path, Views::GuestCategories::Form.frame_id(GuestCategory.new) ],
       "guest category edit"     => [ edit_guest_category_path(guest_category), Views::GuestCategories::Form.frame_id(guest_category) ],
+      "entourage tag new"       => [ new_entourage_tag_path, Views::EntourageTags::Form.frame_id(EntourageTag.new) ],
+      "entourage tag edit"      => [ edit_entourage_tag_path(entourage_tag), Views::EntourageTags::Form.frame_id(entourage_tag) ],
       "supplier category new"   => [ new_supplier_category_path, Views::SupplierCategories::Form.frame_id(SupplierCategory.new) ],
       "supplier category edit"  => [ edit_supplier_category_path(supplier_category), Views::SupplierCategories::Form.frame_id(supplier_category) ],
       "checklist new"           => [ new_checklist_path, Views::Checklists::Form.frame_id(Checklist.new) ],

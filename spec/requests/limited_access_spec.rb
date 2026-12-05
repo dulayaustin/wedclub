@@ -21,6 +21,7 @@ RSpec.describe "Limited coordinator access", type: :request do
   let!(:guest)             { create(:guest, event: event) }
   let!(:guest_category)    { event.guest_categories.first || create(:guest_category, event: event) }
   let!(:supplier_category) { event.supplier_categories.first }
+  let!(:entourage_tag)     { event.entourage_tags.first }
   let!(:budget_item)       { create(:budget_item, event: event) }
   let!(:cancelled_supplier) { create(:event_supplier, :cancelled, event: event, name: "Dropped Caterer") }
   let!(:cancelled_venue)    { create(:event_venue, :cancelled, event: event, role: :reception, name: "Old Garden Hall") }
@@ -74,6 +75,11 @@ RSpec.describe "Limited coordinator access", type: :request do
       "guest category new"        => [ :get,    new_guest_category_path, frame_headers ],
       "guest category create"     => [ :post,   guest_categories_path ],
       "guest category destroy"    => [ :delete, guest_category_path(guest_category) ],
+      "entourage tag new"         => [ :get,    new_entourage_tag_path, frame_headers ],
+      "entourage tag edit"        => [ :get,    edit_entourage_tag_path(entourage_tag), frame_headers ],
+      "entourage tag create"      => [ :post,   entourage_tags_path ],
+      "entourage tag update"      => [ :patch,  entourage_tag_path(entourage_tag) ],
+      "entourage tag destroy"     => [ :delete, entourage_tag_path(entourage_tag) ],
       "supplier category edit"    => [ :get,    edit_supplier_category_path(supplier_category), frame_headers ],
       "supplier category update"  => [ :patch,  supplier_category_path(supplier_category) ],
       "supplier category destroy" => [ :delete, supplier_category_path(supplier_category) ]

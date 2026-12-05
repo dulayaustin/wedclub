@@ -44,12 +44,14 @@ class Views::Guests::Row < Views::Base
             guest_of_badge
           end
           div(class: "text-muted-foreground") { category_name } if category_name
+          entourage_tag_badges
         end
       end
       TableCell(class: "hidden lg:table-cell") { @guest.last_name }
       TableCell(class: "hidden lg:table-cell") { age_group_badge }
       TableCell(class: "hidden lg:table-cell") { guest_of_badge }
       TableCell(class: "hidden lg:table-cell") { category_name }
+      TableCell(class: "hidden lg:table-cell") { entourage_tag_badges }
       TableCell(class: "text-right align-top lg:align-middle") do
         next if limited_access?
 
@@ -255,5 +257,19 @@ class Views::Guests::Row < Views::Base
 
   def category_name
     @guest.guest_category&.name
+  end
+
+  def entourage_tag_badges
+    return if sorted_entourage_tags.empty?
+
+    div(class: "flex flex-wrap gap-1") do
+      sorted_entourage_tags.each do |entourage_tag|
+        Badge(variant: :secondary) { entourage_tag.name }
+      end
+    end
+  end
+
+  def sorted_entourage_tags
+    @sorted_entourage_tags ||= @guest.entourage_tags.sort_by(&:id)
   end
 end

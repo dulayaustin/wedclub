@@ -235,6 +235,19 @@ RSpec.describe "Settings modal", type: :system, js: true do
     expect(page).to have_text("No guest categories yet. Add your first category!")
   end
 
+  it "adds an entourage tag from inside the modal" do
+    open_settings
+    click_link "Entourage Tags"
+
+    click_button "Add Tag"
+    expect(page).to have_css("h3", text: "Add Entourage Tag")
+
+    fill_in "entourage_tag_name", with: "Veil Sponsor"
+    within("form#entourage-tag-add-form") { click_button "Add Tag" }
+
+    expect(page).to have_css("#entourage-tags-table-body td", text: "Veil Sponsor")
+  end
+
   it "navigates to Supplier Categories" do
     open_settings
     click_link "Supplier Categories"
