@@ -75,26 +75,19 @@ class Views::Shared::NotificationBell < Views::Base
   # notification marks it read, then the controller redirects to the subject.
   # A form can't nest inside DropdownMenuItem's <a>, hence the hand-built row.
   def render_item(notification)
-    # Default tippy placement "top" opens over the dropdown header; drop from
-    # the row instead.
-    ContextMenu(options: { placement: "bottom-start" }) do
+    ContextMenu do
       ContextMenuTrigger do
         render_item_row(notification)
       end
       ContextMenuContent(class: "w-40") do
-        # Anchors rather than forms: ContextMenuContent clones its markup out of
-        # a <template> into a tippy popup, and Turbo's document-level handler
-        # picks these up wherever they land. `pl-2` overrides the component's
-        # default `pl-8` (checkmark room this menu doesn't use).
         ContextMenuItem(href: notification_path(notification),
-                        data_turbo_method: :patch,
-                        class: "gap-2 pl-2") do
+                        data_turbo_method: :patch) do
           heroicon "eye", variant: :outline, options: { class: "size-4 shrink-0" }
           plain "View"
         end
         ContextMenuItem(href: notification_path(notification),
                         data_turbo_method: :delete,
-                        class: "gap-2 pl-2 text-destructive hover:bg-destructive/10 hover:text-destructive") do
+                        variant: :destructive) do
           heroicon "trash", variant: :outline, options: { class: "size-4 shrink-0" }
           plain "Remove"
         end

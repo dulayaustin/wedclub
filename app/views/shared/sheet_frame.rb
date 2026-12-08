@@ -17,14 +17,17 @@ class Views::Shared::SheetFrame < Views::Base
         SheetHeader do
           SheetTitle { @title }
         end
-        SheetMiddle do
-          turbo_frame_tag(@frame_id, src: @src) do
-            div(class: "space-y-3") do
-              Skeleton(class: "h-9 w-full")
-              Skeleton(class: "h-9 w-2/3")
-              Skeleton(class: "h-24 w-full")
+        SheetMiddle(data: { controller: "lazy-dialog-frame" }) do
+          template(data: { lazy_dialog_frame_target: "template" }) do
+            turbo_frame_tag(@frame_id, src: @src) do
+              div(class: "space-y-3") do
+                Skeleton(class: "h-9 w-full")
+                Skeleton(class: "h-9 w-2/3")
+                Skeleton(class: "h-24 w-full")
+              end
             end
           end
+          div(data: { lazy_dialog_frame_target: "outlet" })
         end
       end
     end

@@ -18,13 +18,16 @@ class Views::Shared::DialogFrame < Views::Base
           DialogTitle { @title }
           DialogDescription { @description } if @description
         end
-        DialogMiddle do
-          turbo_frame_tag(@frame_id, src: @src) do
-            div(class: "space-y-3") do
-              Skeleton(class: "h-6 w-24")
-              Skeleton(class: "h-9 w-full")
+        DialogMiddle(data: { controller: "lazy-dialog-frame" }) do
+          template(data: { lazy_dialog_frame_target: "template" }) do
+            turbo_frame_tag(@frame_id, src: @src) do
+              div(class: "space-y-3") do
+                Skeleton(class: "h-6 w-24")
+                Skeleton(class: "h-9 w-full")
+              end
             end
           end
+          div(data: { lazy_dialog_frame_target: "outlet" })
         end
       end
     end

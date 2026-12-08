@@ -93,3 +93,5 @@ gem "heroicons"
 # Transactional email delivery (Devise + ApplicationMailer) via Resend's API.
 # Registers an Action Mailer :resend delivery method; see config/initializers/resend.rb.
 gem "resend"
+
+gem "rouge", "~> 5.1"

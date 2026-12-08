@@ -169,12 +169,12 @@ RSpec.describe "Events", type: :system do
       it "collapses the theme section until it is expanded" do
         click_button "Edit"
 
-        expect(page).to have_button("Theme")
-        expect(page).not_to have_css("[data-controller='ruby-ui--accordion'][data-ruby-ui--accordion-open-value='true']")
+        expect(page).to have_css("summary", text: "Theme")
+        expect(page).to have_no_css("details[data-slot='accordion-item'][open]")
 
-        click_button "Theme"
+        find("summary", text: "Theme").click
 
-        expect(page).to have_css("[data-controller='ruby-ui--accordion'][data-ruby-ui--accordion-open-value='true']")
+        expect(page).to have_css("details[data-slot='accordion-item'][open]")
         expect(page).to have_field("event_theme_description")
       end
     end

@@ -77,7 +77,7 @@ class Views::Users::DeletionForm < Views::Base
       )
 
       FormField do
-        FormFieldLabel(for: "profile_deletion_confirmation", required: true) do
+        FormFieldLabel(for: "profile_deletion_confirmation", required: true, class: "block") do
           plain "Type "
           code(class: "font-mono font-semibold") { Users::Destroy::CONFIRMATION_PHRASE }
           plain " to confirm"

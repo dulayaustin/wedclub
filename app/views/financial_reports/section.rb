@@ -22,7 +22,7 @@ class Views::FinancialReports::Section < Views::Base
       end
       CardContent(class: "space-y-3") do
         render_column_headers
-        Accordion(class: "space-y-2") do
+        Accordion(multiple: true, class: "space-y-2") do
           @group.lines.each do |line|
             render Views::FinancialReports::Line.new(line: line, currency: @currency)
           end

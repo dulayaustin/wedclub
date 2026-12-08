@@ -3,14 +3,15 @@
 module RubyUI
   class DialogTitle < Base
     def view_template(&)
-      h3(**attrs, &)
+      h2(**attrs, &)
     end
 
     private
 
     def default_attrs
       {
-        class: "text-lg font-semibold leading-none tracking-tight"
+        class: "font-heading text-lg leading-none font-semibold tracking-tight",
+        data_ruby_ui__dialog_target: "title"
       }
     end
   end

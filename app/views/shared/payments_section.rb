@@ -24,7 +24,7 @@ class Views::Shared::PaymentsSection < Views::Base
 
   def render_setup_prompt
     Card(id: "payment-terms-setup-#{@payable.payable_kind}-#{@payable.id}") do
-      CardHeader(class: "flex-row items-start gap-4 space-y-0") do
+      CardHeader(class: "flex flex-row items-start gap-4 space-y-0") do
         div(class: "flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary") do
           heroicon "calendar-days", variant: :outline, options: { class: "size-5" }
         end
@@ -68,7 +68,7 @@ class Views::Shared::PaymentsSection < Views::Base
       if show_progress || unallocated_payments.any?
         CardContent(class: "space-y-3") do
           if show_progress
-            Progress(value: @payable.paid_amount / total * 100, class: "h-2 #{progress_indicator_class(@payable.payment_status)}")
+            Progress(value: @payable.paid_amount / total * 100, class: "*:h-2 #{progress_indicator_class(@payable.payment_status)}")
           end
 
           if unallocated_payments.any?
@@ -134,7 +134,7 @@ class Views::Shared::PaymentsSection < Views::Base
     show_progress = total.present? && total.positive?
 
     Card(id: "payment-term-#{term.id}") do
-      CardHeader(class: "flex-row items-start justify-between gap-3 space-y-0") do
+      CardHeader(class: "flex flex-row items-start justify-between gap-3 space-y-0") do
         div(class: "space-y-1") do
           CardTitle(class: "text-base font-medium") { term.description.presence || "—" }
           CardDescription(class: overdue ? "text-destructive font-medium" : "text-muted-foreground") do
@@ -153,7 +153,7 @@ class Views::Shared::PaymentsSection < Views::Base
       if show_progress || payments.any?
         CardContent(class: "space-y-3") do
           if show_progress
-            indicator = overdue ? "[&>*]:bg-destructive" : progress_indicator_class(term.payment_status)
+            indicator = overdue ? "[&>*>*]:bg-destructive" : progress_indicator_class(term.payment_status)
             Progress(value: term.paid_amount / total * 100, class: "h-1.5 #{indicator}")
           end
 

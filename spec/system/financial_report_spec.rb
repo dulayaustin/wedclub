@@ -25,12 +25,11 @@ RSpec.describe "Financial report", type: :system, js: true do
     expect(page).to have_text("₱12,000.00")
 
     item = "#financial-report-line-event_supplier-#{supplier.id}"
-    expect(page).to have_no_css("#{item}[data-ruby-ui--accordion-open-value='true']")
+    expect(page).to have_no_css("details#{item}[open]")
 
-    within(item) { find("button", text: "Bloom Florists").click }
+    within(item) { find("summary", text: "Bloom Florists").click }
 
-    expect(page).to have_css("#{item}[data-ruby-ui--accordion-open-value='true']")
-    expect(page).to have_css("#{item} [data-ruby-ui--accordion-target='content'][style*='1fr']")
+    expect(page).to have_css("details#{item}[open]")
     within(item) do
       expect(page).to have_text("Jun 12, 2026")
       expect(page).to have_text("Bank Transfer")

@@ -2,9 +2,10 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   closeOnSuccess(event) {
-    if (event.detail.success) {
-      const sheetContent = this.element.closest("[data-controller~='ruby-ui--sheet-content']")
-      if (sheetContent) sheetContent.remove()
-    }
+    if (!event.detail.success) return
+
+    const sheetRoot = this.element.closest("[data-controller~='ruby-ui--sheet']")
+    const sheet = sheetRoot && this.application.getControllerForElementAndIdentifier(sheetRoot, "ruby-ui--sheet")
+    sheet?.dismiss()
   }
 }

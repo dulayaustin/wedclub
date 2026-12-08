@@ -239,7 +239,7 @@ RSpec.describe "Guests", type: :request do
 
       def tag_badge
         Nokogiri::HTML(response.body)
-          .css("turbo-frame##{Views::Guests::EntourageTagsForm.frame_id(attending_guest, 'desktop')} span.ring-inset")
+          .css("turbo-frame##{Views::Guests::EntourageTagsForm.frame_id(attending_guest, 'desktop')} [data-slot='badge']")
           .find { |badge| badge.text == "Best Man" }
       end
 
@@ -329,7 +329,7 @@ RSpec.describe "Guests", type: :request do
         doc = Nokogiri::HTML(response.body)
         button = doc.at_css("#guest-row-#{guest.id} button[value=#{status}]")
         button.ancestors("div[data-controller='ruby-ui--tooltip']").first
-          .at_css("div[data-ruby-ui--tooltip-target=content]").text.squish
+          .at_css("[data-slot='tooltip-content']").text.squish
       end
 
       it "states the current answer and when it was given" do
@@ -436,7 +436,7 @@ RSpec.describe "Guests", type: :request do
     it "shows the guest category as a badge in both layouts" do
       get guests_path
       doc = Nokogiri::HTML(response.body)
-      badge_texts = ->(cell) { cell.css("span.ring-inset").map { |badge| badge.text.squish } }
+      badge_texts = ->(cell) { cell.css("[data-slot='badge']").map { |badge| badge.text.squish } }
 
       middle_cells = doc.css("##{Views::Guests::Row.dom_id(middle)} td")
       expect(badge_texts.call(middle_cells[2])).to eq([ "Adult", "Bride", "Family" ])

@@ -134,10 +134,10 @@ RSpec.describe "Notifications", type: :request do
     it "gives each menu item an icon, with Remove styled destructively" do
       get event_path(event)
 
-      menu = response.body[/<template[^>]*context-menu-target="content".*?<\/template>/m]
+      menu = Nokogiri::HTML(response.body).at_css("[data-slot='context-menu-content']")
 
-      expect(menu.scan("<svg").size).to eq(2)
-      expect(menu).to include("text-destructive")
+      expect(menu.css("svg").size).to eq(2)
+      expect(menu.css("[data-variant='destructive']").map(&:text).map(&:strip)).to eq([ "Remove" ])
     end
 
     it "colours the dot by milestone urgency" do
