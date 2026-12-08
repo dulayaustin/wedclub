@@ -31,8 +31,11 @@ class EntourageTag < ApplicationRecord
   ].freeze
 
   def self.color_options_for(event)
-    standard_hexes = STANDARD_COLORS.map(&:hex)
-    STANDARD_COLORS + event.theme_color_list.reject { |palette_color| standard_hexes.include?(palette_color.hex) }
+    palette = event.theme_color_list
+    standard_options = STANDARD_COLORS.map do |standard_color|
+      palette.find { |palette_color| palette_color.hex == standard_color.hex } || standard_color
+    end
+    standard_options + (palette - standard_options)
   end
 
   belongs_to :event

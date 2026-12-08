@@ -8,20 +8,16 @@ class AddVeilCordCandleEntourageTags < ActiveRecord::Migration[8.1]
       SELECT events.id, tag.name, NOW(), NOW()
       FROM events
       CROSS JOIN unnest(ARRAY[#{tag_values}]) WITH ORDINALITY AS tag(name, ordinal)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM entourage_tags existing_tags
+        WHERE existing_tags.event_id = events.id
+          AND lower(trim(existing_tags.name)) = lower(tag.name)
+      )
       ORDER BY events.id, tag.ordinal
       ON CONFLICT (event_id, name) DO NOTHING
     SQL
   end
 
   def down
-    tag_values = NEW_TAGS.map { |name| connection.quote(name) }.join(", ")
-    execute <<~SQL
-      DELETE FROM entourage_tags
-      WHERE name IN (#{tag_values})
-        AND NOT EXISTS (
-          SELECT 1 FROM guest_entourage_tags
-          WHERE guest_entourage_tags.entourage_tag_id = entourage_tags.id
-        )
-    SQL
   end
 end

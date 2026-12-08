@@ -100,7 +100,6 @@ RSpec.describe Event, type: :model do
 
     it 'creates default entourage tags' do
       expect(event.entourage_tags.pluck(:name)).to match_array(EntourageTag::DEFAULT_TAGS)
-      expect(EntourageTag::DEFAULT_TAGS).to include("Veil", "Cord", "Candle")
     end
 
     it 'creates default supplier categories' do

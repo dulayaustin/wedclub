@@ -16,9 +16,15 @@ RSpec.describe EntourageTag, type: :model do
 
   describe '.color_options_for' do
     it 'lists black and white first, then the event palette without repeating them' do
-      event = create(:event, theme_colors: [ { name: "Classic White", hex: "#FFFFFF" }, { name: "Navy Blue", hex: "#1F2A44" } ])
+      event = create(:event, theme_colors: [ { name: "Navy Blue", hex: "#1F2A44" }, { name: "Classic White", hex: "#FFFFFF" } ])
 
       expect(EntourageTag.color_options_for(event).map(&:hex)).to eq([ "#000000", "#FFFFFF", "#1F2A44" ])
+    end
+
+    it "keeps the palette's own name for a standard color" do
+      event = create(:event, theme_colors: [ { name: "Classic White", hex: "#FFFFFF" } ])
+
+      expect(EntourageTag.color_options_for(event).map(&:name)).to eq([ "Black", "Classic White" ])
     end
   end
 
