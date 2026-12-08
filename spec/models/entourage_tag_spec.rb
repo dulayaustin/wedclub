@@ -14,6 +14,14 @@ RSpec.describe EntourageTag, type: :model do
     it { should validate_uniqueness_of(:name).scoped_to(:event_id) }
   end
 
+  describe '.color_options_for' do
+    it 'lists black and white first, then the event palette without repeating them' do
+      event = create(:event, theme_colors: [ { name: "Classic White", hex: "#FFFFFF" }, { name: "Navy Blue", hex: "#1F2A44" } ])
+
+      expect(EntourageTag.color_options_for(event).map(&:hex)).to eq([ "#000000", "#FFFFFF", "#1F2A44" ])
+    end
+  end
+
   describe 'color' do
     let(:event) { create(:event, theme_colors: [ { name: "Navy Blue", hex: "#1F2A44" } ]) }
     let(:entourage_tag) { create(:entourage_tag, event: event) }
@@ -36,7 +44,15 @@ RSpec.describe EntourageTag, type: :model do
       entourage_tag.color = "#800020"
 
       expect(entourage_tag).not_to be_valid
-      expect(entourage_tag.errors[:color]).to include("must be one of the event's theme colors")
+      expect(entourage_tag.errors[:color]).to include("must be black, white or one of the event's theme colors")
+    end
+
+    it 'accepts black and white without them being in the event palette' do
+      event.update!(theme_colors: [])
+
+      expect(entourage_tag.update(color: "#000000")).to be(true)
+      expect(entourage_tag.update(color: "#ffffff")).to be(true)
+      expect(entourage_tag.color).to eq("#FFFFFF")
     end
 
     it 'reports a missing event instead of raising when a color is set' do
