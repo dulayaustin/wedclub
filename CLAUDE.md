@@ -85,7 +85,7 @@ The only comments that belong in the codebase are:
 
 ### Sheet forms with Turbo
 
-Create/edit forms live in RubyUI `Sheet` components on the index and show pages rather than on their own pages. `RubyUI::SheetContent` renders its body into an inert `<template>` that `ruby-ui--sheet` injects into `<body>` on open — so **anything placed directly inside a sheet is server-rendered on every page load and never seen**. On an index that means the cost is paid once per row.
+Create/edit forms live in RubyUI `Sheet` components on the index and show pages rather than on their own pages. `RubyUI::SheetContent` is a native `<dialog>` that stays in the page and is opened with `showModal()` — so **anything placed directly inside a sheet is server-rendered on every page load whether or not it is ever opened**. On an index that means the cost is paid once per row.
 
 Sheets therefore render a **lazy Turbo Frame**, not the form itself.
 
@@ -101,7 +101,7 @@ Sheets therefore render a **lazy Turbo Frame**, not the form itself.
    ) { icon_trigger("pencil-square", "Edit") }
    ```
 
-   Because the frame sits inside the inert `<template>`, it does not connect — and so does not fetch — until the sheet opens. No `loading: :lazy` and no new JS. Reopening a sheet re-parses a fresh, unloaded frame, so the panel is always current.
+   `SheetFrame` wraps the frame in `Views::Shared::LazyDialogBody`, which keeps it inside a `<template>`, and the `lazy-dialog-frame` Stimulus controller (`app/javascript/controllers/lazy_dialog_frame_controller.js`, also used by `Views::Shared::DialogFrame` and by any dialog body holding a form or preview) stamps it into the dialog when the dialog's `open` attribute appears and clears it when the dialog closes. So the frame does not connect — and does not fetch — until the sheet opens, and every reopen starts from a fresh, unloaded frame, so the panel is always current. Never put a `src` frame directly in a `SheetContent`: the dialog is in the DOM, so it would fetch on page load, once per row.
 
 2. The frame `src` is a GET action: `new`, `edit`, or the `index` of a nested resource (`event_supplier_contracts_path`). These exist **only** to serve sheet panels. Actions respond through `SheetFramable#render_sheet_panel`, which wraps the view in `Views::Shared::SheetPanel` and renders it with `layout: false`:
 
@@ -118,7 +118,7 @@ Sheets therefore render a **lazy Turbo Frame**, not the form itself.
 
 4. Frame ids come from a `self.frame_id` builder on the form/list view, defined next to its `self.dom_id` (`"#{dom_id(record)}-frame"`), so the trigger and the response can never drift. Never interpolate a frame id in a controller.
 
-5. The form view (`Views::Resource::Form`) accepts `sheet_mode: true` and a `form_id:`. In sheet mode it sets `data-controller="turbo-sheet"` and `data-action="turbo:submit-end->turbo-sheet#closeOnSuccess"` on the form, which closes the sheet on success. `turbo_sheet_controller.js` walks up to the `ruby-ui--sheet-content` element and removes it — this keeps working with the form nested inside a frame.
+5. The form view (`Views::Resource::Form`) accepts `sheet_mode: true` and a `form_id:`. In sheet mode it sets `data-controller="turbo-sheet"` and `data-action="turbo:submit-end->turbo-sheet#closeOnSuccess"` on the form, which closes the sheet on success. `turbo_sheet_controller.js` finds the enclosing `ruby-ui--sheet` controller and calls its `dismiss()` (which plays the exit animation and closes the `<dialog>`) — this keeps working with the form nested inside a frame.
 
 6. On success the controller responds with `turbo_stream` actions to update the table in place (append new row, replace updated row, remove deleted row). Turbo applies stream responses document-wide even when the submitting form is inside a frame, so responders need no frame awareness. On failure it replaces the form element to show server-side validation errors **and must return `status: :unprocessable_content`** so Turbo's `turbo:submit-end` fires with `detail.success = false` and the sheet stays open.
 
@@ -130,7 +130,9 @@ This is the pattern for **every** sheet in the app — there are no eagerly-rend
 
 Context a panel needs rides on the frame `src` as query params rather than being threaded through the view — `new_event_venue_path(role:, return_to: "venue")`, `new_checklist_checklist_item_path(checklist, checklist_group_id:)`, `new_budget_item_path(status:)`. The panel action reads them and builds the form itself.
 
-Because a closed sheet drops its injected DOM and reopening re-parses a pristine frame, **the panel is refetched every time it opens**. Responders must not re-render a form to "reset" it after a successful create, and must not push a stream to refresh a sheet whose data changed elsewhere — both are now dead weight.
+Because `lazy-dialog-frame` clears the panel when the sheet closes and stamps a pristine frame on reopen, **the panel is refetched every time it opens**. Responders must not re-render a form to "reset" it after a successful create, and must not push a stream to refresh a sheet whose data changed elsewhere — both are now dead weight.
+
+Because dialogs stay where they are rendered, a stream that replaces a region containing an open sheet (a show header, show content or row) would delete that sheet. Refresh those regions with `replace_view(..., method: :morph)` — `turbo_stream_actions.js` keeps open dialogs, and the overlay hosting them, untouched during a morph. `EventResourceScoped#event_resource_streams` already does this.
 
 Guard the pattern with a query-count request spec (see `spec/requests/event_suppliers_spec.rb`, "keeps the index query count flat as suppliers are added") — an index's query count must not grow with row count. `spec/requests/sheet_frames_spec.rb` table-drives every panel endpoint: add new panels there so they are covered for both the frame response and the plain-HTML refusal.
 
