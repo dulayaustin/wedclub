@@ -47,7 +47,7 @@ module RubyUI
           action: "click->ruby-ui--select#toggle keydown->ruby-ui--select#triggerKeydown"
         },
         class: [
-          "flex w-fit items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm shadow-xs outline-none",
+          "flex w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm shadow-xs outline-none",
           "transition-[color,box-shadow] data-placeholder:text-muted-foreground",
           "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
           "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
