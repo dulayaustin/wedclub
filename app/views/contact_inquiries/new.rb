@@ -35,7 +35,7 @@ class Views::ContactInquiries::New < Views::Base
         end
       end
       audience_note("heart", "Couples", "Questions about planning your wedding with Wedclub, feedback, or help with your account.")
-      audience_note("building-storefront", "Suppliers, venues and coordinators", "Partnerships, listings, and ways to do business with Wedclub.")
+      audience_note("building-storefront", "Suppliers, venues and coordinators", "Partnership opportunities, collaborations and ways to do business with Wedclub.")
       Text(class: "text-sm text-muted-foreground") do
         plain "Prefer email? Write to "
         a(href: "mailto:#{ContactInquiryMailer::INBOX}", class: "text-foreground underline underline-offset-4 hover:text-primary") { ContactInquiryMailer::INBOX }
