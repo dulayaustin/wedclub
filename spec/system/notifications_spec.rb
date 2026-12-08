@@ -22,7 +22,7 @@ RSpec.describe "Notifications", type: :system, js: true do
   end
 
   def open_bell
-    find("[aria-label='Notifications']").click
+    find("button[aria-label='Notifications']").click
   end
 
   describe "the bell" do

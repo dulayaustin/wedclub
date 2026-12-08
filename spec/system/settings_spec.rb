@@ -26,7 +26,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
   it "opens from the sidebar and lands on Profile" do
     open_settings
 
-    expect(page).to have_css("h3", text: "Settings")
+    expect(page).to have_css("h2", text: "Settings")
     expect(page).to have_css("h2", text: "Profile")
     within("#profile-details") do
       expect(page).to have_text(user.full_name)
@@ -50,7 +50,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
     open_settings
 
     within("#profile-details") { click_button "Edit" }
-    expect(page).to have_css("h3", text: "Edit Profile")
+    expect(page).to have_css("h2", text: "Edit Profile")
 
     fill_in "user_first_name", with: "Grace"
     fill_in "user_last_name", with: "Hopper"
@@ -58,7 +58,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
 
     within("#profile-details") { expect(page).to have_text("Grace Hopper") }
     expect(page).to have_css("#sidebar-user-chip", text: "Grace")
-    expect(page).to have_no_css("h3", text: "Edit Profile")
+    expect(page).to have_no_css("h2", text: "Edit Profile")
     expect(user.reload.full_name).to eq("Grace Hopper")
   end
 
@@ -66,7 +66,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
     open_settings
 
     within("#profile-details") { click_button "Delete account" }
-    expect(page).to have_css("h3", text: "Delete your account")
+    expect(page).to have_css("h2", text: "Delete your account")
 
     fill_in "profile_deletion_password", with: "password123"
     fill_in "profile_deletion_confirmation", with: "DELETE"
@@ -81,6 +81,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
     open_settings
 
     within("#profile-details") { click_button "Edit" }
+    find("form#profile-settings-form summary", text: "Address Details").click
     fill_in "user_address_line1", with: "1 Ayala Ave"
     select "Metro Manila", from: "user_address_state"
     select "City of Makati", from: "user_address_city"
@@ -99,7 +100,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
       find("input[type=submit], button[type=submit]").click
     end
 
-    expect(page).to have_css("h3", text: "Edit Profile")
+    expect(page).to have_css("h2", text: "Edit Profile")
   end
 
   it "does not request the panel until the modal is opened" do
@@ -116,14 +117,14 @@ RSpec.describe "Settings modal", type: :system, js: true do
     open_account_details
 
     within("#account-details") { click_button "Edit" }
-    expect(page).to have_css("h3", text: "Edit Account")
+    expect(page).to have_css("h2", text: "Edit Account")
 
     fill_in "account_name", with: "Renamed Account"
     within("form#account-settings-form") { click_button "Update Account" }
 
     within("#account-details") { expect(page).to have_text("Renamed Account") }
     expect(page).to have_css("#settings-account-name", text: "Renamed Account")
-    expect(page).to have_no_css("h3", text: "Edit Account")
+    expect(page).to have_no_css("h2", text: "Edit Account")
     expect(account.reload.name).to eq("Renamed Account")
   end
 
@@ -152,7 +153,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
       find("input[type=submit], button[type=submit]").click
     end
 
-    expect(page).to have_css("h3", text: "Edit Account")
+    expect(page).to have_css("h2", text: "Edit Account")
   end
 
   it "hides the Edit button from a non-owner" do
@@ -184,7 +185,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
     click_link "Guest Categories"
 
     click_button "Add Category"
-    expect(page).to have_css("h3", text: "Add Guest Category")
+    expect(page).to have_css("h2", text: "Add Guest Category")
 
     fill_in "guest_category_name", with: "VIP"
     within("form#guest-category-add-form") { click_button "Add Category" }
@@ -213,7 +214,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
       find("input[type=submit], button[type=submit]").click
     end
 
-    expect(page).to have_css("h3", text: "Add Guest Category")
+    expect(page).to have_css("h2", text: "Add Guest Category")
   end
 
   it "deletes a guest category from inside the modal" do
@@ -240,7 +241,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
     click_link "Entourage Tags"
 
     click_button "Add Tag"
-    expect(page).to have_css("h3", text: "Add Entourage Tag")
+    expect(page).to have_css("h2", text: "Add Entourage Tag")
 
     fill_in "entourage_tag_name", with: "Veil Sponsor"
     within("form#entourage-tag-add-form") { click_button "Add Tag" }
@@ -256,7 +257,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
     click_link "Entourage Tags"
 
     within("##{Views::EntourageTags::Row.dom_id(best_man)}") { click_button "Color" }
-    expect(page).to have_css("h3", text: "Tag Color")
+    expect(page).to have_css("h2", text: "Tag Color")
 
     find("label", text: "Navy Blue").click
 
@@ -278,7 +279,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
     click_link "Supplier Categories"
 
     click_button "Add Category"
-    expect(page).to have_css("h3", text: "Add Supplier Category")
+    expect(page).to have_css("h2", text: "Add Supplier Category")
 
     fill_in "supplier_category_name", with: "Photographers"
     within("form#supplier-category-add-form") { click_button "Add Category" }
@@ -307,7 +308,7 @@ RSpec.describe "Settings modal", type: :system, js: true do
       find("input[type=submit], button[type=submit]").click
     end
 
-    expect(page).to have_css("h3", text: "Add Supplier Category")
+    expect(page).to have_css("h2", text: "Add Supplier Category")
   end
 
   it "deletes a supplier category from inside the modal" do

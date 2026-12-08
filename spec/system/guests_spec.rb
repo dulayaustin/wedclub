@@ -88,7 +88,7 @@ RSpec.describe "Guests", type: :system do
 
     it "opens the Add Guest sheet and creates a guest" do
       click_button "Add Guest"
-      expect(page).to have_css("h3", text: "Add Guest")
+      expect(page).to have_css("h2", text: "Add Guest")
 
       fill_in "guest_first_name", with: "Bob"
       fill_in "guest_last_name", with: "Jones"

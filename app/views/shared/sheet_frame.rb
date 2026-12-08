@@ -10,15 +10,15 @@ class Views::Shared::SheetFrame < Views::Base
   end
 
   def view_template(&trigger)
-    Sheet do
+    Sheet(id: "#{@frame_id}-sheet") do
       trigger.call
 
-      SheetContent(side: @side, class: @content_class) do
+      SheetContent(id: "#{@frame_id}-sheet-content", side: @side, class: @content_class) do
         SheetHeader do
           SheetTitle { @title }
         end
-        SheetMiddle(data: { controller: "lazy-dialog-frame" }) do
-          template(data: { lazy_dialog_frame_target: "template" }) do
+        SheetMiddle do
+          render Views::Shared::LazyDialogBody.new do
             turbo_frame_tag(@frame_id, src: @src) do
               div(class: "space-y-3") do
                 Skeleton(class: "h-9 w-full")
@@ -27,7 +27,6 @@ class Views::Shared::SheetFrame < Views::Base
               end
             end
           end
-          div(data: { lazy_dialog_frame_target: "outlet" })
         end
       end
     end

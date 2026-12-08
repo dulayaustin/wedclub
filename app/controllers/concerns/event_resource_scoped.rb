@@ -23,20 +23,20 @@ module EventResourceScoped
     when EventSupplier
       [
         replace_view(Views::EventSuppliers::ShowContent.dom_id(event_resource),
-          Views::EventSuppliers::ShowContent.new(event_supplier: event_resource)),
+          Views::EventSuppliers::ShowContent.new(event_supplier: event_resource), method: :morph),
         replace_view(Views::EventSuppliers::ShowHeader.dom_id(event_resource),
-          Views::EventSuppliers::ShowHeader.new(event_supplier: event_resource)),
+          Views::EventSuppliers::ShowHeader.new(event_supplier: event_resource), method: :morph),
         replace_view(Views::EventSuppliers::Row.dom_id(event_resource),
-          Views::EventSuppliers::Row.new(event_supplier: event_resource))
+          Views::EventSuppliers::Row.new(event_supplier: event_resource), method: :morph)
       ]
     when EventVenue
       [
         replace_view(Views::EventVenues::ShowContent.dom_id(event_resource),
-          Views::EventVenues::ShowContent.new(event_venue: event_resource)),
+          Views::EventVenues::ShowContent.new(event_venue: event_resource), method: :morph),
         replace_view(Views::EventVenues::ShowHeader.dom_id(event_resource),
-          Views::EventVenues::ShowHeader.new(event_venue: event_resource)),
+          Views::EventVenues::ShowHeader.new(event_venue: event_resource), method: :morph),
         replace_view(Views::EventVenues::Row.dom_id(event_resource),
-          Views::EventVenues::Row.new(event_venue: event_resource))
+          Views::EventVenues::Row.new(event_venue: event_resource), method: :morph)
       ]
     else
       []

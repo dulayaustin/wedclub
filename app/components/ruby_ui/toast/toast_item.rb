@@ -82,9 +82,9 @@ module RubyUI
       <<~CLASSES.tr("\n", " ").squeeze(" ").strip
         group/toast pointer-events-auto absolute inset-x-0 w-full
         rounded-2xl border bg-popover text-popover-foreground shadow-lg
-        data-[variant=success]:border-success/30 data-[variant=success]:bg-[color-mix(in_oklch,var(--success)_8%,var(--popover))] data-[variant=success]:text-success
-        data-[variant=error]:border-destructive/30 data-[variant=error]:bg-[color-mix(in_oklch,var(--destructive)_8%,var(--popover))] data-[variant=error]:text-destructive
-        data-[variant=warning]:border-warning/30 data-[variant=warning]:bg-[color-mix(in_oklch,var(--warning)_8%,var(--popover))] data-[variant=warning]:text-warning
+        data-[variant=success]:border-success/30 data-[variant=success]:bg-[color-mix(in_oklab,var(--success)_8%,var(--popover))] data-[variant=success]:text-success
+        data-[variant=error]:border-destructive/30 data-[variant=error]:bg-[color-mix(in_oklab,var(--destructive)_8%,var(--popover))] data-[variant=error]:text-destructive
+        data-[variant=warning]:border-warning/30 data-[variant=warning]:bg-[color-mix(in_oklab,var(--warning)_8%,var(--popover))] data-[variant=warning]:text-warning
         will-change-transform outline-none select-none
         focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
         transition-[transform,opacity,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]

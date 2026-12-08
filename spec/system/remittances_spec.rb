@@ -29,7 +29,7 @@ RSpec.describe "Payments", type: :system, js: true do
         click_button "Add Payment Terms"
       end
 
-      expect(page).to have_css("h3", text: "Payment Terms")
+      expect(page).to have_css("h2", text: "Payment Terms")
       within("#payment-terms-list-supplier-#{supplier.id}") { click_button "Add Payment Term" }
       within("form#payment-term-form-new-supplier-#{supplier.id}") do
         find("input[name*='[description]']").set("Downpayment")
@@ -38,8 +38,8 @@ RSpec.describe "Payments", type: :system, js: true do
       end
       expect(page).to have_css("#payment-terms-list-supplier-#{supplier.id}", text: "Downpayment")
 
-      find("button[data-action*='ruby-ui--sheet-content#close']").click
-      expect(page).to have_no_css("[data-controller~='ruby-ui--sheet-content']")
+      find("dialog[open] button[data-slot='sheet-close']").click
+      expect(page).to have_no_css("dialog[data-slot='sheet-content'][open]")
 
       term = supplier.payment_terms.find_by!(description: "Downpayment")
       within("#event-supplier-show-content-#{supplier.id}") do

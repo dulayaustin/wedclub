@@ -67,11 +67,11 @@ class EventVenues::ContractsController < ApplicationController
   def success_streams
     streams = [
       replace_view(Views::EventVenues::Row.dom_id(@event_venue),
-        Views::EventVenues::Row.new(event_venue: @event_venue)),
+        Views::EventVenues::Row.new(event_venue: @event_venue), method: :morph),
       replace_view(Views::EventVenues::ShowHeader.dom_id(@event_venue),
-        Views::EventVenues::ShowHeader.new(event_venue: @event_venue)),
+        Views::EventVenues::ShowHeader.new(event_venue: @event_venue), method: :morph),
       replace_view(Views::EventVenues::ShowContent.dom_id(@event_venue),
-        Views::EventVenues::ShowContent.new(event_venue: @event_venue))
+        Views::EventVenues::ShowContent.new(event_venue: @event_venue), method: :morph)
     ]
     if form_id.present?
       streams << replace_view(

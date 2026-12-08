@@ -29,7 +29,12 @@ module RubyUI
             SheetTitle { "Sidebar" }
             SheetDescription { "Displays the mobile sidebar." }
           end
-          div(class: "flex h-full w-full flex-col", &)
+          div(class: "contents", data: { controller: "lazy-dialog-frame" }) do
+            template(data: { lazy_dialog_frame_target: "template" }) do
+              div(class: "flex h-full w-full flex-col", &)
+            end
+            div(class: "contents", data: { lazy_dialog_frame_target: "outlet" })
+          end
         end
       end
     end

@@ -168,9 +168,9 @@ RSpec.describe "Event sidebar", type: :system do
       trigger.click
       expect(page).to have_css("[data-mobile=true]", visible: true)
 
-      page.execute_script("window.dispatchEvent(new CustomEvent('turbo:before-cache'))")
+      page.execute_script("document.dispatchEvent(new CustomEvent('turbo:before-cache'))")
 
-      expect(page).to have_no_css("[data-mobile=true]", visible: :all)
+      expect(page).to have_no_css("[data-mobile=true] [data-sidebar=content]", visible: :all)
     end
   end
 

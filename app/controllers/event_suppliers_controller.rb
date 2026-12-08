@@ -102,11 +102,11 @@ class EventSuppliersController < ApplicationController
       format.turbo_stream do
         render turbo_stream: [
           replace_view(Views::EventSuppliers::Row.dom_id(event_supplier),
-            Views::EventSuppliers::Row.new(event_supplier: event_supplier)),
+            Views::EventSuppliers::Row.new(event_supplier: event_supplier), method: :morph),
           replace_view(Views::EventSuppliers::ShowHeader.dom_id(event_supplier),
-            Views::EventSuppliers::ShowHeader.new(event_supplier: event_supplier)),
+            Views::EventSuppliers::ShowHeader.new(event_supplier: event_supplier), method: :morph),
           replace_view(Views::EventSuppliers::ShowContent.dom_id(event_supplier),
-            Views::EventSuppliers::ShowContent.new(event_supplier: event_supplier)),
+            Views::EventSuppliers::ShowContent.new(event_supplier: event_supplier), method: :morph),
           toast_stream(notice)
         ]
       end

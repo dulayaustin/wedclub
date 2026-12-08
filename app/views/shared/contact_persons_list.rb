@@ -84,11 +84,13 @@ class Views::Shared::ContactPersonsList < Views::Base
           DialogTitle { "Add Contact Person" }
         end
         DialogMiddle do
-          render Views::ContactPersons::Form.new(
-            contact_person: ContactPerson.new,
-            contactable:    @contactable,
-            scope:          @scope
-          )
+          render Views::Shared::LazyDialogBody.new do
+            render Views::ContactPersons::Form.new(
+              contact_person: ContactPerson.new,
+              contactable:    @contactable,
+              scope:          @scope
+            )
+          end
         end
       end
     end
@@ -106,11 +108,13 @@ class Views::Shared::ContactPersonsList < Views::Base
           DialogTitle { "Edit Contact Person" }
         end
         DialogMiddle do
-          render Views::ContactPersons::Form.new(
-            contact_person: person,
-            contactable:    @contactable,
-            scope:          @scope
-          )
+          render Views::Shared::LazyDialogBody.new do
+            render Views::ContactPersons::Form.new(
+              contact_person: person,
+              contactable:    @contactable,
+              scope:          @scope
+            )
+          end
         end
       end
     end

@@ -118,7 +118,7 @@ RSpec.describe "Events", type: :system do
     it "opens the edit sheet when the Edit button is clicked" do
       click_button "Edit"
 
-      expect(page).to have_css("h3", text: "Edit Event")
+      expect(page).to have_css("h2", text: "Edit Event")
       expect(page).to have_field("event_title", with: "Smith & Jones Wedding")
     end
 
@@ -127,7 +127,7 @@ RSpec.describe "Events", type: :system do
       fill_in "event_title", with: "Updated Wedding Name"
       within("form#event-edit-form-#{event.id}") { click_button "Save Changes" }
 
-      expect(page).not_to have_css("h3", text: "Edit Event")
+      expect(page).not_to have_css("h2", text: "Edit Event")
     end
 
     it "updates the theme description and color palette" do
@@ -143,7 +143,7 @@ RSpec.describe "Events", type: :system do
         click_button "Save Changes"
       end
 
-      expect(page).not_to have_css("h3", text: "Edit Event")
+      expect(page).not_to have_css("h2", text: "Edit Event")
       expect(page).to have_text("Wedding Blush")
       expect(event.reload.theme_description).to eq("Rustic garden\nCandles and wildflowers")
       expect(event.theme_colors.map { |color| color["name"] }).to eq([ "Butter Yellow", "Sage Green", "Wedding Blush" ])
@@ -159,7 +159,7 @@ RSpec.describe "Events", type: :system do
         click_button "Save Changes"
       end
 
-      expect(page).not_to have_css("h3", text: "Edit Event")
+      expect(page).not_to have_css("h2", text: "Edit Event")
       expect(event.reload.theme_colors).to include({ "name" => "Rose Clay", "hex" => "#AA5566" })
     end
 
@@ -184,7 +184,7 @@ RSpec.describe "Events", type: :system do
       fill_in "event_title", with: ""
       within("form#event-edit-form-#{event.id}") { find("input[type=submit], button[type=submit]").click }
 
-      expect(page).to have_css("h3", text: "Edit Event")
+      expect(page).to have_css("h2", text: "Edit Event")
     end
   end
 end

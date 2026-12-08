@@ -26,7 +26,7 @@ RSpec.describe "EventSuppliers contacts", type: :system, js: true do
   end
 
   def close_contacts_sheet
-    find("button[data-action*='ruby-ui--sheet-content#close']").click
+    find("dialog[open] button[data-slot='sheet-close']").click
     expect(page).to have_no_css(list_id)
   end
 

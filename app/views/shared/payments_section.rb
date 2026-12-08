@@ -197,11 +197,13 @@ class Views::Shared::PaymentsSection < Views::Base
           DialogTitle { "Record Payment" }
         end
         DialogMiddle do
-          render Views::Remittances::Form.new(
-            remittance:   Remittance.new,
-            payable:      @payable,
-            payment_term: payment_term
-          )
+          render Views::Shared::LazyDialogBody.new do
+            render Views::Remittances::Form.new(
+              remittance:   Remittance.new,
+              payable:      @payable,
+              payment_term: payment_term
+            )
+          end
         end
       end
     end
@@ -270,11 +272,13 @@ class Views::Shared::PaymentsSection < Views::Base
             DialogTitle { "Edit Payment" }
           end
           DialogMiddle do
-            render Views::Remittances::Form.new(
-              remittance:   payment,
-              payable:      @payable,
-              payment_term: payment.payment_term
-            )
+            render Views::Shared::LazyDialogBody.new do
+              render Views::Remittances::Form.new(
+                remittance:   payment,
+                payable:      @payable,
+                payment_term: payment.payment_term
+              )
+            end
           end
         end
       end

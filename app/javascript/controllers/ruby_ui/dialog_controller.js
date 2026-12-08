@@ -15,6 +15,8 @@ export default class extends Controller {
 
   connect() {
     this.closing = false
+    if (this.dialogTarget.open && !this.dialogTarget.matches(":modal")) this.dialogTarget.close()
+    document.addEventListener("turbo:before-cache", this.handleBeforeCache)
     this.dialogTarget.addEventListener("close", this.handleClose)
     this.dialogTarget.addEventListener("cancel", this.handleCancel)
     this.dialogTarget.addEventListener("keydown", this.handleKeydown)
@@ -29,7 +31,23 @@ export default class extends Controller {
     this.dialogTarget.removeEventListener("close", this.handleClose)
     this.dialogTarget.removeEventListener("cancel", this.handleCancel)
     this.dialogTarget.removeEventListener("keydown", this.handleKeydown)
-    document.body.classList.remove("overflow-hidden")
+    document.removeEventListener("turbo:before-cache", this.handleBeforeCache)
+    this.releaseScroll()
+  }
+
+  handleBeforeCache = () => {
+    if (!this.dialogTarget.open) return
+
+    this.closing = false
+    this.openValue = false
+    this.dialogTarget.close()
+    delete this.dialogTarget.dataset.state
+    this.releaseScroll()
+    this.setTriggersExpanded(false)
+  }
+
+  releaseScroll() {
+    if (!document.querySelector("dialog:modal")) document.body.classList.remove("overflow-hidden")
   }
 
   open(e) {
@@ -157,7 +175,7 @@ export default class extends Controller {
   handleClose = () => {
     this.closing = false
     delete this.dialogTarget.dataset.state
-    document.body.classList.remove("overflow-hidden")
+    this.releaseScroll()
     this.setTriggersExpanded(false)
   }
 
