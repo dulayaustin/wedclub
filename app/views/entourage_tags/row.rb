@@ -19,7 +19,7 @@ class Views::EntourageTags::Row < Views::Base
             frame_id:    Views::EntourageTags::ColorForm.frame_id(@entourage_tag),
             src:         edit_entourage_tag_color_path(@entourage_tag),
             title:       "Tag Color",
-            description: "Pick a color from the event's theme palette."
+            description: "Pick black, white or a color from the event's theme palette."
           ) do
             DialogTrigger do
               Tooltip do

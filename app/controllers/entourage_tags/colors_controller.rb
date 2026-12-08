@@ -64,7 +64,7 @@ class EntourageTags::ColorsController < ApplicationController
   end
 
   def color_form_view(entourage_tag)
-    Views::EntourageTags::ColorForm.new(entourage_tag: entourage_tag, palette: current_event.theme_color_list)
+    Views::EntourageTags::ColorForm.new(entourage_tag: entourage_tag, palette: EntourageTag.color_options_for(current_event))
   end
 
   def color_params

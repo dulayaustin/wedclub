@@ -59,6 +59,13 @@ RSpec.describe "Entourage tags", type: :request do
       expect(response.body).to include("Tag color updated.")
     end
 
+    it "saves black even though it is not in the event palette" do
+      patch entourage_tag_color_path(best_man), params: { entourage_tag: { color: "#000000" } }, as: :turbo_stream
+
+      expect(best_man.reload.color).to eq("#000000")
+      expect(response.body).to include("background-color: #000000", "color: #{ThemeColor::LIGHT_TEXT_HEX}")
+    end
+
     it "clears the color back to the default" do
       best_man.update!(color: "#1F2A44")
 
@@ -72,7 +79,7 @@ RSpec.describe "Entourage tags", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(best_man.reload.color).to be_nil
-      expect(response.body).to include("must be one of the event&#39;s theme colors")
+      expect(response.body).to include("must be black, white or one of the event&#39;s theme colors")
       expect(response.body).not_to include("background-color: #800020")
     end
 
@@ -86,14 +93,14 @@ RSpec.describe "Entourage tags", type: :request do
   end
 
   describe "GET /entourage_tags/:id/color/edit" do
-    it "offers the default and the event palette as auto-submitting choices" do
+    it "offers the default, black, white and the event palette as auto-submitting choices" do
       event.update!(theme_colors: [ { name: "Navy Blue", hex: "#1F2A44" } ])
 
       get edit_entourage_tag_color_path(best_man), headers: { "Turbo-Frame" => Views::EntourageTags::ColorForm.frame_id(best_man) }
 
       document = Nokogiri::HTML(response.body)
       radios = document.css("input[name='entourage_tag[color]']")
-      expect(radios.map { |radio| radio["value"] }).to eq([ "", "#1F2A44" ])
+      expect(radios.map { |radio| radio["value"] }).to eq([ "", "#000000", "#FFFFFF", "#1F2A44" ])
       expect(radios.map { |radio| radio["data-action"] }.uniq).to eq([ "change->auto-submit#submit" ])
       expect(document.css("button[type=submit], input[type=submit]")).to be_empty
     end

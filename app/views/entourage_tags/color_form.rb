@@ -28,8 +28,8 @@ class Views::EntourageTags::ColorForm < Views::Base
             default_option
             color_options.each { |theme_color| color_option(theme_color) }
           end
-          if @palette.empty?
-            Text(size: "2", weight: "muted") { "Add colors to the event's theme palette to color this tag." }
+          if @palette.size <= EntourageTag::STANDARD_COLORS.size
+            Text(size: "2", weight: "muted") { "Add colors to the event's theme palette for more options." }
           end
           FormFieldError { @entourage_tag.errors[:color].first }
         end
