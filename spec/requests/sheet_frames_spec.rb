@@ -11,6 +11,7 @@ RSpec.describe "Sheet frame panels", type: :request do
   let!(:event_venue)      { create(:event_venue, :booked, event: event, booked_at: Time.current) }
   let!(:guest)            { create(:guest, event: event) }
   let!(:guest_category)   { event.guest_categories.first || create(:guest_category, event: event) }
+  let!(:guest_group)      { create(:guest_group, event: event) }
   let!(:supplier_category) { event.supplier_categories.first }
   let!(:entourage_tag)    { event.entourage_tags.first }
   let(:checklist)         { event.checklists.first }
@@ -41,6 +42,8 @@ RSpec.describe "Sheet frame panels", type: :request do
       "guest edit"              => [ edit_guest_path(guest), Views::Guests::Form.frame_id(guest) ],
       "guest tags edit"         => [ edit_guest_entourage_tags_path(guest, placement: "mobile"), Views::Guests::EntourageTagsForm.frame_id(guest, "mobile") ],
       "guest tags display"      => [ guest_entourage_tags_path(guest, placement: "desktop"), Views::Guests::EntourageTagsForm.frame_id(guest, "desktop") ],
+      "guest group new"         => [ new_guest_group_path, Views::GuestGroups::Form.frame_id(GuestGroup.new) ],
+      "guest group edit"        => [ edit_guest_group_path(guest_group), Views::GuestGroups::Form.frame_id(guest_group) ],
       "guest category new"      => [ new_guest_category_path, Views::GuestCategories::Form.frame_id(GuestCategory.new) ],
       "guest category edit"     => [ edit_guest_category_path(guest_category), Views::GuestCategories::Form.frame_id(guest_category) ],
       "entourage tag new"       => [ new_entourage_tag_path, Views::EntourageTags::Form.frame_id(EntourageTag.new) ],

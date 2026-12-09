@@ -693,6 +693,126 @@ RSpec.describe "Guests", type: :request do
     end
   end
 
+  describe "guest groups" do
+    let(:turbo_stream_headers) { { "Accept" => "text/vnd.turbo-stream.html" } }
+    let!(:guest_group) { create(:guest_group, event: event, name: "Santos Family") }
+    let!(:grouped_guest) { create(:guest, event: event, guest_group: guest_group) }
+    let!(:ungrouped_guest) { create(:guest, event: event) }
+
+    def row_ids_in(document, body_dom_id)
+      document.css("##{body_dom_id} tr[data-id]").map { |row| row["id"] }
+    end
+
+    it "lists grouped guests inside their group's box and the rest above it" do
+      get guests_path
+      document = Nokogiri::HTML(response.body)
+
+      expect(row_ids_in(document, Views::Guests::Index.table_body_dom_id)).to eq([ Views::Guests::Row.dom_id(ungrouped_guest) ])
+      expect(row_ids_in(document, Views::GuestGroups::Section.body_dom_id(guest_group))).to eq([ Views::Guests::Row.dom_id(grouped_guest) ])
+      expect(document.at_css("##{Views::GuestGroups::Legend.dom_id(guest_group)} h3").text).to eq("Santos Family")
+    end
+
+    it "lets guests be dragged between the ungrouped list and every group" do
+      get guests_path
+      document = Nokogiri::HTML(response.body)
+
+      [ Views::Guests::Index.table_body_dom_id, Views::GuestGroups::Section.body_dom_id(guest_group) ].each do |body_dom_id|
+        body = document.at_css("##{body_dom_id}")
+        expect(body["data-sortable-group-value"]).to eq("guests")
+        expect(body["data-sortable-group-param-value"]).to eq("guest_group_id")
+      end
+      expect(document.at_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)}")["data-sortable-group-id-value"]).to eq(guest_group.id.to_s)
+    end
+
+    it "shows an empty group as a drop target" do
+      empty_group = create(:guest_group, event: event)
+
+      get guests_path
+      body = Nokogiri::HTML(response.body).at_css("##{Views::GuestGroups::Section.body_dom_id(empty_group)}")
+
+      expect(body.css("tr[data-sortable-placeholder]").size).to eq(1)
+    end
+
+    it "offers the groups on the guest form" do
+      get edit_guest_path(ungrouped_guest), headers: { "Turbo-Frame" => Views::Guests::Form.frame_id(ungrouped_guest) }
+
+      expect(response.body).to include(%(name="guest[guest_group_id]"))
+      expect(response.body).to include("Santos Family")
+    end
+
+    it "adds a new guest straight into the chosen group and refreshes the list" do
+      post guests_path, params: { guest: { first_name: "Ana", last_name: "Santos", guest_group_id: guest_group.id } }, headers: turbo_stream_headers
+
+      expect(event.guests.find_by(first_name: "Ana").guest_group).to eq(guest_group)
+      expect(response.body).to include(%(<turbo-stream action="refresh"))
+      expect(flash[:notice]).to eq("Guest added.")
+    end
+
+    it "moves an edited guest into its new group and refreshes the list" do
+      patch guest_path(ungrouped_guest), params: { guest: { guest_group_id: guest_group.id } }, headers: turbo_stream_headers
+
+      expect(ungrouped_guest.reload.guest_group).to eq(guest_group)
+      expect(response.body).to include(%(<turbo-stream action="refresh"))
+      expect(flash[:notice]).to eq("Guest updated.")
+    end
+
+    it "takes an edited guest out of its group" do
+      patch guest_path(grouped_guest), params: { guest: { guest_group_id: "" } }, headers: turbo_stream_headers
+
+      expect(grouped_guest.reload.guest_group).to be_nil
+      expect(response.body).to include(%(<turbo-stream action="refresh"))
+    end
+
+    it "replaces the row in place when the group does not change" do
+      patch guest_path(grouped_guest), params: { guest: { rsvp_status: "attending" } }, headers: turbo_stream_headers
+
+      expect(grouped_guest.reload.guest_group).to eq(guest_group)
+      expect(response.body).to include(%(<turbo-stream action="replace" target="#{Views::Guests::Row.dom_id(grouped_guest)}">))
+    end
+
+    it "ignores a group from another event" do
+      outsider_group = create(:guest_group)
+
+      patch guest_path(ungrouped_guest), params: { guest: { guest_group_id: outsider_group.id } }
+
+      expect(ungrouped_guest.reload.guest_group).to be_nil
+    end
+
+    it "moves a dragged guest into the group it was dropped on" do
+      patch reorder_guests_path, params: {
+        guest_group_id: guest_group.id, moved_guest_id: ungrouped_guest.id, guest_ids: [ ungrouped_guest.id, grouped_guest.id ]
+      }
+
+      expect(response).to have_http_status(:no_content)
+      expect(ungrouped_guest.reload.guest_group).to eq(guest_group)
+    end
+
+    it "leaves groups alone when a reorder moves nobody between lists" do
+      patch reorder_guests_path, params: { guest_group_id: "", guest_ids: [ grouped_guest.id, ungrouped_guest.id ] }
+
+      expect(response).to have_http_status(:no_content)
+      expect(grouped_guest.reload.guest_group).to eq(guest_group)
+    end
+
+    it "rejects a drop onto a group from another event" do
+      patch reorder_guests_path, params: { guest_group_id: create(:guest_group).id, moved_guest_id: ungrouped_guest.id, guest_ids: [ ungrouped_guest.id ] }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(ungrouped_guest.reload.guest_group).to be_nil
+    end
+
+    it "keeps the index query count flat as groups are added" do
+      get guests_path
+      baseline = count_queries { get guests_path }
+
+      create_list(:guest_group, 3, event: event).each do |added_group|
+        create(:guest, event: event, guest_group: added_group)
+      end
+
+      expect(count_queries { get guests_path }).to eq(baseline)
+    end
+  end
+
   describe "PATCH /guests/reorder" do
     let!(:first)  { create(:guest, event: event, first_name: "First") }
     let!(:second) { create(:guest, event: event, first_name: "Second") }

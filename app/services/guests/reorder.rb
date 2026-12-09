@@ -4,20 +4,43 @@ module Guests
       def success? = success
     end
 
-    def initialize(event:, guest_ids:)
-      @event     = event
-      @guest_ids = Array(guest_ids).map(&:to_i).uniq
+    def initialize(event:, guest_ids:, moved_guest_id: nil, guest_group_id: nil)
+      @event          = event
+      @guest_ids      = Array(guest_ids).map(&:to_i).uniq
+      @moved_guest_id = moved_guest_id.presence&.to_i
+      @guest_group_id = guest_group_id
     end
 
     def call
-      return Result.new(success: false) if moved_guests.empty?
+      return Result.new(success: false) if moved_guests.empty? || target_group_id == :invalid
 
-      write_positions if changed_positions.any?
+      Guest.transaction do
+        move_into_target_group if regrouped_guest
+        write_positions if changed_positions.any?
+      end
 
       Result.new(success: true)
     end
 
     private
+
+    def regrouped_guest
+      @regrouped_guest ||= moved_guests.find { |guest| guest.id == @moved_guest_id }
+    end
+
+    def target_group_id
+      return @target_group_id if defined?(@target_group_id)
+
+      @target_group_id = if @moved_guest_id.nil? || @guest_group_id.blank?
+        nil
+      else
+        @event.guest_groups.where(id: @guest_group_id).pick(:id) || :invalid
+      end
+    end
+
+    def move_into_target_group
+      @event.guests.where(id: regrouped_guest.id).update_all(guest_group_id: target_group_id)
+    end
 
     def changed_positions
       @changed_positions ||= reordered_guests.each_with_index.filter_map do |guest, index|

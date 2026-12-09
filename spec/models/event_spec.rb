@@ -5,6 +5,7 @@ RSpec.describe Event, type: :model do
     it { should belong_to(:account) }
     it { should have_many(:guests).dependent(:destroy) }
     it { should have_many(:guest_categories).dependent(:destroy) }
+    it { should have_many(:guest_groups).dependent(:destroy) }
     it { should have_many(:entourage_tags).dependent(:destroy) }
     it { should have_many(:supplier_categories).dependent(:destroy) }
     it { should have_many(:checklists).dependent(:destroy) }

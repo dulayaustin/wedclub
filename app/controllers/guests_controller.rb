@@ -26,6 +26,7 @@ class GuestsController < ApplicationController
     render Views::Guests::Index.new(
       guests: sorted_guests,
       categories: current_event.guest_categories,
+      guest_groups: guest_groups,
       rsvp_filter: rsvp_filter,
       rsvp_counts: rsvp_counts,
       plus_one_count: plus_one_count,
@@ -66,7 +67,12 @@ class GuestsController < ApplicationController
   end
 
   def reorder
-    result = Guests::Reorder.new(event: current_event, guest_ids: reorder_params).call
+    result = Guests::Reorder.new(
+      event:          current_event,
+      guest_ids:      reorder_params,
+      moved_guest_id: reorder_move_params[:moved_guest_id],
+      guest_group_id: reorder_move_params[:guest_group_id]
+    ).call
 
     if result.success?
       respond_with_reordered
@@ -84,6 +90,7 @@ class GuestsController < ApplicationController
 
   def respond_with_created(guest)
     notice = "Guest added."
+    return respond_with_refresh(notice) if guest.guest_group
 
     respond_to do |format|
       format.turbo_stream do
@@ -100,6 +107,7 @@ class GuestsController < ApplicationController
 
   def respond_with_updated(guest)
     notice = "Guest updated."
+    return respond_with_refresh(notice) if guest.saved_change_to_guest_group_id?
 
     respond_to do |format|
       format.turbo_stream do
@@ -134,6 +142,16 @@ class GuestsController < ApplicationController
     end
   end
 
+  def respond_with_refresh(notice)
+    respond_to do |format|
+      format.turbo_stream do
+        flash[:notice] = notice
+        render turbo_stream: turbo_stream.refresh(request_id: nil)
+      end
+      format.html { redirect_to index_path, notice: notice }
+    end
+  end
+
   def respond_with_reordered = head(:no_content)
 
   def respond_with_reorder_error = head(:unprocessable_content)
@@ -160,6 +178,7 @@ class GuestsController < ApplicationController
     Views::Guests::Form.new(
       guest: guest,
       categories: current_event.guest_categories,
+      guest_groups: guest_groups,
       sheet_mode: true,
       form_id: Views::Guests::Form.dom_id(guest)
     )
@@ -167,6 +186,10 @@ class GuestsController < ApplicationController
 
   def index_path
     guests_path(current_sort.to_query_params.merge(rsvp_filter_params))
+  end
+
+  def guest_groups
+    current_event.guest_groups.order(:created_at, :id)
   end
 
   def reorderable?
@@ -227,20 +250,34 @@ class GuestsController < ApplicationController
     params.expect(guest_ids: [])
   end
 
+  def reorder_move_params
+    params.permit(:moved_guest_id, :guest_group_id)
+  end
+
   def create_guest_params
-    scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :allow_plus_one ]))
+    scrub_guest_group(
+      scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :guest_group_id, :allow_plus_one ]))
+    )
   end
 
   # RSVP is only assignable on update — it is set from the inline control, never at create time.
   def update_guest_params
     scrub_rsvp_status(
-      scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :allow_plus_one, :rsvp_status ]))
+      scrub_guest_group(
+        scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :guest_group_id, :allow_plus_one, :rsvp_status ]))
+      )
     )
   end
 
   def scrub_category(permitted)
     cat_id = permitted[:guest_category_id]
     permitted.delete(:guest_category_id) if cat_id.present? && !current_event.guest_categories.exists?(cat_id.to_i)
+    permitted
+  end
+
+  def scrub_guest_group(permitted)
+    guest_group_id = permitted[:guest_group_id]
+    permitted.delete(:guest_group_id) if guest_group_id.present? && !current_event.guest_groups.exists?(guest_group_id.to_i)
     permitted
   end
 

@@ -300,6 +300,33 @@ RSpec.describe "Guests", type: :system do
     end
   end
 
+  describe "guest groups", js: true do
+    let!(:guest) { create(:guest, event: event, first_name: "Ana", last_name: "Santos") }
+
+    it "creates a group and shows it as a named box" do
+      visit guests_path
+      click_button "Add Group"
+      fill_in "guest_group_name", with: "Santos Family"
+      within("form##{Views::GuestGroups::Form.dom_id(GuestGroup.new)}") { click_button "Add Group" }
+
+      guest_group = wait_until { event.guest_groups.find_by(name: "Santos Family") }
+      expect(page).to have_css("##{Views::GuestGroups::Legend.dom_id(guest_group)}", text: "Santos Family")
+      expect(page).to have_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)}", text: "No guests in this group yet")
+    end
+
+    it "moves a guest into a group by dragging" do
+      guest_group = create(:guest_group, event: event, name: "Santos Family")
+      visit guests_path
+
+      find("##{Views::Guests::Row.dom_id(guest)} [data-sortable-handle]")
+        .drag_to(find("##{Views::GuestGroups::Section.body_dom_id(guest_group)} tr[data-sortable-placeholder]"), steps: 20)
+
+      wait_until { guest.reload.guest_group == guest_group }
+      expect(page).to have_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)} ##{Views::Guests::Row.dom_id(guest)}")
+      expect(page).to have_no_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)} tr[data-sortable-placeholder]", visible: true)
+    end
+  end
+
   describe "reordering by drag and drop", js: true do
     let!(:first)  { create(:guest, event: event, first_name: "First", last_name: "Guest") }
     let!(:second) { create(:guest, event: event, first_name: "Second", last_name: "Guest") }
