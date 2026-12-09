@@ -68,6 +68,143 @@ RSpec.describe "Guests", type: :request do
     end
   end
 
+  describe "plus one" do
+    def plus_one_row_ids
+      Nokogiri::HTML(response.body).css("tr[id^='guest-plus-one-row-']").map { |row| row["id"] }
+    end
+
+    it "defaults to no plus one" do
+      post guests_path, params: { guest: { first_name: "Bob", last_name: "Jones" } }
+      expect(event.guests.last.allow_plus_one).to be(false)
+    end
+
+    it "allows a plus one at create time" do
+      post guests_path, params: { guest: { first_name: "Bob", last_name: "Jones", allow_plus_one: "1" } }
+      expect(event.guests.last.allow_plus_one).to be(true)
+    end
+
+    it "toggles the plus one on update" do
+      patch guest_path(guest), params: { guest: { allow_plus_one: "1" } }
+      expect(guest.reload.allow_plus_one).to be(true)
+
+      patch guest_path(guest), params: { guest: { allow_plus_one: "0" } }
+      expect(guest.reload.allow_plus_one).to be(false)
+    end
+
+    it "keeps the plus one when the rsvp control submits" do
+      guest.update!(allow_plus_one: true)
+      patch guest_path(guest), params: { guest: { rsvp_status: "attending" } }
+      expect(guest.reload.allow_plus_one).to be(true)
+    end
+
+    it "renders a placeholder row only under guests with a plus one" do
+      with_plus_one = create(:guest, event: event, allow_plus_one: true)
+      create(:guest, event: event)
+
+      get guests_path
+
+      expect(plus_one_row_ids).to eq([ Views::Guests::Row.plus_one_dom_id(with_plus_one) ])
+    end
+
+    it "places the placeholder row directly after its guest" do
+      with_plus_one = create(:guest, event: event, allow_plus_one: true)
+
+      get guests_path
+
+      guest_row = Nokogiri::HTML(response.body).at_css("##{Views::Guests::Row.dom_id(with_plus_one)}")
+      expect(guest_row.next_element["id"]).to eq(Views::Guests::Row.plus_one_dom_id(with_plus_one))
+    end
+
+    it "labels the guest and their placeholder row" do
+      with_plus_one = create(:guest, event: event, allow_plus_one: true)
+      without_plus_one = create(:guest, event: event)
+
+      get guests_path
+
+      document = Nokogiri::HTML(response.body)
+      guest_row = document.at_css("##{Views::Guests::Row.dom_id(with_plus_one)}")
+      plus_one_row = document.at_css("##{Views::Guests::Row.plus_one_dom_id(with_plus_one)}")
+      expect(guest_row.at_css("[aria-label='Has a plus one']").text).to eq("+1")
+      expect(plus_one_row.text.squish).to eq("Plus one of #{with_plus_one.first_name}")
+      expect(document.at_css("##{Views::Guests::Row.dom_id(without_plus_one)} [aria-label='Has a plus one']")).to be_nil
+    end
+
+    it "adds the plus ones to the All count" do
+      create_list(:guest, 2, event: event, allow_plus_one: true)
+      create(:guest, event: event)
+
+      get guests_path
+
+      all_count = Nokogiri::HTML(response.body).at_css("##{Views::Guests::RsvpCount.dom_id("all")}")
+      expect(all_count.text).to eq("3+2")
+      expect(all_count["title"]).to eq("3 guests + 2 plus ones")
+    end
+
+    it "keeps the plus ones out of the RSVP filter counts" do
+      create(:guest, :attending, event: event, allow_plus_one: true)
+
+      get guests_path
+
+      attending_count = Nokogiri::HTML(response.body).at_css("##{Views::Guests::RsvpCount.dom_id("attending")}")
+      expect(attending_count.text).to eq("1")
+    end
+
+    it "shows a bare All count when nobody has a plus one" do
+      create(:guest, event: event)
+
+      get guests_path
+
+      expect(Nokogiri::HTML(response.body).at_css("##{Views::Guests::RsvpCount.dom_id("all")}").text).to eq("1")
+    end
+
+    it "refreshes the All count when a plus one is toggled" do
+      patch guest_path(guest), params: { guest: { allow_plus_one: "1" } }, as: :turbo_stream
+
+      stream = Nokogiri::HTML(response.body).at_css("turbo-stream[action='replace'][target='#{Views::Guests::RsvpCount.dom_id("all")}']")
+      expect(stream.at_css("template").inner_html).to include("1+1")
+    end
+
+    it "drops the border between a guest and their plus one" do
+      with_plus_one = create(:guest, event: event, allow_plus_one: true)
+      without_plus_one = create(:guest, event: event)
+
+      get guests_path
+
+      document = Nokogiri::HTML(response.body)
+      expect(document.at_css("##{Views::Guests::Row.dom_id(with_plus_one)}")["class"].split).to include("border-b-0")
+      expect(document.at_css("##{Views::Guests::Row.dom_id(without_plus_one)}")["class"].split).to include("border-b")
+    end
+
+    it "clears the old placeholder before replacing the row on update" do
+      guest.update!(allow_plus_one: true)
+
+      patch guest_path(guest), params: { guest: { allow_plus_one: "0" } }, as: :turbo_stream
+
+      document = Nokogiri::HTML(response.body)
+      removal = document.at_css("turbo-stream[action='remove'][target='#{Views::Guests::Row.plus_one_dom_id(guest)}']")
+      expect(removal).to be_present
+      expect(response.body).not_to include("id=\"#{Views::Guests::Row.plus_one_dom_id(guest)}\"")
+    end
+
+    it "removes the placeholder with the guest" do
+      guest.update!(allow_plus_one: true)
+
+      delete guest_path(guest), as: :turbo_stream
+
+      document = Nokogiri::HTML(response.body)
+      expect(document.at_css("turbo-stream[action='remove'][target='#{Views::Guests::Row.plus_one_dom_id(guest)}']")).to be_present
+    end
+
+    it "renders the switch on the form" do
+      guest.update!(allow_plus_one: true)
+
+      get edit_guest_path(guest), headers: { "Turbo-Frame" => Views::Guests::Form.frame_id(guest) }
+
+      switch = Nokogiri::HTML(response.body).at_css("input[type='checkbox'][name='guest[allow_plus_one]']")
+      expect(switch["checked"]).to be_present
+    end
+  end
+
   def count_queries
     count = 0
     subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |_, _, _, _, payload|

@@ -4,6 +4,7 @@
 #
 #  id                :bigint           not null, primary key
 #  age_group         :integer
+#  allow_plus_one    :boolean          default(FALSE), not null
 #  first_name        :string           not null
 #  guest_of          :integer
 #  last_name         :string           not null

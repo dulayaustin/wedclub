@@ -27,6 +27,7 @@ class GuestsController < ApplicationController
       categories: current_event.guest_categories,
       rsvp_filter: rsvp_filter,
       rsvp_counts: rsvp_counts,
+      plus_one_count: plus_one_count,
       sort: current_sort,
       reorderable: reorderable?
     )
@@ -102,6 +103,7 @@ class GuestsController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
+          turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest)),
           replace_view(Views::Guests::Row.dom_id(guest), row_view(guest)),
           *rsvp_count_streams,
           toast_stream(notice)
@@ -116,7 +118,10 @@ class GuestsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        streams = [ turbo_stream.remove(Views::Guests::Row.dom_id(guest)) ]
+        streams = [
+          turbo_stream.remove(Views::Guests::Row.dom_id(guest)),
+          turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest))
+        ]
         if current_event.guests.empty?
           streams << append_view(Views::Guests::Index.table_body_dom_id, Views::Guests::EmptyRow.new)
         end
@@ -202,11 +207,18 @@ class GuestsController < ApplicationController
     }
   end
 
+  def plus_one_count
+    current_event.guests.where(allow_plus_one: true).count
+  end
+
   # Each count is replaced on its own so the active filter link keeps its styling —
   # an RSVP change carries no rsvp param to rebuild the bar from.
   def rsvp_count_streams
     rsvp_counts.map do |filter, count|
-      replace_view(Views::Guests::RsvpCount.dom_id(filter), Views::Guests::RsvpCount.new(filter: filter, count: count))
+      replace_view(
+        Views::Guests::RsvpCount.dom_id(filter),
+        Views::Guests::RsvpCount.new(filter: filter, count: count, plus_one_count: filter == "all" ? plus_one_count : 0)
+      )
     end
   end
 
@@ -215,13 +227,13 @@ class GuestsController < ApplicationController
   end
 
   def create_guest_params
-    scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id ]))
+    scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :allow_plus_one ]))
   end
 
   # RSVP is only assignable on update — it is set from the inline control, never at create time.
   def update_guest_params
     scrub_rsvp_status(
-      scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :rsvp_status ]))
+      scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :allow_plus_one, :rsvp_status ]))
     )
   end
 

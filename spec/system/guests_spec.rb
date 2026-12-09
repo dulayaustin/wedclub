@@ -313,5 +313,18 @@ RSpec.describe "Guests", type: :system do
 
       wait_until { event.guests.order(:position, id: :desc).pluck(:first_name) == %w[First Second] }
     end
+
+    it "keeps a plus one row under its guest" do
+      first.update!(allow_plus_one: true)
+
+      visit guests_path
+      expect(page).to have_css("##{Views::Guests::Row.plus_one_dom_id(first)}")
+
+      find("##{Views::Guests::Row.dom_id(first)} [data-sortable-handle]")
+        .drag_to(find("##{Views::Guests::Row.dom_id(second)}"), steps: 20)
+
+      wait_until { event.guests.order(:position, id: :desc).pluck(:first_name) == %w[First Second] }
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(first)} + ##{Views::Guests::Row.plus_one_dom_id(first)}")
+    end
   end
 end

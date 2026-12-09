@@ -3,6 +3,8 @@
 class Views::Guests::Row < Views::Base
   def self.dom_id(guest) = "guest-row-#{guest.id}"
 
+  def self.plus_one_dom_id(guest) = "guest-plus-one-row-#{guest.id}"
+
   MENU_ITEM_CLASS = "flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 " \
                     "text-sm hover:bg-accent hover:text-accent-foreground aria-selected:bg-accent aria-selected:text-accent-foreground"
   MENU_ITEM_DATA = { ruby_ui__dropdown_menu_target: "menuItem" }.freeze
@@ -29,13 +31,14 @@ class Views::Guests::Row < Views::Base
   end
 
   def view_template
-    TableRow(id: self.class.dom_id(@guest), data: { id: @guest.id }) do
+    TableRow(id: self.class.dom_id(@guest), data: { id: @guest.id }, class: ("border-b-0" if @guest.allow_plus_one?)) do
       render_drag_handle
       TableCell(class: "w-px align-middle") { render_rsvp }
       TableCell(class: "align-top lg:align-middle") do
         div(class: "font-medium lg:font-normal") do
           plain @guest.first_name
           span(class: "lg:hidden") { " #{@guest.last_name}" }
+          plus_one_badge
         end
 
         div(class: "lg:hidden mt-1 flex flex-wrap items-center gap-1") do
@@ -58,9 +61,34 @@ class Views::Guests::Row < Views::Base
         render_actions
       end
     end
+
+    render_plus_one_row if @guest.allow_plus_one?
   end
 
   private
+
+  def render_plus_one_row
+    TableRow(
+      id: self.class.plus_one_dom_id(@guest),
+      data: { sortable_companion_of: @guest.id },
+      class: "hover:bg-transparent"
+    ) do
+      TableCell(class: "w-px")
+      TableCell(class: "w-px align-middle") do
+        span(
+          title: plus_one_label,
+          class: "flex max-w-40 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground"
+        ) do
+          heroicon "user-plus", variant: :outline, options: { class: "size-3.5 shrink-0", aria: { hidden: "true" } }
+          span(class: "truncate") { plus_one_label }
+        end
+      end
+      TableCell { Skeleton(class: "h-4 w-24", aria: { hidden: "true" }) }
+      TableCell(class: "hidden lg:table-cell") { Skeleton(class: "h-4 w-28", aria: { hidden: "true" }) }
+      4.times { TableCell(class: "hidden lg:table-cell") }
+      TableCell
+    end
+  end
 
   def render_rsvp
     limited_access? ? render_rsvp_status : render_rsvp_control
@@ -245,6 +273,15 @@ class Views::Guests::Row < Views::Base
         end
       end
     end
+  end
+
+  def plus_one_label = "Plus one of #{@guest.first_name}"
+
+  def plus_one_badge
+    return unless @guest.allow_plus_one?
+
+    whitespace
+    Badge(variant: :primary, size: :sm, class: "align-middle", aria: { label: "Has a plus one" }) { "+1" }
   end
 
   def age_group_badge

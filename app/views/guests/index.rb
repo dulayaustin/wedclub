@@ -18,12 +18,13 @@ class Views::Guests::Index < Views::Base
     [ "Category", "category" ]
   ].freeze
 
-  def initialize(guests:, categories:, sort:, rsvp_filter: "all", rsvp_counts: {}, reorderable: false)
+  def initialize(guests:, categories:, sort:, rsvp_filter: "all", rsvp_counts: {}, plus_one_count: 0, reorderable: false)
     @guests = guests
     @categories = categories
     @sort = sort
     @rsvp_filter = rsvp_filter
     @rsvp_counts = rsvp_counts
+    @plus_one_count = plus_one_count
     @reorderable = reorderable
   end
 
@@ -82,7 +83,11 @@ class Views::Guests::Index < Views::Base
             size: :sm
           ) do
             plain label
-            render Views::Guests::RsvpCount.new(filter: value, count: @rsvp_counts.fetch(value, 0))
+            render Views::Guests::RsvpCount.new(
+              filter: value,
+              count: @rsvp_counts.fetch(value, 0),
+              plus_one_count: value == "all" ? @plus_one_count : 0
+            )
           end
         end
       end
