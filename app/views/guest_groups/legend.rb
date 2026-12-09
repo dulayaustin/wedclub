@@ -1,0 +1,81 @@
+# frozen_string_literal: true
+
+class Views::GuestGroups::Legend < Views::Base
+  def self.dom_id(guest_group) = "guest-group-#{guest_group.id}-legend"
+
+  def initialize(guest_group:)
+    @guest_group = guest_group
+  end
+
+  def view_template
+    tbody(id: self.class.dom_id(@guest_group)) do
+      tr do
+        td(colspan: "9", class: "relative h-10 p-0") do
+          div(class: "absolute inset-x-3 bottom-0 z-10 flex translate-y-1/2 items-center justify-between gap-2") do
+            h3(class: "truncate bg-background px-2 text-sm font-semibold text-primary") { @guest_group.name }
+            render_actions unless limited_access?
+          end
+        end
+      end
+    end
+  end
+
+  private
+
+  def render_actions
+    div(class: "flex shrink-0 items-center gap-0.5 bg-background px-1") do
+      edit_sheet
+      delete_dialog
+    end
+  end
+
+  def edit_sheet
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::GuestGroups::Form.frame_id(@guest_group),
+      src:      edit_guest_group_path(@guest_group),
+      title:    "Edit Group"
+    ) do
+      SheetTrigger do
+        Tooltip do
+          TooltipTrigger do
+            Button(variant: :ghost, size: :sm, icon: true, class: "size-7", aria: { label: "Edit group #{@guest_group.name}" }) do
+              heroicon "pencil-square", variant: :outline, options: { class: "size-4" }
+            end
+          end
+          TooltipContent { "Edit group" }
+        end
+      end
+    end
+  end
+
+  def delete_dialog
+    AlertDialog do
+      AlertDialogTrigger do
+        Tooltip do
+          TooltipTrigger do
+            Button(variant: :ghost, size: :sm, icon: true, class: "size-7 text-destructive hover:text-destructive",
+                   aria: { label: "Delete group #{@guest_group.name}" }) do
+              heroicon "trash", variant: :outline, options: { class: "size-4" }
+            end
+          end
+          TooltipContent { "Delete group" }
+        end
+      end
+      AlertDialogContent do
+        AlertDialogHeader do
+          AlertDialogTitle { "Delete group?" }
+          AlertDialogDescription { "\"#{@guest_group.name}\" will be deleted. Its guests are kept and moved out of the group." }
+        end
+        AlertDialogFooter do
+          AlertDialogCancel(size: :sm) { "Cancel" }
+          Form(action: guest_group_path(@guest_group), method: :post,
+               data: { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }) do
+            input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+            input(type: :hidden, name: "_method", value: "delete")
+            Button(type: :submit, variant: :destructive, size: :sm) { "Delete" }
+          end
+        end
+      end
+    end
+  end
+end

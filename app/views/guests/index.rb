@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class Views::Guests::Index < Views::Base
+  include Views::Guests::SortableList
+
+  UNGROUPED_MESSAGE = "No ungrouped guests. Drag a guest here to take it out of its group."
+
+  def self.table_dom_id = "guests-table"
+
   def self.table_body_dom_id = "guests-table-body"
 
   FILTERS = [
@@ -19,9 +25,10 @@ class Views::Guests::Index < Views::Base
     [ "Tags", "tags" ]
   ].freeze
 
-  def initialize(guests:, categories:, sort:, rsvp_filter: "all", rsvp_counts: {}, plus_one_count: 0, reorderable: false)
-    @guests = guests
+  def initialize(guests:, categories:, guest_groups:, sort:, rsvp_filter: "all", rsvp_counts: {}, plus_one_count: 0, reorderable: false)
+    @guests = guests.to_a
     @categories = categories
+    @guest_groups = guest_groups.to_a
     @sort = sort
     @rsvp_filter = rsvp_filter
     @rsvp_counts = rsvp_counts
@@ -30,10 +37,10 @@ class Views::Guests::Index < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new(title: "Guest List", actions: (method(:render_add_sheet) unless limited_access?)) do
+    render Views::Layouts::Sidebar::Event.new(title: "Guest List", actions: (method(:render_add_sheets) unless limited_access?)) do
       render_filters
 
-      Table do
+      Table(id: self.class.table_dom_id) do
         TableHeader(class: "hidden lg:table-header-group") do
           TableRow do
             TableHead(class: "w-px") do
@@ -47,13 +54,20 @@ class Views::Guests::Index < Views::Base
           end
         end
         TableBody(id: self.class.table_body_dom_id, data: table_body_data) do
-          if @guests.any?
-            @guests.each do |guest|
-              render Views::Guests::Row.new(guest: guest, reorderable: @reorderable)
-            end
-          else
-            render Views::Guests::EmptyRow.new(**empty_row_args)
+          guests_in_group(nil).each do |guest|
+            render Views::Guests::Row.new(guest: guest, reorderable: @reorderable)
           end
+          render Views::Guests::EmptyRow.new(**empty_row_args) if @guests.empty?
+          render Views::GuestGroups::PlaceholderRow.new(message: UNGROUPED_MESSAGE) if @guest_groups.any?
+        end
+
+        @guest_groups.each do |guest_group|
+          render Views::GuestGroups::Section.new(
+            guest_group:   guest_group,
+            guests:        guests_in_group(guest_group.id),
+            reorderable:   @reorderable,
+            **group_empty_message_args
+          )
         end
       end
     end
@@ -61,16 +75,33 @@ class Views::Guests::Index < Views::Base
 
   private
 
-  def render_add_sheet
-    render Views::Shared::SheetFrame.new(
-      frame_id: Views::Guests::Form.frame_id(Guest.new),
-      src:      new_guest_path,
-      title:    "Add Guest"
-    ) do
-      SheetTrigger do
-        Button(variant: :primary) { "Add Guest" }
+  def render_add_sheets
+    div(class: "flex items-center gap-2") do
+      render Views::Shared::SheetFrame.new(
+        frame_id: Views::GuestGroups::Form.frame_id(GuestGroup.new),
+        src:      new_guest_group_path,
+        title:    "Add Group"
+      ) do
+        SheetTrigger do
+          Button(variant: :outline) { "Add Group" }
+        end
+      end
+
+      render Views::Shared::SheetFrame.new(
+        frame_id: Views::Guests::Form.frame_id(Guest.new),
+        src:      new_guest_path,
+        title:    "Add Guest"
+      ) do
+        SheetTrigger do
+          Button(variant: :primary) { "Add Guest" }
+        end
       end
     end
+  end
+
+  def guests_in_group(guest_group_id)
+    @guests_by_group ||= @guests.group_by(&:guest_group_id)
+    @guests_by_group.fetch(guest_group_id, [])
   end
 
   def render_filters
@@ -130,7 +161,7 @@ class Views::Guests::Index < Views::Base
   def table_body_data
     return {} unless @reorderable
 
-    { controller: "sortable", sortable_url_value: reorder_guests_path, sortable_ids_param_value: "guest_ids[]" }
+    sortable_list_data(nil)
   end
 
   def sortable_head(label, column)
@@ -156,5 +187,11 @@ class Views::Guests::Index < Views::Base
     return {} if @rsvp_filter == "all"
 
     { message: "No guests match this filter." }
+  end
+
+  def group_empty_message_args
+    return {} if @rsvp_filter == "all"
+
+    { empty_message: "No guests in this group match this filter." }
   end
 end

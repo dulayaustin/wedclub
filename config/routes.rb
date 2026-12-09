@@ -66,6 +66,7 @@ Rails.application.routes.draw do
     collection { patch :reorder }
     resource :entourage_tags, only: [ :show, :edit, :update ], module: :guests
   end
+  resources :guest_groups, only: [ :new, :edit, :create, :update, :destroy ]
   resources :guest_categories, only: [ :new, :edit, :create, :update, :destroy ]
   resources :entourage_tags, only: [ :new, :edit, :create, :update, :destroy ] do
     resource :color, only: [ :edit, :update ], module: :entourage_tags

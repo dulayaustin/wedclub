@@ -5,9 +5,10 @@ class Views::Guests::Form < Views::Base
 
   def self.frame_id(guest) = "#{dom_id(guest)}-frame"
 
-  def initialize(guest:, categories:, sheet_mode: false, form_id: nil)
+  def initialize(guest:, categories:, guest_groups:, sheet_mode: false, form_id: nil)
     @guest = guest
     @categories = categories
+    @guest_groups = guest_groups
     @sheet_mode = sheet_mode
     @form_id = form_id
   end
@@ -102,6 +103,25 @@ class Views::Guests::Form < Views::Base
           end
         end
         FormFieldError { @guest.errors[:guest_category].first }
+      end
+
+      FormField do
+        FormFieldLabel { "Group" }
+        Select do
+          SelectInput(name: "guest[guest_group_id]", value: @guest.guest_group_id.to_s, id: "guest_group")
+          SelectTrigger do
+            SelectValue(placeholder: "No group", id: "guest_group") { @guest.guest_group&.name }
+          end
+          SelectContent(outlet_id: "guest_group") do
+            SelectGroup do
+              SelectItem(value: "") { "No group" }
+              @guest_groups.each do |guest_group|
+                SelectItem(value: guest_group.id.to_s) { guest_group.name }
+              end
+            end
+          end
+        end
+        FormFieldError { @guest.errors[:guest_group].first }
       end
 
       FormField do

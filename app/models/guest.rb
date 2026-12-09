@@ -15,20 +15,24 @@
 #  updated_at        :datetime         not null
 #  event_id          :bigint           not null
 #  guest_category_id :bigint
+#  guest_group_id    :bigint
 #
 # Indexes
 #
 #  index_guests_on_event_id               (event_id)
 #  index_guests_on_event_id_and_position  (event_id,position)
 #  index_guests_on_guest_category_id      (guest_category_id)
+#  index_guests_on_guest_group_id         (guest_group_id)
 #
 # Foreign Keys
 #
 #  fk_rails_...  (event_id => events.id)
+#  fk_rails_...  (guest_group_id => guest_groups.id) ON DELETE => nullify
 #
 class Guest < ApplicationRecord
   belongs_to :event
   belongs_to :guest_category, optional: true
+  belongs_to :guest_group, optional: true
   has_many :guest_entourage_tags, dependent: :destroy
   has_many :entourage_tags, through: :guest_entourage_tags
 

@@ -15,8 +15,7 @@ export default class extends Controller {
       // and drivable from a system spec.
       forceFallback: true,
       onEnd: (event) => {
-        this.reattachCompanions(event.from)
-        this.reattachCompanions(event.to)
+        this.reattachCompanions(event.from, event.to)
         this.persist(event)
       }
     })
@@ -59,10 +58,13 @@ export default class extends Controller {
     }
   }
 
-  reattachCompanions(list) {
-    list.querySelectorAll("[data-sortable-companion-of]").forEach((companion) => {
-      const owner = list.querySelector(`[data-id="${companion.dataset.sortableCompanionOf}"]`)
-      owner?.after(companion)
+  reattachCompanions(...lists) {
+    lists.forEach((list) => {
+      list.querySelectorAll("[data-sortable-companion-of]").forEach((companion) => {
+        const ownerSelector = `[data-id="${companion.dataset.sortableCompanionOf}"]`
+        const owner = lists.map((candidate) => candidate.querySelector(ownerSelector)).find(Boolean)
+        owner?.after(companion)
+      })
     })
   }
 
