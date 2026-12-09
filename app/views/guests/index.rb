@@ -15,7 +15,8 @@ class Views::Guests::Index < Views::Base
     [ "Last Name", "last_name" ],
     [ "Age Group", "age_group" ],
     [ "Guest Of", "guest_of" ],
-    [ "Category", "category" ]
+    [ "Category", "category" ],
+    [ "Tags", "tags" ]
   ].freeze
 
   def initialize(guests:, categories:, sort:, rsvp_filter: "all", rsvp_counts: {}, reorderable: false)
@@ -39,7 +40,6 @@ class Views::Guests::Index < Views::Base
             end
             TableHead(class: "w-px") { "RSVP" }
             SORT_COLUMNS.each { |label, column| sortable_head(label, column) }
-            TableHead { "Tags" }
             TableHead(class: "w-px") do
               span(class: "sr-only") { "Actions" }
             end

@@ -44,6 +44,17 @@ class Guest < ApplicationRecord
   before_create :set_position_to_first
   before_save :stamp_rsvp_at, if: :rsvp_status_changed?
 
+  def self.first_entourage_tag_name
+    first_entourage_tag = EntourageTag
+      .joins(:guest_entourage_tags)
+      .where(GuestEntourageTag.arel_table[:guest_id].eq(arel_table[:id]))
+      .order(:id)
+      .limit(1)
+      .select(:name)
+
+    Arel::Nodes::Grouping.new(first_entourage_tag.arel)
+  end
+
   def replied? = !rsvp_no_reply?
 
   private
