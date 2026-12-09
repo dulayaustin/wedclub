@@ -4,6 +4,7 @@ class Views::Guests::Index < Views::Base
   include Views::Guests::SortableList
 
   UNGROUPED_MESSAGE = "No ungrouped guests. Drag a guest here to take it out of its group."
+  STATIC_UNGROUPED_MESSAGE = "No ungrouped guests."
 
   def self.table_dom_id = "guests-table"
 
@@ -58,7 +59,7 @@ class Views::Guests::Index < Views::Base
             render Views::Guests::Row.new(guest: guest, reorderable: @reorderable)
           end
           render Views::Guests::EmptyRow.new(**empty_row_args) if @guests.empty?
-          render Views::GuestGroups::PlaceholderRow.new(message: UNGROUPED_MESSAGE) if @guest_groups.any?
+          render Views::GuestGroups::PlaceholderRow.new(message: ungrouped_message) if @guest_groups.any?
         end
 
         @guest_groups.each do |guest_group|
@@ -188,6 +189,8 @@ class Views::Guests::Index < Views::Base
 
     { message: "No guests match this filter." }
   end
+
+  def ungrouped_message = @reorderable ? UNGROUPED_MESSAGE : STATIC_UNGROUPED_MESSAGE
 
   def group_empty_message_args
     return {} if @rsvp_filter == "all"

@@ -55,10 +55,15 @@ class GuestGroupsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [
-          append_view(Views::Guests::Index.table_dom_id, Views::GuestGroups::Section.new(guest_group: guest_group)),
-          toast_stream(notice)
-        ]
+        streams = [ append_view(Views::Guests::Index.table_dom_id, Views::GuestGroups::Section.new(guest_group: guest_group)) ]
+        if current_event.guest_groups.one?
+          streams << append_view(
+            Views::Guests::Index.table_body_dom_id,
+            Views::GuestGroups::PlaceholderRow.new(message: Views::Guests::Index::UNGROUPED_MESSAGE)
+          )
+        end
+        streams << toast_stream(notice)
+        render turbo_stream: streams
       end
       format.html { redirect_to guests_path, notice: notice }
     end

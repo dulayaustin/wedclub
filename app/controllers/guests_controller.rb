@@ -67,7 +67,12 @@ class GuestsController < ApplicationController
   end
 
   def reorder
-    result = Guests::Reorder.new(event: current_event, guest_ids: reorder_params, guest_group_id: reorder_group_param).call
+    result = Guests::Reorder.new(
+      event:          current_event,
+      guest_ids:      reorder_params,
+      moved_guest_id: reorder_move_params[:moved_guest_id],
+      guest_group_id: reorder_move_params[:guest_group_id]
+    ).call
 
     if result.success?
       respond_with_reordered
@@ -85,12 +90,13 @@ class GuestsController < ApplicationController
 
   def respond_with_created(guest)
     notice = "Guest added."
+    return respond_with_refresh(notice) if guest.guest_group
 
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::Guests::EmptyRow.dom_id),
-          prepend_view(list_dom_id(guest), row_view(guest)),
+          prepend_view(Views::Guests::Index.table_body_dom_id, row_view(guest)),
           *rsvp_count_streams,
           toast_stream(notice)
         ]
@@ -101,12 +107,13 @@ class GuestsController < ApplicationController
 
   def respond_with_updated(guest)
     notice = "Guest updated."
+    return respond_with_refresh(notice) if guest.saved_change_to_guest_group_id?
 
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest)),
-          *row_placement_streams(guest),
+          replace_view(Views::Guests::Row.dom_id(guest), row_view(guest)),
           *rsvp_count_streams,
           toast_stream(notice)
         ]
@@ -135,6 +142,16 @@ class GuestsController < ApplicationController
     end
   end
 
+  def respond_with_refresh(notice)
+    respond_to do |format|
+      format.turbo_stream do
+        flash[:notice] = notice
+        render turbo_stream: turbo_stream.refresh(request_id: nil)
+      end
+      format.html { redirect_to index_path, notice: notice }
+    end
+  end
+
   def respond_with_reordered = head(:no_content)
 
   def respond_with_reorder_error = head(:unprocessable_content)
@@ -153,23 +170,8 @@ class GuestsController < ApplicationController
 
   def sheet_frame_fallback_path = index_path
 
-  def row_placement_streams(guest)
-    return [ replace_view(Views::Guests::Row.dom_id(guest), row_view(guest)) ] unless guest.saved_change_to_guest_group_id?
-
-    [
-      turbo_stream.remove(Views::Guests::Row.dom_id(guest)),
-      prepend_view(list_dom_id(guest), row_view(guest))
-    ]
-  end
-
   def row_view(guest)
     Views::Guests::Row.new(guest: guest, reorderable: reorderable?)
-  end
-
-  def list_dom_id(guest)
-    return Views::Guests::Index.table_body_dom_id unless guest.guest_group
-
-    Views::GuestGroups::Section.body_dom_id(guest.guest_group)
   end
 
   def form_view(guest)
@@ -248,8 +250,8 @@ class GuestsController < ApplicationController
     params.expect(guest_ids: [])
   end
 
-  def reorder_group_param
-    params[:guest_group_id]
+  def reorder_move_params
+    params.permit(:moved_guest_id, :guest_group_id)
   end
 
   def create_guest_params

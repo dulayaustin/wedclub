@@ -4,14 +4,15 @@ class Views::GuestGroups::Section < Views::Base
   include Views::Guests::SortableList
 
   EMPTY_MESSAGE = "No guests in this group yet. Drag a guest here or pick this group when editing a guest."
+  STATIC_EMPTY_MESSAGE = "No guests in this group yet."
 
   def self.body_dom_id(guest_group) = "guest-group-#{guest_group.id}"
 
-  def initialize(guest_group:, guests: [], reorderable: true, empty_message: EMPTY_MESSAGE)
+  def initialize(guest_group:, guests: [], reorderable: true, empty_message: nil)
     @guest_group = guest_group
     @guests = guests
     @reorderable = reorderable
-    @empty_message = empty_message
+    @empty_message = empty_message || (reorderable ? EMPTY_MESSAGE : STATIC_EMPTY_MESSAGE)
   end
 
   def view_template

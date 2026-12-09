@@ -3,7 +3,7 @@ import { Turbo } from "@hotwired/turbo-rails"
 import Sortable from "sortablejs"
 
 export default class extends Controller {
-  static values = { url: String, group: String, groupId: String, groupParam: String, idsParam: String }
+  static values = { url: String, group: String, groupId: String, groupParam: String, movedParam: String, idsParam: String }
 
   connect() {
     this.sortable = Sortable.create(this.element, {
@@ -32,11 +32,17 @@ export default class extends Controller {
     if (event.from === event.to && event.oldIndex === event.newIndex) return
 
     const list = event.to
-    const { sortableUrlValue: url, sortableGroupParamValue: groupParam, sortableIdsParamValue: idsParam } = list.dataset
+    const {
+      sortableUrlValue: url,
+      sortableGroupParamValue: groupParam,
+      sortableMovedParamValue: movedParam,
+      sortableIdsParamValue: idsParam
+    } = list.dataset
     const itemIds = Array.from(list.querySelectorAll("[data-id]"), (row) => row.dataset.id)
 
     const body = new URLSearchParams()
     if (groupParam) body.append(groupParam, list.dataset.sortableGroupIdValue ?? "")
+    if (movedParam && event.from !== event.to) body.append(movedParam, event.item.dataset.id)
     itemIds.forEach((id) => body.append(idsParam, id))
 
     const response = await fetch(url, {

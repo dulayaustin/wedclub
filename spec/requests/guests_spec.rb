@@ -740,26 +740,27 @@ RSpec.describe "Guests", type: :request do
       expect(response.body).to include("Santos Family")
     end
 
-    it "adds a new guest straight into the chosen group" do
+    it "adds a new guest straight into the chosen group and refreshes the list" do
       post guests_path, params: { guest: { first_name: "Ana", last_name: "Santos", guest_group_id: guest_group.id } }, headers: turbo_stream_headers
 
       expect(event.guests.find_by(first_name: "Ana").guest_group).to eq(guest_group)
-      expect(response.body).to include(%(<turbo-stream action="prepend" target="#{Views::GuestGroups::Section.body_dom_id(guest_group)}">))
+      expect(response.body).to include(%(<turbo-stream action="refresh"))
+      expect(flash[:notice]).to eq("Guest added.")
     end
 
-    it "moves an edited guest into its new group" do
+    it "moves an edited guest into its new group and refreshes the list" do
       patch guest_path(ungrouped_guest), params: { guest: { guest_group_id: guest_group.id } }, headers: turbo_stream_headers
 
       expect(ungrouped_guest.reload.guest_group).to eq(guest_group)
-      expect(response.body).to include(%(<turbo-stream action="remove" target="#{Views::Guests::Row.dom_id(ungrouped_guest)}">))
-      expect(response.body).to include(%(<turbo-stream action="prepend" target="#{Views::GuestGroups::Section.body_dom_id(guest_group)}">))
+      expect(response.body).to include(%(<turbo-stream action="refresh"))
+      expect(flash[:notice]).to eq("Guest updated.")
     end
 
     it "takes an edited guest out of its group" do
       patch guest_path(grouped_guest), params: { guest: { guest_group_id: "" } }, headers: turbo_stream_headers
 
       expect(grouped_guest.reload.guest_group).to be_nil
-      expect(response.body).to include(%(<turbo-stream action="prepend" target="#{Views::Guests::Index.table_body_dom_id}">))
+      expect(response.body).to include(%(<turbo-stream action="refresh"))
     end
 
     it "replaces the row in place when the group does not change" do
@@ -778,14 +779,23 @@ RSpec.describe "Guests", type: :request do
     end
 
     it "moves a dragged guest into the group it was dropped on" do
-      patch reorder_guests_path, params: { guest_group_id: guest_group.id, guest_ids: [ ungrouped_guest.id, grouped_guest.id ] }
+      patch reorder_guests_path, params: {
+        guest_group_id: guest_group.id, moved_guest_id: ungrouped_guest.id, guest_ids: [ ungrouped_guest.id, grouped_guest.id ]
+      }
 
       expect(response).to have_http_status(:no_content)
       expect(ungrouped_guest.reload.guest_group).to eq(guest_group)
     end
 
+    it "leaves groups alone when a reorder moves nobody between lists" do
+      patch reorder_guests_path, params: { guest_group_id: "", guest_ids: [ grouped_guest.id, ungrouped_guest.id ] }
+
+      expect(response).to have_http_status(:no_content)
+      expect(grouped_guest.reload.guest_group).to eq(guest_group)
+    end
+
     it "rejects a drop onto a group from another event" do
-      patch reorder_guests_path, params: { guest_group_id: create(:guest_group).id, guest_ids: [ ungrouped_guest.id ] }
+      patch reorder_guests_path, params: { guest_group_id: create(:guest_group).id, moved_guest_id: ungrouped_guest.id, guest_ids: [ ungrouped_guest.id ] }
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(ungrouped_guest.reload.guest_group).to be_nil

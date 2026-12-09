@@ -27,6 +27,20 @@ RSpec.describe "Guest groups", type: :request do
       expect(response.body).to include(%(action="toast"))
     end
 
+    it "gives the ungrouped list a drop target when the first group is created" do
+      post guest_groups_path, params: { guest_group: { name: "Santos Family" } }, headers: turbo_stream_headers
+
+      expect(response.body).to include(%(<turbo-stream action="append" target="#{Views::Guests::Index.table_body_dom_id}">))
+    end
+
+    it "adds no second drop target to the ungrouped list for a later group" do
+      create(:guest_group, event: event)
+
+      post guest_groups_path, params: { guest_group: { name: "Santos Family" } }, headers: turbo_stream_headers
+
+      expect(response.body).not_to include(%(target="#{Views::Guests::Index.table_body_dom_id}"))
+    end
+
     it "keeps the sheet open with an error when the name is blank" do
       post guest_groups_path, params: { guest_group: { name: "" } }, headers: turbo_stream_headers
 
