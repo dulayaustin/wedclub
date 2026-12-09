@@ -73,7 +73,8 @@ class EntourageTagsController < ApplicationController
         render turbo_stream: [
           replace_view(
             Views::EntourageTags::Row.dom_id(entourage_tag),
-            Views::EntourageTags::Row.new(entourage_tag: entourage_tag)
+            Views::EntourageTags::Row.new(entourage_tag: entourage_tag),
+            method: :morph
           ),
           toast_stream(notice)
         ]

@@ -73,7 +73,8 @@ class ChecklistsController < ApplicationController
         render turbo_stream: [
           replace_view(
             Views::Checklists::Row.dom_id(checklist),
-            Views::Checklists::Row.new(checklist: checklist)
+            Views::Checklists::Row.new(checklist: checklist),
+            method: :morph
           ),
           toast_stream(notice)
         ]
