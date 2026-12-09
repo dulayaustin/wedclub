@@ -32,19 +32,23 @@ const holdMorph = (element, newElement) => {
   heldMorphs.set(element, newElement instanceof Element ? newElement.cloneNode(true) : HELD_REMOVAL)
 }
 
-const rewireAria = (root) => {
-  const controllerElements = [root, ...root.querySelectorAll(ARIA_WIRED_SELECTOR)]
-  controllerElements.forEach((controllerElement) => {
-    ARIA_WIRED_CONTROLLERS.forEach((identifier) => {
-      if (!controllerElement.matches(`[data-controller~='${identifier}']`)) return
-      const controller = window.Stimulus?.getControllerForElementAndIdentifier(controllerElement, identifier)
-      if (typeof controller?.wireAria === "function") {
-        controller.wireAria()
-      } else if (typeof controller?.wireTrigger === "function") {
-        controller.triggerTargets.forEach((trigger) => controller.wireTrigger(trigger))
-      }
-    })
+const rewireAria = (controllerElement) => {
+  ARIA_WIRED_CONTROLLERS.forEach((identifier) => {
+    if (!controllerElement.isConnected || !controllerElement.matches(`[data-controller~='${identifier}']`)) return
+    const controller = window.Stimulus?.getControllerForElementAndIdentifier(controllerElement, identifier)
+    if (typeof controller?.wireAria === "function") {
+      controller.wireAria()
+    } else if (typeof controller?.wireTrigger === "function") {
+      controller.triggerTargets.forEach((trigger) => controller.wireTrigger(trigger))
+    }
   })
+}
+
+const morphedAriaRoots = new Set()
+
+const rewireMorphedAriaRoots = () => {
+  morphedAriaRoots.forEach(rewireAria)
+  morphedAriaRoots.clear()
 }
 
 const releaseHeldMorphs = () => {
@@ -57,7 +61,6 @@ const releaseHeldMorphs = () => {
       element.remove()
     } else {
       Turbo.morphElements(element, newElement)
-      if (element.isConnected) rewireAria(element.closest(ARIA_WIRED_SELECTOR) ?? element)
     }
   })
 }
@@ -68,6 +71,13 @@ document.addEventListener("turbo:before-morph-element", (event) => {
     event.preventDefault()
     holdMorph(event.target, event.detail?.newElement)
   }
+})
+
+document.addEventListener("turbo:morph-element", (event) => {
+  const ariaRoot = event.target instanceof Element ? event.target.closest(ARIA_WIRED_SELECTOR) : null
+  if (!ariaRoot) return
+  if (morphedAriaRoots.size === 0) queueMicrotask(rewireMorphedAriaRoots)
+  morphedAriaRoots.add(ariaRoot)
 })
 
 document.addEventListener("close", (event) => {
