@@ -21,8 +21,8 @@ RSpec.describe "EventSuppliers payment terms", type: :system, js: true do
   end
 
   def close_contract_sheet
-    find("button[data-action*='ruby-ui--sheet-content#close']").click
-    expect(page).to have_no_css("[data-controller~='ruby-ui--sheet-content']")
+    find("dialog[open] button[data-slot='sheet-close']").click
+    expect(page).to have_no_css("dialog[data-slot='sheet-content'][open]")
   end
 
   it "adds payment terms via the Add Payment Term modal" do

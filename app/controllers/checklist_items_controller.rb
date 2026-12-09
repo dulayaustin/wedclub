@@ -121,7 +121,7 @@ class ChecklistItemsController < ApplicationController
   def sheet_frame_fallback_path = checklist_path(@checklist || @checklist_item.checklist)
 
   def replace_body(checklist)
-    replace_view(Views::Checklists::Body.dom_id(checklist), Views::Checklists::Body.new(checklist: checklist))
+    replace_view(Views::Checklists::Body.dom_id(checklist), Views::Checklists::Body.new(checklist: checklist), method: :morph)
   end
 
 

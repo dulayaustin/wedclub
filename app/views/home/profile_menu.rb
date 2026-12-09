@@ -6,7 +6,7 @@ class Views::Home::ProfileMenu < Views::Base
   end
 
   def view_template
-    DropdownMenu(options: { placement: "bottom-end" }) do
+    DropdownMenu(modal: false, options: { placement: "bottom-end" }) do
       DropdownMenuTrigger { render_trigger }
       DropdownMenuContent(class: "w-56") do
         render_identity

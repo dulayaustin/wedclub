@@ -10,19 +10,21 @@ class Views::Shared::DialogFrame < Views::Base
   end
 
   def view_template(&trigger)
-    Dialog do
+    Dialog(id: "#{@frame_id}-dialog") do
       trigger.call
 
-      DialogContent(size: @size) do
+      DialogContent(id: "#{@frame_id}-dialog-content", size: @size) do
         DialogHeader do
           DialogTitle { @title }
           DialogDescription { @description } if @description
         end
         DialogMiddle do
-          turbo_frame_tag(@frame_id, src: @src) do
-            div(class: "space-y-3") do
-              Skeleton(class: "h-6 w-24")
-              Skeleton(class: "h-9 w-full")
+          render Views::Shared::LazyDialogBody.new do
+            turbo_frame_tag(@frame_id, src: @src) do
+              div(class: "space-y-3") do
+                Skeleton(class: "h-6 w-24")
+                Skeleton(class: "h-9 w-full")
+              end
             end
           end
         end

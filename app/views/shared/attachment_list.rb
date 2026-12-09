@@ -44,15 +44,12 @@ class Views::Shared::AttachmentList < Views::Base
         end
         AlertDialogFooter do
           AlertDialogCancel(size: :sm) { "Cancel" }
-          Form(
-            action: remove_path(attachment),
-            method: :post,
-            data:   { action: "turbo:submit-end->ruby-ui--alert-dialog#dismiss" }
-          ) do
-            input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-            input(type: :hidden, name: "_method", value: "delete")
-            Button(type: :submit, variant: :destructive, size: :sm) { "Remove" }
-          end
+          Link(
+            href:    remove_path(attachment),
+            variant: :destructive,
+            size:    :sm,
+            data:    { turbo_method: "delete" }
+          ) { "Remove" }
         end
       end
     end

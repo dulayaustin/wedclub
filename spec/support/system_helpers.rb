@@ -2,6 +2,7 @@ Warden.test_mode!
 
 module SystemHelpers
   def sign_in_as(user)
+    Capybara.current_session.reset!
     login_as(user, scope: :user)
   end
 

@@ -127,7 +127,7 @@ RSpec.describe "EventVenues", type: :system do
           click_button "Contract & Payment Terms"
         end
 
-        expect(page).to have_css("h3", text: "Contract & Payment Terms")
+        expect(page).to have_css("h2", text: "Contract & Payment Terms")
       end
     end
 
@@ -154,7 +154,7 @@ RSpec.describe "EventVenues", type: :system do
 
     it "opens the Assign Venue sheet and creates a venue assignment" do
       click_button "Assign Venue"
-      expect(page).to have_css("h3", text: "Assign Venue")
+      expect(page).to have_css("h2", text: "Assign Venue")
 
       within("form#event-venue-add-form") do
         fill_in "event_venue_name", with: "Grand Ballroom"
@@ -173,7 +173,7 @@ RSpec.describe "EventVenues", type: :system do
 
     it "shows the role as read-only and opens the new venue's show page" do
       click_button "Add Ceremony details"
-      expect(page).to have_css("h3", text: "Assign Ceremony Venue")
+      expect(page).to have_css("h2", text: "Assign Ceremony Venue")
 
       within("form#event-venue-add-form") do
         expect(page).to have_no_css("button", text: "Select a role")
@@ -203,7 +203,7 @@ RSpec.describe "EventVenues", type: :system do
     it "stays on the index when an action inside the row is clicked" do
       within("#event-venue-row-#{event_venue.id}") { click_button "Edit" }
 
-      expect(page).to have_css("h3", text: "Edit Venue Assignment")
+      expect(page).to have_css("h2", text: "Edit Venue Assignment")
       expect(page).to have_current_path(event_venues_path)
     end
   end
@@ -215,7 +215,7 @@ RSpec.describe "EventVenues", type: :system do
 
     it "opens the Edit sheet and updates the venue assignment" do
       within("#event-venue-row-#{event_venue.id}") { click_button "Edit" }
-      expect(page).to have_css("h3", text: "Edit Venue Assignment")
+      expect(page).to have_css("h2", text: "Edit Venue Assignment")
 
       within("form#event-venue-edit-form-#{event_venue.id}") do
         expect(page).to have_field("event_venue_role_display", with: "Ceremony", disabled: true)
@@ -241,7 +241,7 @@ RSpec.describe "EventVenues", type: :system do
 
       visit event_venue_path(event_venue)
       click_button "Contract & Payment Terms"
-      expect(page).to have_css("h3", text: "Contract & Payment Terms")
+      expect(page).to have_css("h2", text: "Contract & Payment Terms")
     end
 
     it "disables the upload input once the fifth file lands and re-enables it after a removal" do
@@ -256,7 +256,7 @@ RSpec.describe "EventVenues", type: :system do
       expect(event_venue.reload.contracts.count).to eq(5)
 
       within("form##{form_id}") { first("button[aria-label='Remove file']").click }
-      click_button "Remove"
+      click_link "Remove"
 
       expect(page).to have_no_text(limit_hint)
       expect(page).to have_css("form##{form_id} input#event_venue_contracts:not([disabled])", visible: :all)

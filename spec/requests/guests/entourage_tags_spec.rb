@@ -29,7 +29,7 @@ RSpec.describe "Guest entourage tags", type: :request do
       expect(options.map { |option| option["value"].to_i }).to eq(event.entourage_tags.order(:id).ids)
       expect(options.select { |option| option["checked"] }.map { |option| option["value"].to_i }).to eq([ best_man.id ])
       expect(document.css("[data-slot='combobox-chips']")).to be_present
-      expect(document.css("form[data-controller='inline-tags']")).to be_present
+      expect(document.css("form[data-controller~='inline-tags']")).to be_present
     end
 
     it "falls back to the desktop frame for an unknown placement" do
@@ -85,7 +85,7 @@ RSpec.describe "Guest entourage tags", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(guest.reload.entourage_tags).to contain_exactly(ninong)
       frame_selector = "turbo-frame#" + Views::Guests::EntourageTagsForm.frame_id(guest, "mobile")
-      form = Nokogiri::HTML(response.body).at_css("#{frame_selector} form[data-controller='inline-tags']")
+      form = Nokogiri::HTML(response.body).at_css("#{frame_selector} form[data-controller~='inline-tags']")
       expect(form).to be_present
       expect(form.css("input[type=checkbox][checked]").map { |option| option["value"].to_i }).to eq([ ninong.id ])
       expect(response.body).to include("Could not update guest tags.")

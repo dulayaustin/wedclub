@@ -21,7 +21,11 @@ class Views::Shared::AttachmentDialog < Views::Base
       end
       DialogContent(size: :lg) do
         DialogHeader { DialogTitle(class: "truncate", title: filename) { filename } }
-        DialogMiddle { render Views::Shared::AttachmentPreview.new(attachment: @attachment, downloadable: false) }
+        DialogMiddle do
+          render Views::Shared::LazyDialogBody.new do
+            render Views::Shared::AttachmentPreview.new(attachment: @attachment, downloadable: false)
+          end
+        end
         DialogFooter do
           Button(variant: :outline, size: :sm, data: { action: "click->ruby-ui--dialog#dismiss" }) { "Close" }
           Link(

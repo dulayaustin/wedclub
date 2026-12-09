@@ -147,7 +147,7 @@ class Views::Remittances::Form < Views::Base
       end
 
       div(data: { attachment_form_target: "progress" }, class: "hidden space-y-1") do
-        Progress(value: 0, class: "bg-blue-500/20 [&>*]:bg-blue-500", data: { attachment_form_target: "bar" })
+        Progress(value: 0, class: "*:bg-blue-500/20 [&>*>*]:bg-blue-500", data: { attachment_form_target: "bar" })
         div(class: "text-right text-xs text-muted-foreground", data: { attachment_form_target: "percent" }) { "0%" }
       end
 

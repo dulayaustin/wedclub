@@ -81,10 +81,12 @@ class Views::Shared::PaymentTermsList < Views::Base
           DialogTitle { "Add Payment Term" }
         end
         DialogMiddle do
-          render Views::PaymentTerms::Form.new(
-            payment_term: PaymentTerm.new,
-            payable:      @payable
-          )
+          render Views::Shared::LazyDialogBody.new do
+            render Views::PaymentTerms::Form.new(
+              payment_term: PaymentTerm.new,
+              payable:      @payable
+            )
+          end
         end
       end
     end
@@ -102,10 +104,12 @@ class Views::Shared::PaymentTermsList < Views::Base
           DialogTitle { "Edit Payment Term" }
         end
         DialogMiddle do
-          render Views::PaymentTerms::Form.new(
-            payment_term: term,
-            payable:      @payable
-          )
+          render Views::Shared::LazyDialogBody.new do
+            render Views::PaymentTerms::Form.new(
+              payment_term: term,
+              payable:      @payable
+            )
+          end
         end
       end
     end

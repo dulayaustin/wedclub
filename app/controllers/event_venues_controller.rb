@@ -113,11 +113,11 @@ class EventVenuesController < ApplicationController
       format.turbo_stream do
         render turbo_stream: [
           replace_view(Views::EventVenues::Row.dom_id(event_venue),
-            Views::EventVenues::Row.new(event_venue: event_venue)),
+            Views::EventVenues::Row.new(event_venue: event_venue), method: :morph),
           replace_view(Views::EventVenues::ShowHeader.dom_id(event_venue),
-            Views::EventVenues::ShowHeader.new(event_venue: event_venue)),
+            Views::EventVenues::ShowHeader.new(event_venue: event_venue), method: :morph),
           replace_view(Views::EventVenues::ShowContent.dom_id(event_venue),
-            Views::EventVenues::ShowContent.new(event_venue: event_venue)),
+            Views::EventVenues::ShowContent.new(event_venue: event_venue), method: :morph),
           toast_stream(notice)
         ]
       end

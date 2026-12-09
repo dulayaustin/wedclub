@@ -3,8 +3,8 @@ module TurboStreamRendering
 
   private
 
-  def replace_view(dom_id, view)
-    turbo_stream.replace(dom_id, render_to_string(view, layout: false))
+  def replace_view(dom_id, view, method: nil)
+    turbo_stream.replace(dom_id, render_to_string(view, layout: false), method: method)
   end
 
   def append_view(dom_id, view)

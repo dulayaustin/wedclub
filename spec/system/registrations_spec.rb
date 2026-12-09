@@ -54,9 +54,10 @@ RSpec.describe "Registrations", type: :system do
     end
 
     context "as a coordinator" do
-      it "disables the coordinator role while it is under development" do
+      it "disables the coordinator role while it is under development", :js do
         expect(page).to have_field("account_user_role_coordinator", type: "radio", disabled: true)
-        expect(page).to have_text(Views::Users::Registrations::New::UNAVAILABLE_ROLE_MESSAGE)
+        find("[data-slot='tooltip-trigger']", text: "Coordinator").hover
+        expect(page).to have_css("[data-slot='tooltip-content']", text: Views::Users::Registrations::New::UNAVAILABLE_ROLE_MESSAGE)
       end
     end
 

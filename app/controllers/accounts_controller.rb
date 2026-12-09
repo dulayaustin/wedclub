@@ -86,7 +86,8 @@ class AccountsController < ApplicationController
   def account_panel_stream(account)
     replace_view(
       Views::Settings::AccountPanel.dom_id,
-      Views::Settings::AccountPanel.new(account: account, current_user: current_user)
+      Views::Settings::AccountPanel.new(account: account, current_user: current_user),
+      method: :morph
     )
   end
 

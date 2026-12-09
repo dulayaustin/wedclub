@@ -16,6 +16,8 @@ export default class extends Controller {
   }
 
   submit(event) {
+    if (event.target !== this.element) return
+
     event.preventDefault()
     event.stopPropagation() // keep Turbo from also handling this submission
 
@@ -83,9 +85,10 @@ export default class extends Controller {
   #setProgress(value) {
     const pct = Math.round(value)
     if (this.hasBarTarget) {
-      const indicator = this.barTarget.firstElementChild
-      if (indicator) indicator.style.transform = `translateX(-${100 - pct}%)`
+      const indicator = this.barTarget.querySelector("[data-slot='progress-indicator']")
+      if (indicator) indicator.style.width = `${pct}%`
       this.barTarget.setAttribute("aria-valuenow", pct)
+      this.barTarget.setAttribute("aria-valuetext", `${pct}%`)
     }
     if (this.hasPercentTarget) this.percentTarget.textContent = `${pct}%`
   }

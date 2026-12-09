@@ -13,11 +13,14 @@ module RubyUI
       Sheet(**attrs) do
         SheetContent(
           side: @side,
-          class: "w-[var(--sidebar-width)] bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden",
+          show_close_button: false,
+          class: "w-[var(--sidebar-width)] bg-sidebar p-0 text-sidebar-foreground",
           style: {
             "--sidebar-width": SIDEBAR_WIDTH_MOBILE
           },
           data: {
+            # slot! replaces SheetContent's own data-slot instead of joining it.
+            slot!: "sidebar",
             sidebar: "sidebar",
             mobile: "true"
           }
@@ -26,7 +29,12 @@ module RubyUI
             SheetTitle { "Sidebar" }
             SheetDescription { "Displays the mobile sidebar." }
           end
-          div(class: "flex h-full w-full flex-col", &)
+          div(class: "contents", data: { controller: "lazy-dialog-frame" }) do
+            template(data: { lazy_dialog_frame_target: "template" }) do
+              div(class: "flex h-full w-full flex-col", &)
+            end
+            div(class: "contents", data: { lazy_dialog_frame_target: "outlet" })
+          end
         end
       end
     end

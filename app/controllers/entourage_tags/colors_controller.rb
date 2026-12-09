@@ -40,7 +40,7 @@ class EntourageTags::ColorsController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
-          replace_view(Views::EntourageTags::Row.dom_id(entourage_tag), Views::EntourageTags::Row.new(entourage_tag: entourage_tag)),
+          replace_view(Views::EntourageTags::Row.dom_id(entourage_tag), Views::EntourageTags::Row.new(entourage_tag: entourage_tag), method: :morph),
           replace_view(Views::EntourageTags::ColorPreview.dom_id(entourage_tag), Views::EntourageTags::ColorPreview.new(entourage_tag: entourage_tag)),
           toast_stream(notice)
         ]

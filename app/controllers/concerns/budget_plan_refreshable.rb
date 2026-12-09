@@ -19,8 +19,8 @@ module BudgetPlanRefreshable
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
-          replace_view(Views::BudgetPlans::Body.dom_id, budget_plan_body_view),
-          replace_view(Views::BudgetPlans::Actions.dom_id, budget_plan_actions_view),
+          replace_view(Views::BudgetPlans::Body.dom_id, budget_plan_body_view, method: :morph),
+          replace_view(Views::BudgetPlans::Actions.dom_id, budget_plan_actions_view, method: :morph),
           toast_stream(notice)
         ]
       end

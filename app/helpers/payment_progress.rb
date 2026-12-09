@@ -1,10 +1,10 @@
 module PaymentProgress
   def progress_indicator_class(status)
     case status
-    when :paid     then "[&>*]:bg-green-600"
-    when :overpaid then "[&>*]:bg-violet-500"
-    when :partial  then "[&>*]:bg-amber-500"
-    else                "[&>*]:bg-sky-500"
+    when :paid     then "[&>*>*]:bg-green-600"
+    when :overpaid then "[&>*>*]:bg-violet-500"
+    when :partial  then "[&>*>*]:bg-amber-500"
+    else                "[&>*>*]:bg-sky-500"
     end
   end
 

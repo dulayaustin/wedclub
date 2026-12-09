@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
 module RubyUI
+  # The panel of an AccordionItem. Attributes and classes go to the inner
+  # element, like shadcn's AccordionContent.
   class AccordionContent < Base
     def view_template(&)
-      div(**attrs) do
-        # Clipping wrapper: hides the content while the grid row collapses.
-        div(data: { ruby_ui__accordion_target: "inner" }, style: "overflow: hidden;", &)
+      div(data: { slot: "accordion-content" }, class: "text-sm") do
+        div(**attrs, &)
       end
     end
 
@@ -13,12 +14,7 @@ module RubyUI
 
     def default_attrs
       {
-        data: {
-          ruby_ui__accordion_target: "content"
-        },
-        # `grid-template-rows: 0fr -> 1fr` animates to the content's natural
-        # height without measuring it (set/managed by the controller).
-        style: "display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms ease-in-out;"
+        class: "pt-0 pb-4 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4"
       }
     end
   end

@@ -44,7 +44,7 @@ RSpec.describe "EventSuppliers", type: :system do
 
     it "opens the Add Supplier sheet and lands on the new supplier's show page" do
       click_button "Add Supplier"
-      expect(page).to have_css("h3", text: "Add Supplier")
+      expect(page).to have_css("h2", text: "Add Supplier")
 
       fill_in "event_supplier_name", with: "DJ Max"
 
@@ -88,7 +88,7 @@ RSpec.describe "EventSuppliers", type: :system do
       click_button "Add Supplier"
       within("form#event-supplier-add-form") { click_button "Add Supplier" }
 
-      expect(page).to have_css("h3", text: "Add Supplier")
+      expect(page).to have_css("h2", text: "Add Supplier")
     end
   end
 
@@ -99,7 +99,7 @@ RSpec.describe "EventSuppliers", type: :system do
 
     it "opens the Edit sheet and updates the supplier" do
       within("#event-supplier-row-#{event_supplier.id}") { click_button "Edit" }
-      expect(page).to have_css("h3", text: "Edit Supplier")
+      expect(page).to have_css("h2", text: "Edit Supplier")
 
       fill_in "event_supplier_name", with: "New Florists"
       within("form#event-supplier-edit-form-#{event_supplier.id}") { click_button "Update Supplier" }
@@ -119,7 +119,7 @@ RSpec.describe "EventSuppliers", type: :system do
       fill_in "event_supplier_name", with: ""
       within("form#event-supplier-edit-form-#{event_supplier.id}") { click_button "Update Supplier" }
 
-      expect(page).to have_css("h3", text: "Edit Supplier")
+      expect(page).to have_css("h2", text: "Edit Supplier")
     end
   end
 
@@ -174,7 +174,7 @@ RSpec.describe "EventSuppliers", type: :system do
           click_button "Contract & Payment Terms"
         end
 
-        expect(page).to have_css("h3", text: "Contract & Payment Terms")
+        expect(page).to have_css("h2", text: "Contract & Payment Terms")
       end
     end
   end
@@ -192,7 +192,7 @@ RSpec.describe "EventSuppliers", type: :system do
         click_button "Actions"
         click_button "Contact Persons"
 
-        expect(page).to have_css("h3", text: "Contact Persons")
+        expect(page).to have_css("h2", text: "Contact Persons")
       end
 
       it "offers Cancel Booking instead of Delete" do
@@ -228,7 +228,7 @@ RSpec.describe "EventSuppliers", type: :system do
 
       it "does not show the booked_at field" do
         within("#event-supplier-row-#{event_supplier.id}") { click_button "Edit" }
-        expect(page).to have_css("h3", text: "Edit Supplier")
+        expect(page).to have_css("h2", text: "Edit Supplier")
 
         expect(page).not_to have_field("event_supplier_booked_at", visible: true)
       end

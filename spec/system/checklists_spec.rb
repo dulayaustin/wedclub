@@ -50,7 +50,7 @@ RSpec.describe "Checklists", type: :system do
       visit checklist_path(checklist)
 
       expect(page).to have_css("#checklist-item-#{item.id}", text: "Wedding rings")
-      expect(find("#checklist-item-#{item.id}")).to have_css("p", count: 1)
+      expect(find("#checklist-item-#{item.id}")).to have_xpath(".//p[not(ancestor::dialog)]", count: 1)
     end
   end
 

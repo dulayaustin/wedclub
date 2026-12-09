@@ -18,15 +18,14 @@ class Views::Events::ThemeSection < Views::Base
       }
     ) do
       AccordionItem(open: expanded?, class: "border rounded-lg") do
-        AccordionTrigger(class: "px-4 rounded-lg cursor-pointer hover:no-underline hover:bg-muted/50") do
+        AccordionTrigger(class: "px-4 items-center rounded-lg cursor-pointer hover:no-underline hover:bg-muted/50 [&>h3]:min-w-0 [&>h3]:flex-1") do
           div(class: "flex items-center gap-3") do
             span(class: "text-sm font-medium") { "Theme" }
             render_summary
           end
-          AccordionIcon()
         end
 
-        AccordionContent do
+        AccordionContent(class: "pb-0") do
           div(class: "space-y-4 px-4 pb-4") do
             render_description_field
             render_palette_field

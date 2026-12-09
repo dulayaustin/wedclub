@@ -141,8 +141,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
         sidebar_tooltip "Venues"
         SidebarMenuAction(data: { action: "click->ruby-ui--collapsible#toggle" }) do
           heroicon "chevron-up", variant: :outline, options: {
-            class: "cursor-pointer transition-transform duration-200 " \
-                   "group-has-[[data-ruby-ui--collapsible-target=content]:not(.hidden)]/venues:rotate-180"
+            class: "cursor-pointer transition-transform duration-200 group-data-[open]/venues:rotate-180"
           }
         end
         CollapsibleContent do

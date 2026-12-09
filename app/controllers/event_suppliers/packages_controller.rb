@@ -67,11 +67,11 @@ class EventSuppliers::PackagesController < ApplicationController
   def success_streams
     streams = [
       replace_view(Views::EventSuppliers::Row.dom_id(@event_supplier),
-        Views::EventSuppliers::Row.new(event_supplier: @event_supplier)),
+        Views::EventSuppliers::Row.new(event_supplier: @event_supplier), method: :morph),
       replace_view(Views::EventSuppliers::ShowHeader.dom_id(@event_supplier),
-        Views::EventSuppliers::ShowHeader.new(event_supplier: @event_supplier)),
+        Views::EventSuppliers::ShowHeader.new(event_supplier: @event_supplier), method: :morph),
       replace_view(Views::EventSuppliers::ShowContent.dom_id(@event_supplier),
-        Views::EventSuppliers::ShowContent.new(event_supplier: @event_supplier))
+        Views::EventSuppliers::ShowContent.new(event_supplier: @event_supplier), method: :morph)
     ]
     if form_id.present?
       streams << replace_view(

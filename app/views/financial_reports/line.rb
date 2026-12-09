@@ -10,17 +10,16 @@ class Views::FinancialReports::Line < Views::Base
 
   def view_template
     AccordionItem(id: dom_id, class: "border rounded-lg") do
-      AccordionTrigger(class: "px-4 rounded-lg cursor-pointer hover:no-underline hover:bg-muted/50") do
+      AccordionTrigger(class: "px-4 items-center rounded-lg cursor-pointer hover:no-underline hover:bg-muted/50 [&>h3]:min-w-0 [&>h3]:flex-1") do
         div(class: "flex min-w-0 flex-1 flex-col gap-2 text-left md:flex-row md:items-center md:gap-3") do
           render_identity
           amount_cell("Actual Cost", @line.actual_cost)
           amount_cell("Paid", @line.paid, value_class: paid_amount_class(@line.paid))
           amount_cell("Unpaid", @line.unpaid, value_class: unpaid_amount_class(@line.unpaid))
         end
-        AccordionIcon()
       end
 
-      AccordionContent do
+      AccordionContent(class: "pb-0") do
         div(class: "space-y-3 px-4 pb-4") do
           div(class: "flex items-center justify-between gap-3") do
             p(class: "text-sm font-medium") { "Payments" }

@@ -18,7 +18,7 @@ class Views::Shared::AddressSection < Views::Base
     div(class: "space-y-2") do
       Accordion do
         AccordionItem(open: expanded?(address), class: "border rounded-lg") do
-          AccordionTrigger(class: "px-4 rounded-lg cursor-pointer hover:no-underline hover:bg-muted/50") do
+          AccordionTrigger(class: "px-4 items-center rounded-lg cursor-pointer hover:no-underline hover:bg-muted/50 [&>h3]:min-w-0 [&>h3]:flex-1") do
             div(class: "flex items-center gap-3") do
               span(class: "text-sm font-medium") { "Address Details" }
               summary = address.city_state_country
@@ -26,10 +26,9 @@ class Views::Shared::AddressSection < Views::Base
                 span(class: "text-xs text-muted-foreground") { summary }
               end
             end
-            AccordionIcon()
           end
 
-          AccordionContent do
+          AccordionContent(class: "pb-0") do
             div(class: "space-y-4 px-4 pb-4") do
               input(type: :hidden, name: "#{@parent_param}[address_attributes][id]", value: address.id) if address.persisted?
 

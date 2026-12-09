@@ -23,7 +23,7 @@ class Views::FinancialReports::Summary < Views::Base
             "#{@report.paid_percentage.round}%"
           end
         end
-        Progress(value: @report.paid_percentage, class: [ "h-2", progress_indicator_class(status) ])
+        Progress(value: @report.paid_percentage, class: [ "*:h-2", progress_indicator_class(status) ])
       end
     end
   end
