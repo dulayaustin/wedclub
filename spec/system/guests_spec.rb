@@ -189,7 +189,7 @@ RSpec.describe "Guests", type: :system do
 
     it "lists the newest guest first by default" do
       expect(first_guest_name).to include("Zoe")
-      expect(page).to have_css('th[aria-sort="none"]', count: 5)
+      expect(page).to have_css('th[aria-sort="none"]', count: 6)
     end
 
     it "sorts ascending on the first click of a heading" do
@@ -210,7 +210,7 @@ RSpec.describe "Guests", type: :system do
     it "clears the sort on the third click of the same heading" do
       3.times { sort_by "First Name" }
 
-      expect(page).to have_css('th[aria-sort="none"]', count: 5)
+      expect(page).to have_css('th[aria-sort="none"]', count: 6)
       expect(first_guest_name).to include("Zoe")
       expect(user.reload.sort_preferences).to eq({})
     end
@@ -227,7 +227,7 @@ RSpec.describe "Guests", type: :system do
 
     it "leaves the rsvp heading unsortable" do
       expect(page).to have_css("thead th", count: 9)
-      expect(page).to have_css("thead th a", count: 5)
+      expect(page).to have_css("thead th a", count: 6)
       expect(page).to have_css("thead th:nth-child(2)", text: "RSVP")
     end
 

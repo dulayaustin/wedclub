@@ -11,7 +11,8 @@ class GuestsController < ApplicationController
       last_name:  Guest.arel_table[:last_name],
       age_group:  Guest.arel_table[:age_group],
       guest_of:   Guest.arel_table[:guest_of],
-      category:   GuestCategory.arel_table[:name]
+      category:   GuestCategory.arel_table[:name],
+      tags:       Guest.first_entourage_tag_name
     }
   end
 

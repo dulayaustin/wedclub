@@ -259,7 +259,7 @@ RSpec.describe "Guests", type: :request do
 
       items = menu.css("a[role=menuitem]")
       expect(items.map { |item| item.text.squish.sub(/ sorted.*/, "") })
-        .to eq([ "First Name", "Last Name", "Age Group", "Guest Of", "Category" ])
+        .to eq([ "First Name", "Last Name", "Age Group", "Guest Of", "Category", "Tags" ])
       expect(items.select { |item| item["aria-current"] == "true" }.map { |item| item["href"] })
         .to eq([ guests_path(sort: "last_name", direction: "desc") ])
     end
@@ -359,11 +359,25 @@ RSpec.describe "Guests", type: :request do
       expect_order("Zoe", "Adam", "Mia")
     end
 
+    it "sorts by each guest's first tag with untagged guests last" do
+      usher = create(:entourage_tag, event: event, name: "Usher")
+      aide  = create(:entourage_tag, event: event, name: "Aide")
+      host  = create(:entourage_tag, event: event, name: "Host")
+      oldest.entourage_tags << [ usher, aide ]
+      middle.entourage_tags << host
+
+      get guests_path(sort: "tags", direction: "asc")
+      expect_order("Adam", "Zoe", "Mia")
+
+      get guests_path(sort: "tags", direction: "desc")
+      expect_order("Zoe", "Adam", "Mia")
+    end
+
     it "marks only the active column with aria-sort and offers the opposite direction" do
       get guests_path(sort: "first_name", direction: "asc")
 
       expect(response.body.scan('aria-sort="ascending"').size).to eq(1)
-      expect(response.body.scan('aria-sort="none"').size).to eq(4)
+      expect(response.body.scan('aria-sort="none"').size).to eq(5)
       expect(response.body).to include(%(href="#{guests_path(sort: "first_name", direction: "desc")}"))
       expect(response.body).to include(%(href="#{guests_path(sort: "category", direction: "asc")}"))
     end
@@ -373,7 +387,7 @@ RSpec.describe "Guests", type: :request do
       doc = Nokogiri::HTML(response.body)
 
       expect(doc.css("thead th").size).to eq(9)
-      expect(doc.css("thead th a").size).to eq(5)
+      expect(doc.css("thead th a").size).to eq(6)
       expect(doc.css("thead th")[1].text.strip).to eq("RSVP")
       expect(doc.css("thead th")[1].css("a")).to be_empty
     end
@@ -486,7 +500,7 @@ RSpec.describe "Guests", type: :request do
 
       expect(user.reload.sort_preferences).to eq({})
       expect_order("Mia", "Adam", "Zoe")
-      expect(response.body.scan('aria-sort="none"').size).to eq(5)
+      expect(response.body.scan('aria-sort="none"').size).to eq(6)
     end
 
     it "offers the reset link once the active column is descending" do
@@ -519,7 +533,7 @@ RSpec.describe "Guests", type: :request do
       get guests_path
       sort_links = Nokogiri::HTML(response.body).css("th[aria-sort] a, a[role=menuitem][href*='sort=']")
 
-      expect(sort_links.size).to eq(10)
+      expect(sort_links.size).to eq(12)
       expect(sort_links.map { |link| link["data-turbo-prefetch"] }).to all(eq("false"))
     end
 
