@@ -104,6 +104,18 @@ class Views::Guests::Form < Views::Base
         FormFieldError { @guest.errors[:guest_category].first }
       end
 
+      FormField do
+        div(class: "flex items-center justify-between gap-4") do
+          FormFieldLabel(for: "guest_allow_plus_one") { "Allow Plus One" }
+          Switch(
+            id: "guest_allow_plus_one",
+            name: "guest[allow_plus_one]",
+            checked: @guest.allow_plus_one?
+          )
+        end
+        FormFieldError { @guest.errors[:allow_plus_one].first }
+      end
+
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end

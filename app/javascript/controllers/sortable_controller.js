@@ -14,7 +14,11 @@ export default class extends Controller {
       // Mouse events rather than native HTML5 drag-and-drop: better on touch,
       // and drivable from a system spec.
       forceFallback: true,
-      onEnd: (event) => this.persist(event)
+      onEnd: (event) => {
+        this.reattachCompanions(event.from)
+        this.reattachCompanions(event.to)
+        this.persist(event)
+      }
     })
   }
 
@@ -53,6 +57,13 @@ export default class extends Controller {
     } else if (!response.ok) {
       this.reload()
     }
+  }
+
+  reattachCompanions(list) {
+    list.querySelectorAll("[data-sortable-companion-of]").forEach((companion) => {
+      const owner = list.querySelector(`[data-id="${companion.dataset.sortableCompanionOf}"]`)
+      owner?.after(companion)
+    })
   }
 
   reload() {
