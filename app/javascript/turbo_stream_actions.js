@@ -17,18 +17,47 @@ const OVERLAY_ROOT_SELECTOR = [
 ].join(", ")
 
 const heldMorphs = new Map()
+const HELD_REMOVAL = Symbol("held removal")
+const ARIA_WIRED_CONTROLLERS = ["ruby-ui--sheet", "ruby-ui--dialog", "ruby-ui--alert-dialog"]
+const ARIA_WIRED_SELECTOR = ARIA_WIRED_CONTROLLERS.map((identifier) => `[data-controller~='${identifier}']`).join(", ")
+
+const pruneDisconnectedHolds = () => {
+  heldMorphs.forEach((_newElement, element) => {
+    if (!element.isConnected) heldMorphs.delete(element)
+  })
+}
 
 const holdMorph = (element, newElement) => {
-  if (newElement instanceof Element) heldMorphs.set(element, newElement.cloneNode(true))
+  pruneDisconnectedHolds()
+  heldMorphs.set(element, newElement instanceof Element ? newElement.cloneNode(true) : HELD_REMOVAL)
+}
+
+const rewireAria = (root) => {
+  const controllerElements = [root, ...root.querySelectorAll(ARIA_WIRED_SELECTOR)]
+  controllerElements.forEach((controllerElement) => {
+    ARIA_WIRED_CONTROLLERS.forEach((identifier) => {
+      if (!controllerElement.matches(`[data-controller~='${identifier}']`)) return
+      const controller = window.Stimulus?.getControllerForElementAndIdentifier(controllerElement, identifier)
+      if (typeof controller?.wireAria === "function") {
+        controller.wireAria()
+      } else if (typeof controller?.wireTrigger === "function") {
+        controller.triggerTargets.forEach((trigger) => controller.wireTrigger(trigger))
+      }
+    })
+  })
 }
 
 const releaseHeldMorphs = () => {
+  pruneDisconnectedHolds()
   heldMorphs.forEach((newElement, element) => {
-    if (!element.isConnected) {
-      heldMorphs.delete(element)
-    } else if (!isOpenDialog(element) && !holdsOpenDialog(element)) {
-      heldMorphs.delete(element)
+    if (isOpenDialog(element) || holdsOpenDialog(element)) return
+
+    heldMorphs.delete(element)
+    if (newElement === HELD_REMOVAL) {
+      element.remove()
+    } else {
       Turbo.morphElements(element, newElement)
+      if (element.isConnected) rewireAria(element.closest(ARIA_WIRED_SELECTOR) ?? element)
     }
   })
 }
@@ -45,7 +74,9 @@ document.addEventListener("close", (event) => {
   if (event.target instanceof HTMLDialogElement && heldMorphs.size > 0) queueMicrotask(releaseHeldMorphs)
 }, true)
 
-document.addEventListener("turbo:before-cache", () => heldMorphs.clear())
+document.addEventListener("turbo:before-cache", () => {
+  if (heldMorphs.size > 0) queueMicrotask(releaseHeldMorphs)
+})
 
 document.addEventListener("turbo:before-morph-attribute", (event) => {
   if (isOpenDialog(event.target) || holdsOpenDialog(event.target)) event.preventDefault()
