@@ -53,7 +53,7 @@ class Views::Shared::PublicHeader < Views::Base
 
   def render_mobile_navigation
     nav(aria_label: "Site", class: "md:hidden") do
-      DropdownMenu(options: { placement: "bottom-end" }) do
+      DropdownMenu(modal: false, options: { placement: "bottom-end" }) do
         DropdownMenuTrigger do
           button(type: "button",
             aria_label: "Site menu",
