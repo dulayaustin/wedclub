@@ -3,7 +3,7 @@ class GuestsController < ApplicationController
 
   RSVP_FILTERS = %w[all attending declined no_reply].freeze
 
-  sortable_table default: :position, direction: "asc" do
+  sortable_table default: :position, direction: "asc", descending_first: [ :priority ] do
     {
       position:   Guest.arel_table[:position],
       created_at: Guest.arel_table[:created_at],
@@ -11,6 +11,7 @@ class GuestsController < ApplicationController
       last_name:  Guest.arel_table[:last_name],
       age_group:  Guest.arel_table[:age_group],
       guest_of:   Guest.arel_table[:guest_of],
+      priority:   Guest.arel_table[:priority_level],
       category:   GuestCategory.arel_table[:name],
       tags:       Guest.first_entourage_tag_name
     }
@@ -111,6 +112,7 @@ class GuestsController < ApplicationController
 
   def respond_with_updated(guest)
     notice = "Guest updated."
+    return respond_with_priority_updated(guest) if priority_change?
     return respond_with_refresh(notice) if guest.saved_change_to_guest_group_id?
 
     respond_to do |format|
@@ -143,6 +145,13 @@ class GuestsController < ApplicationController
         render turbo_stream: streams
       end
       format.html { redirect_to index_path, notice: notice }
+    end
+  end
+
+  def respond_with_priority_updated(guest)
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: priority_streams(guest) }
+      format.html { redirect_to index_path }
     end
   end
 
@@ -182,6 +191,15 @@ class GuestsController < ApplicationController
   end
 
   def sheet_frame_fallback_path = index_path
+
+  def priority_streams(guest)
+    Views::Guests::Priority::PLACEMENTS.map do |placement|
+      replace_view(
+        Views::Guests::Priority.dom_id(guest, placement),
+        Views::Guests::Priority.new(guest: guest, placement: placement)
+      )
+    end
+  end
 
   def row_view(guest)
     Views::Guests::Row.new(guest: guest, reorderable: reorderable?)
@@ -320,11 +338,17 @@ class GuestsController < ApplicationController
 
   # RSVP is only assignable on update — it is set from the inline control, never at create time.
   def update_guest_params
-    scrub_rsvp_status(
-      scrub_guest_group(
-        scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :guest_group_id, :allow_plus_one, :rsvp_status ]))
+    @update_guest_params ||= scrub_priority_level(
+      scrub_rsvp_status(
+        scrub_guest_group(
+          scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :guest_group_id, :allow_plus_one, :rsvp_status, :priority_level ]))
+        )
       )
     )
+  end
+
+  def priority_change?
+    update_guest_params.keys == [ "priority_level" ]
   end
 
   def scrub_category(permitted)
@@ -343,6 +367,16 @@ class GuestsController < ApplicationController
   def scrub_rsvp_status(permitted)
     status = permitted[:rsvp_status]
     permitted.delete(:rsvp_status) if status.present? && !Guest.rsvp_statuses.key?(status)
+    permitted
+  end
+
+  def scrub_priority_level(permitted)
+    return permitted unless permitted.key?(:priority_level)
+
+    level = permitted[:priority_level]
+    return permitted.merge(priority_level: nil) if level.blank?
+
+    permitted.delete(:priority_level) unless Guest::PRIORITY_LEVEL_LABELS.key?(Integer(level, exception: false))
     permitted
   end
 end

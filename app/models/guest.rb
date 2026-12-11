@@ -9,6 +9,7 @@
 #  guest_of          :integer
 #  last_name         :string           not null
 #  position          :integer          default(0), not null
+#  priority_level    :integer          default(3)
 #  rsvp_at           :datetime
 #  rsvp_status       :integer          default("no_reply"), not null
 #  created_at        :datetime         not null
@@ -43,8 +44,11 @@ class Guest < ApplicationRecord
   # Provides rsvp_attending? / rsvp_declined? / rsvp_no_reply? plus matching scopes.
   enum :rsvp_status, { no_reply: 0, attending: 1, declined: 2 }, prefix: :rsvp
 
+  PRIORITY_LEVEL_LABELS = { 1 => "Low", 2 => "Mid", 3 => "High" }.freeze
+
   validates :first_name, presence: true
   validates :last_name, presence: true
+  validates :priority_level, inclusion: { in: PRIORITY_LEVEL_LABELS.keys }, allow_nil: true
 
   before_create :set_position_to_first
   before_save :stamp_rsvp_at, if: :rsvp_status_changed?
@@ -61,6 +65,8 @@ class Guest < ApplicationRecord
   end
 
   def replied? = !rsvp_no_reply?
+
+  def priority_level_label = PRIORITY_LEVEL_LABELS.fetch(priority_level, "Not set")
 
   private
 

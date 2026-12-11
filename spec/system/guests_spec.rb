@@ -83,6 +83,30 @@ RSpec.describe "Guests", type: :system do
     end
   end
 
+  describe "priority level", js: true do
+    let!(:guest) { create(:guest, event: event, first_name: "Pat", last_name: "Priority") }
+
+    it "sets and clears the priority from the table" do
+      visit guests_path
+      picker = "##{Views::Guests::Priority.dom_id(guest, "desktop")}"
+
+      within(picker) do
+        expect(page).to have_css("button[aria-label='High'][aria-pressed='true']")
+        click_button "Low"
+        expect(page).to have_text("Low")
+        expect(page).to have_css("button[aria-label='Low'][aria-pressed='true']")
+      end
+      expect(guest.reload.priority_level).to eq(1)
+
+      within(picker) do
+        click_button "Low"
+        expect(page).to have_text("Not set")
+      end
+      expect(guest.reload.priority_level).to be_nil
+      expect(page).to have_no_text("Guest updated.")
+    end
+  end
+
   describe "adding a guest via the sheet", js: true do
     before { visit guests_path }
 
@@ -189,7 +213,7 @@ RSpec.describe "Guests", type: :system do
 
     it "lists the newest guest first by default" do
       expect(first_guest_name).to include("Zoe")
-      expect(page).to have_css('th[aria-sort="none"]', count: 6)
+      expect(page).to have_css('th[aria-sort="none"]', count: 7)
     end
 
     it "sorts ascending on the first click of a heading" do
@@ -210,7 +234,7 @@ RSpec.describe "Guests", type: :system do
     it "clears the sort on the third click of the same heading" do
       3.times { sort_by "First Name" }
 
-      expect(page).to have_css('th[aria-sort="none"]', count: 6)
+      expect(page).to have_css('th[aria-sort="none"]', count: 7)
       expect(first_guest_name).to include("Zoe")
       expect(user.reload.sort_preferences).to eq({})
     end
@@ -226,8 +250,8 @@ RSpec.describe "Guests", type: :system do
     end
 
     it "leaves the rsvp heading unsortable" do
-      expect(page).to have_css("thead th", count: 9)
-      expect(page).to have_css("thead th a", count: 6)
+      expect(page).to have_css("thead th", count: 10)
+      expect(page).to have_css("thead th a", count: 7)
       expect(page).to have_css("thead th:nth-child(2)", text: "RSVP")
     end
 
