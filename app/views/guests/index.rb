@@ -115,16 +115,22 @@ class Views::Guests::Index < Views::Base
         turbo_action:                            "replace"
       }
     ) do
-      Input(
-        type:         :search,
-        id:           self.class.search_input_dom_id,
-        name:         "q",
-        value:        @search_query,
-        placeholder:  "Search by first or last name",
-        autocomplete: "off",
-        aria:         { label: "Search guests" },
-        data:         { turbo_permanent: "" }
-      )
+      div(class: "relative") do
+        heroicon "magnifying-glass",
+          variant: :outline,
+          options: { class: "pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground", aria: { hidden: "true" } }
+        Input(
+          type:         :search,
+          id:           self.class.search_input_dom_id,
+          name:         "q",
+          value:        @search_query,
+          placeholder:  "Search by first or last name",
+          autocomplete: "off",
+          class:        "pl-8",
+          aria:         { label: "Search guests" },
+          data:         { turbo_permanent: "" }
+        )
+      end
       @sort.to_query_params.merge(rsvp_param).each do |name, value|
         input(type: "hidden", name: name.to_s, value: value.to_s)
       end
