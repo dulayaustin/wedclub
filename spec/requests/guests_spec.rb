@@ -311,6 +311,48 @@ RSpec.describe "Guests", type: :request do
       expect(listed_row_ids).to match_array(row_ids_for(attending_guest, declined_guest, silent_guest))
     end
 
+    describe "search" do
+      def document = Nokogiri::HTML(response.body)
+
+      it "lists only guests whose first or last name matches, ignoring case" do
+        get guests_path(q: "sIlEnT")
+        expect(listed_row_ids).to match_array(row_ids_for(silent_guest))
+
+        get guests_path(q: "ada")
+        expect(listed_row_ids).to match_array(row_ids_for(attending_guest))
+      end
+
+      it "combines the search with the RSVP filter" do
+        get guests_path(q: "i", rsvp: "declined")
+
+        expect(listed_row_ids).to match_array(row_ids_for(declined_guest))
+      end
+
+      it "shows a search empty state when nothing matches" do
+        get guests_path(q: "zzz-no-match")
+
+        expect(listed_row_ids).to be_empty
+        expect(document.at_css("##{Views::Guests::EmptyRow.dom_id}").text).to include("No guests match your search.")
+      end
+
+      it "prefills the search box and keeps the search in the filter and sort links" do
+        get guests_path(q: "Silent")
+
+        search_input = document.at_css("input##{Views::Guests::Index.search_input_dom_id}")
+        expect(search_input["value"]).to eq("Silent")
+        expect(search_input["data-turbo-permanent"]).not_to be_nil
+        filter_queries = document.css("a[href*='rsvp=attending']").map { |link| Rack::Utils.parse_query(URI(link["href"]).query) }
+        expect(filter_queries).to all(include("q" => "Silent"))
+        expect(filter_queries).not_to be_empty
+      end
+
+      it "lists every guest when the search is blank" do
+        get guests_path(q: "   ")
+
+        expect(listed_row_ids).to match_array(row_ids_for(attending_guest, declined_guest, silent_guest))
+      end
+    end
+
     describe "entourage tag badges" do
       let(:best_man) { event.entourage_tags.find_by!(name: "Best Man") }
 
@@ -989,6 +1031,17 @@ RSpec.describe "Guests", type: :request do
         get guests_path(sort: "first_name", direction: "desc", rsvp: "no_reply")
 
         expect(next_page_params).to include("sort" => "first_name", "direction" => "desc", "rsvp" => "no_reply")
+      end
+
+      it "carries the search into the next page and pages through matches only" do
+        matching = newest_first(create_list(:guest, Guests::Paginate::PER_PAGE + 2, event: event, last_name: "Searchable"))
+
+        get guests_path(q: "searchable")
+        expect(guest_row_ids).to eq(row_ids_for(matching.first(Guests::Paginate::PER_PAGE)))
+        expect(next_page_params).to include("q" => "searchable")
+
+        get next_page_frame["src"], headers: frame_headers
+        expect(stream_row_ids(stream_for("append", Views::Guests::Index.table_body_dom_id))).to eq(row_ids_for(matching.last(2)))
       end
 
       it "appends the next page to the table and drops the frame on the last page" do

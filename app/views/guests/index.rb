@@ -10,6 +10,8 @@ class Views::Guests::Index < Views::Base
 
   def self.table_body_dom_id = "guests-table-body"
 
+  def self.search_input_dom_id = "guest-search"
+
   def self.fully_loaded_table_selector = "body:not(:has(##{Views::Guests::NextPage.dom_id})) ##{table_dom_id}"
 
   FILTERS = [
@@ -29,12 +31,13 @@ class Views::Guests::Index < Views::Base
     [ "Priority", "priority" ]
   ].freeze
 
-  def initialize(page:, categories:, guest_groups:, sort:, rsvp_filter: "all", rsvp_counts: {}, plus_one_count: 0, reorderable: false)
+  def initialize(page:, categories:, guest_groups:, sort:, rsvp_filter: "all", search_query: "", rsvp_counts: {}, plus_one_count: 0, reorderable: false)
     @page = page
     @categories = categories
     @guest_groups = guest_groups.to_a
     @sort = sort
     @rsvp_filter = rsvp_filter
+    @search_query = search_query
     @rsvp_counts = rsvp_counts
     @plus_one_count = plus_one_count
     @reorderable = reorderable
@@ -42,6 +45,7 @@ class Views::Guests::Index < Views::Base
 
   def view_template
     render Views::Layouts::Sidebar::Event.new(title: "Guest List", actions: (method(:render_add_sheets) unless limited_access?)) do
+      render_search
       render_filters
 
       div(class: "shrink-0") do
@@ -64,7 +68,7 @@ class Views::Guests::Index < Views::Base
             render Views::GuestGroups::PlaceholderRow.new(message: ungrouped_message) if @guest_groups.any?
           end
 
-          render Views::Guests::GroupSections.new(page: @page, reorderable: @reorderable, rsvp_filter: @rsvp_filter)
+          render Views::Guests::GroupSections.new(page: @page, reorderable: @reorderable, filtered: filtered?)
         end
 
         render Views::Guests::NextPage.new(page: @page, query_params: list_params) if @page.next_page?
@@ -94,6 +98,41 @@ class Views::Guests::Index < Views::Base
         SheetTrigger do
           Button(variant: :primary) { "Add Guest" }
         end
+      end
+    end
+  end
+
+  def render_search
+    form(
+      action: guests_path,
+      method: "get",
+      role:   "search",
+      class:  "mb-3 max-w-sm",
+      data:   {
+        controller:                              "ruby-ui--data-table-search",
+        "ruby-ui--data-table-search-delay-value": 200,
+        action:                                  "input->ruby-ui--data-table-search#submit",
+        turbo_action:                            "replace"
+      }
+    ) do
+      div(class: "relative") do
+        heroicon "magnifying-glass",
+          variant: :outline,
+          options: { class: "pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground", aria: { hidden: "true" } }
+        Input(
+          type:         :search,
+          id:           self.class.search_input_dom_id,
+          name:         "q",
+          value:        @search_query,
+          placeholder:  "Search by first or last name",
+          autocomplete: "off",
+          class:        "pl-8",
+          aria:         { label: "Search guests" },
+          data:         { turbo_permanent: "" }
+        )
+      end
+      @sort.to_query_params.merge(rsvp_param).each do |name, value|
+        input(type: "hidden", name: name.to_s, value: value.to_s)
       end
     end
   end
@@ -174,12 +213,19 @@ class Views::Guests::Index < Views::Base
   def list_params = @sort.to_explicit_query_params.merge(filter_params)
 
   def filter_href(value)
-    guests_path(@sort.to_query_params.merge(value == "all" ? {} : { rsvp: value }))
+    guests_path(@sort.to_query_params.merge(value == "all" ? {} : { rsvp: value }).merge(search_param))
   end
 
-  def filter_params = @rsvp_filter == "all" ? {} : { rsvp: @rsvp_filter }
+  def filter_params = rsvp_param.merge(search_param)
+
+  def rsvp_param = @rsvp_filter == "all" ? {} : { rsvp: @rsvp_filter }
+
+  def search_param = @search_query.present? ? { q: @search_query } : {}
+
+  def filtered? = filter_params.any?
 
   def empty_row_args
+    return { message: "No guests match your search." } if @search_query.present?
     return {} if @rsvp_filter == "all"
 
     { message: "No guests match this filter." }
