@@ -11,6 +11,10 @@ module TurboStreamRendering
     turbo_stream.append(dom_id, render_to_string(view, layout: false))
   end
 
+  def append_all_view(selector, view)
+    turbo_stream.append_all(selector, render_to_string(view, layout: false))
+  end
+
   def prepend_view(dom_id, view)
     turbo_stream.prepend(dom_id, render_to_string(view, layout: false))
   end

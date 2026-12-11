@@ -10,6 +10,8 @@ class Views::Guests::Index < Views::Base
 
   def self.table_body_dom_id = "guests-table-body"
 
+  def self.fully_loaded_table_selector = "body:not(:has(##{Views::Guests::NextPage.dom_id})) ##{table_dom_id}"
+
   FILTERS = [
     [ "all", "All" ],
     [ "attending", "Attending" ],
@@ -168,7 +170,7 @@ class Views::Guests::Index < Views::Base
     guests_path(filter_params.merge(@sort.next_query_params_for(column)))
   end
 
-  def list_params = @sort.to_query_params.merge(filter_params)
+  def list_params = @sort.to_explicit_query_params.merge(filter_params)
 
   def filter_href(value)
     guests_path(@sort.to_query_params.merge(value == "all" ? {} : { rsvp: value }))

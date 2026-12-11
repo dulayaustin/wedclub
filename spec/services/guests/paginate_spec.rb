@@ -12,19 +12,29 @@ RSpec.describe Guests::Paginate do
     Array.new(count) { create(:guest, event: event, guest_group: guest_group) }.reverse
   end
 
-  def ordered_guests
-    event.guests
-      .left_joins(:guest_group)
-      .order(GuestGroup.arel_table[:created_at].asc.nulls_first, Guest.arel_table[:position].asc, id: :desc)
+  def ordering(sort_column = Guest.arel_table[:position].asc.nulls_last)
+    [
+      GuestGroup.arel_table[:created_at].asc.nulls_first,
+      GuestGroup.arel_table[:id].asc.nulls_first,
+      sort_column,
+      Guest.arel_table[:id].desc
+    ]
   end
 
-  def call(page: 1, last_group_id: nil)
+  def call(after: nil, sort_column: Guest.arel_table[:position].asc.nulls_last)
     described_class.new(
-      guests:        ordered_guests,
+      guests:        event.guests.left_joins(:guest_group),
+      ordering:      ordering(sort_column),
       guest_groups:  event.guest_groups.order(:created_at, :id),
-      page:          page,
-      last_group_id: last_group_id
+      cursor:        after&.cursor,
+      last_group_id: after&.last_group_id
     ).call
+  end
+
+  def all_pages(**options)
+    pages = [ call(**options) ]
+    pages << call(after: pages.last, **options) while pages.last.next_page?
+    pages
   end
 
   context "with ungrouped guests filling the first page" do
@@ -37,17 +47,17 @@ RSpec.describe Guests::Paginate do
       expect(result.guests).to eq(ungrouped.first(2))
       expect(result.continued_groups).to eq([ nil ])
       expect(result.new_groups).to be_empty
-      expect(result.next_page).to eq(2)
+      expect(result.cursor).to be_present
       expect(result.last_group_id).to be_nil
     end
 
     it "continues the ungrouped list and opens the group the next page reaches" do
-      result = call(page: 2)
+      result = call(after: call)
 
       expect(result.guests).to eq([ ungrouped.last, family_guests.first ])
       expect(result.continued_groups).to eq([ nil ])
       expect(result.new_groups).to eq([ family, friends, empty_group ])
-      expect(result.next_page).to be_nil
+      expect(result.next_page?).to be(false)
     end
   end
 
@@ -65,7 +75,7 @@ RSpec.describe Guests::Paginate do
     end
 
     it "appends to the group already rendered and opens the next one" do
-      result = call(page: 2, last_group_id: family.id)
+      result = call(after: call)
 
       expect(result.guests).to eq([ family_guests.last, friends_guests.first ])
       expect(result.continued_groups).to eq([ family ])
@@ -75,12 +85,42 @@ RSpec.describe Guests::Paginate do
     end
 
     it "opens every remaining group, empty ones included, on the last page" do
-      result = call(page: 3, last_group_id: friends.id)
+      result = all_pages.last
 
       expect(result.guests).to eq([ friends_guests.last ])
       expect(result.continued_groups).to eq([ friends ])
       expect(result.new_groups).to eq([ empty_group ])
-      expect(result.next_page).to be_nil
+      expect(result.next_page?).to be(false)
+    end
+
+    it "lists every guest exactly once across the pages" do
+      expect(all_pages.flat_map(&:guests)).to eq(family_guests + friends_guests)
+    end
+  end
+
+  describe "continuing after the last guest shown" do
+    let!(:ungrouped) { create_guests(5) }
+
+    it "does not skip a guest when one on an earlier page is deleted" do
+      first_page = call
+      first_page.guests.first.destroy
+
+      expect(call(after: first_page).guests).to eq(ungrouped[2, 2])
+    end
+
+    it "does not repeat a guest when one is added ahead of it" do
+      first_page = call
+      create(:guest, event: event)
+
+      expect(call(after: first_page).guests).to eq(ungrouped[2, 2])
+    end
+
+    it "pages through a sort with blank values, descending" do
+      ungrouped.first(2).each { |guest| guest.update!(age_group: nil) }
+      sort_column = Guest.arel_table[:age_group].desc.nulls_last
+      expected = event.guests.order(sort_column, id: :desc).to_a
+
+      expect(all_pages(sort_column: sort_column).flat_map(&:guests)).to eq(expected)
     end
   end
 
@@ -89,12 +129,16 @@ RSpec.describe Guests::Paginate do
 
     expect(result.guests).to be_empty
     expect(result.new_groups).to eq([ family, friends, empty_group ])
-    expect(result.next_page).to be_nil
+    expect(result.next_page?).to be(false)
   end
 
-  it "treats an unknown group id as the ungrouped list" do
-    create_guests(1)
+  it "starts from the top when the cursor cannot be read" do
+    guests = create_guests(1)
 
-    expect(call(last_group_id: "0").continued_groups).to eq([ nil ])
+    result = described_class.new(
+      guests: event.guests.left_joins(:guest_group), ordering: ordering, guest_groups: [], cursor: "not-a-cursor"
+    ).call
+
+    expect(result.guests).to eq(guests)
   end
 end

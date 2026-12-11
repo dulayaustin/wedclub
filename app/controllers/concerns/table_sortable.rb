@@ -24,7 +24,9 @@ module TableSortable
       ascending? ? { sort: candidate.to_s, direction: "desc" } : { sort: TableSortable::RESET_SORT }
     end
 
-    def to_query_params = default? ? {} : { sort: column, direction: direction }
+    def to_query_params = default? ? {} : to_explicit_query_params
+
+    def to_explicit_query_params = { sort: column, direction: direction }
 
     def clause
       attribute = attributes.fetch(column)
@@ -122,7 +124,7 @@ module TableSortable
   end
 
   def sort_preferences_writable?(remember_as)
-    sort_preferences_available?(remember_as) && !prefetch_request?
+    sort_preferences_available?(remember_as) && !prefetch_request? && !turbo_frame_request?
   end
 
   def prefetch_request?

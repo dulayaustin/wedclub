@@ -15,13 +15,14 @@ RSpec.describe "Guest groups", type: :request do
   end
 
   describe "POST /guest_groups" do
-    it "creates the group and appends its box to the guest table" do
+    it "creates the group and appends its box to the fully loaded guest table" do
       expect {
         post guest_groups_path, params: { guest_group: { name: "Santos Family" } }, headers: turbo_stream_headers
       }.to change(event.guest_groups, :count).by(1)
 
       guest_group = event.guest_groups.last
-      expect(response.body).to include(%(<turbo-stream action="append" target="#{Views::Guests::Index.table_dom_id}">))
+      stream = Nokogiri::HTML(response.body).at_css("turbo-stream[action='append'][targets]")
+      expect(stream["targets"]).to eq(Views::Guests::Index.fully_loaded_table_selector)
       expect(response.body).to include(%(id="#{Views::GuestGroups::Section.body_dom_id(guest_group)}"))
       expect(response.body).to include("Santos Family")
       expect(response.body).to include(%(action="toast"))

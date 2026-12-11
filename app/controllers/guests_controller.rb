@@ -24,7 +24,7 @@ class GuestsController < ApplicationController
 
   def index
     render Views::Guests::Index.new(
-      page: paginate(page: 1),
+      page: paginate,
       categories: current_event.guest_categories,
       guest_groups: guest_groups,
       rsvp_filter: rsvp_filter,
@@ -67,7 +67,7 @@ class GuestsController < ApplicationController
   end
 
   def page
-    respond_with_page(paginate(page: page_params[:page], last_group_id: page_params[:last_group_id]))
+    respond_with_page(paginate(cursor: page_params[:after], last_group_id: page_params[:last_group_id]))
   end
 
   def reorder
@@ -200,7 +200,7 @@ class GuestsController < ApplicationController
 
     replace_view(
       Views::Guests::NextPage.dom_id,
-      Views::Guests::NextPage.new(page: page, query_params: current_sort.to_query_params.merge(rsvp_filter_params))
+      Views::Guests::NextPage.new(page: page, query_params: current_sort.to_explicit_query_params.merge(rsvp_filter_params))
     )
   end
 
@@ -228,23 +228,33 @@ class GuestsController < ApplicationController
     @guest_groups ||= current_event.guest_groups.order(:created_at, :id).to_a
   end
 
-  def paginate(page:, last_group_id: nil)
-    Guests::Paginate.new(guests: sorted_guests, guest_groups: guest_groups, page: page, last_group_id: last_group_id).call
+  def paginate(cursor: nil, last_group_id: nil)
+    Guests::Paginate.new(
+      guests:        listed_guests,
+      ordering:      guest_ordering,
+      guest_groups:  guest_groups,
+      cursor:        cursor,
+      last_group_id: last_group_id
+    ).call
   end
 
   def reorderable?
     !limited_access? && current_sort.default?
   end
 
-  def sorted_guests
+  def listed_guests
     filtered_guests
       .left_joins(:guest_category, :guest_group)
       .preload(:guest_category, :entourage_tags)
-      .order(*guest_group_order, current_sort.clause, id: :desc)
   end
 
-  def guest_group_order
-    [ GuestGroup.arel_table[:created_at].asc.nulls_first, GuestGroup.arel_table[:id].asc.nulls_first ]
+  def guest_ordering
+    [
+      GuestGroup.arel_table[:created_at].asc.nulls_first,
+      GuestGroup.arel_table[:id].asc.nulls_first,
+      current_sort.clause,
+      Guest.arel_table[:id].desc
+    ]
   end
 
   def filtered_guests
@@ -291,7 +301,7 @@ class GuestsController < ApplicationController
   end
 
   def page_params
-    params.permit(:page, :last_group_id)
+    params.permit(:after, :last_group_id)
   end
 
   def reorder_params
