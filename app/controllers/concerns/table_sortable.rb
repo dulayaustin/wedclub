@@ -8,21 +8,25 @@ module TableSortable
   PREFETCH_HEADERS = %w[X-Sec-Purpose Sec-Purpose X-Purpose X-Moz].freeze
   PREFETCH_MARKERS = %w[prefetch prerender preview].freeze
 
-  Definition = Data.define(:default_column, :default_direction, :columns) do
+  Definition = Data.define(:default_column, :default_direction, :descending_first, :columns) do
     def attributes = columns.call.transform_keys(&:to_s)
   end
 
-  Sort = Data.define(:column, :direction, :default, :attributes) do
+  Sort = Data.define(:column, :direction, :default, :attributes, :descending_first) do
     def default?   = default
     def ascending? = direction == "asc"
 
     def active?(candidate) = column == candidate.to_s
 
     def next_query_params_for(candidate)
-      return { sort: candidate.to_s, direction: "asc" } unless active?(candidate)
+      first_direction = first_direction_for(candidate)
+      return { sort: candidate.to_s, direction: first_direction } unless active?(candidate)
+      return { sort: TableSortable::RESET_SORT } unless direction == first_direction
 
-      ascending? ? { sort: candidate.to_s, direction: "desc" } : { sort: TableSortable::RESET_SORT }
+      { sort: candidate.to_s, direction: first_direction == "asc" ? "desc" : "asc" }
     end
+
+    def first_direction_for(candidate) = descending_first.include?(candidate.to_s) ? "desc" : "asc"
 
     def to_query_params = default? ? {} : { sort: column, direction: direction }
 
@@ -39,10 +43,11 @@ module TableSortable
   end
 
   class_methods do
-    def sortable_table(default:, direction: "desc", &columns)
+    def sortable_table(default:, direction: "desc", descending_first: [], &columns)
       self.sort_definition = Definition.new(
         default_column:    default.to_s,
         default_direction: direction,
+        descending_first:  descending_first.map(&:to_s),
         columns:           columns
       )
     end
@@ -74,8 +79,9 @@ module TableSortable
     Sort.new(
       column:     column,
       direction:  direction,
-      default:    column == definition.default_column && direction == definition.default_direction,
-      attributes: attributes
+      default:          column == definition.default_column && direction == definition.default_direction,
+      attributes:       attributes,
+      descending_first: definition.descending_first
     )
   end
 

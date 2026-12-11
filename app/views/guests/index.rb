@@ -23,7 +23,8 @@ class Views::Guests::Index < Views::Base
     [ "Age Group", "age_group" ],
     [ "Guest Of", "guest_of" ],
     [ "Category", "category" ],
-    [ "Tags", "tags" ]
+    [ "Tags", "tags" ],
+    [ "Priority", "priority" ]
   ].freeze
 
   def initialize(guests:, categories:, guest_groups:, sort:, rsvp_filter: "all", rsvp_counts: {}, plus_one_count: 0, reorderable: false)
