@@ -20,11 +20,11 @@ class GuestsController < ApplicationController
   before_action :require_event
   before_action :require_full_access, only: [ :new, :edit, :create, :update, :destroy, :reorder ]
   before_action :set_guest, only: [ :edit, :update, :destroy ]
-  before_action :require_turbo_frame, only: [ :new, :edit ]
+  before_action :require_turbo_frame, only: [ :new, :edit, :page ]
 
   def index
     render Views::Guests::Index.new(
-      guests: sorted_guests,
+      page: paginate(page: 1),
       categories: current_event.guest_categories,
       guest_groups: guest_groups,
       rsvp_filter: rsvp_filter,
@@ -64,6 +64,10 @@ class GuestsController < ApplicationController
   def destroy
     @guest.destroy
     respond_with_destroyed(@guest)
+  end
+
+  def page
+    respond_with_page(paginate(page: page_params[:page], last_group_id: page_params[:last_group_id]))
   end
 
   def reorder
@@ -152,6 +156,15 @@ class GuestsController < ApplicationController
     end
   end
 
+  def respond_with_page(page)
+    streams = page.continued_groups.map do |guest_group|
+      append_view(continued_body_dom_id(guest_group), rows_view(page.guests_in(guest_group&.id)))
+    end
+    streams << append_view(Views::Guests::Index.table_dom_id, group_sections_view(page)) if page.new_groups.any?
+    streams << next_page_stream(page)
+    render turbo_stream: streams
+  end
+
   def respond_with_reordered = head(:no_content)
 
   def respond_with_reorder_error = head(:unprocessable_content)
@@ -174,6 +187,29 @@ class GuestsController < ApplicationController
     Views::Guests::Row.new(guest: guest, reorderable: reorderable?)
   end
 
+  def rows_view(guests)
+    Views::Guests::Rows.new(guests: guests, reorderable: reorderable?)
+  end
+
+  def group_sections_view(page)
+    Views::Guests::GroupSections.new(page: page, reorderable: reorderable?, rsvp_filter: rsvp_filter)
+  end
+
+  def next_page_stream(page)
+    return turbo_stream.remove(Views::Guests::NextPage.dom_id) unless page.next_page?
+
+    replace_view(
+      Views::Guests::NextPage.dom_id,
+      Views::Guests::NextPage.new(page: page, query_params: current_sort.to_query_params.merge(rsvp_filter_params))
+    )
+  end
+
+  def continued_body_dom_id(guest_group)
+    return Views::Guests::Index.table_body_dom_id unless guest_group
+
+    Views::GuestGroups::Section.body_dom_id(guest_group)
+  end
+
   def form_view(guest)
     Views::Guests::Form.new(
       guest: guest,
@@ -189,7 +225,11 @@ class GuestsController < ApplicationController
   end
 
   def guest_groups
-    current_event.guest_groups.order(:created_at, :id)
+    @guest_groups ||= current_event.guest_groups.order(:created_at, :id).to_a
+  end
+
+  def paginate(page:, last_group_id: nil)
+    Guests::Paginate.new(guests: sorted_guests, guest_groups: guest_groups, page: page, last_group_id: last_group_id).call
   end
 
   def reorderable?
@@ -198,9 +238,13 @@ class GuestsController < ApplicationController
 
   def sorted_guests
     filtered_guests
-      .left_joins(:guest_category)
+      .left_joins(:guest_category, :guest_group)
       .preload(:guest_category, :entourage_tags)
-      .order(current_sort.clause, id: :desc)
+      .order(*guest_group_order, current_sort.clause, id: :desc)
+  end
+
+  def guest_group_order
+    [ GuestGroup.arel_table[:created_at].asc.nulls_first, GuestGroup.arel_table[:id].asc.nulls_first ]
   end
 
   def filtered_guests
@@ -244,6 +288,10 @@ class GuestsController < ApplicationController
         Views::Guests::RsvpCount.new(filter: filter, count: count, plus_one_count: filter == "all" ? plus_one_count : 0)
       )
     end
+  end
+
+  def page_params
+    params.permit(:page, :last_group_id)
   end
 
   def reorder_params

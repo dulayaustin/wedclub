@@ -63,7 +63,10 @@ Rails.application.routes.draw do
     resources :members, only: [ :index, :create, :destroy ], module: :events
   end
   resources :guests, only: [ :index, :new, :edit, :create, :update, :destroy ] do
-    collection { patch :reorder }
+    collection do
+      get :page
+      patch :reorder
+    end
     resource :entourage_tags, only: [ :show, :edit, :update ], module: :guests
   end
   resources :guest_groups, only: [ :new, :edit, :create, :update, :destroy ]

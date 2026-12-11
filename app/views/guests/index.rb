@@ -26,8 +26,8 @@ class Views::Guests::Index < Views::Base
     [ "Tags", "tags" ]
   ].freeze
 
-  def initialize(guests:, categories:, guest_groups:, sort:, rsvp_filter: "all", rsvp_counts: {}, plus_one_count: 0, reorderable: false)
-    @guests = guests.to_a
+  def initialize(page:, categories:, guest_groups:, sort:, rsvp_filter: "all", rsvp_counts: {}, plus_one_count: 0, reorderable: false)
+    @page = page
     @categories = categories
     @guest_groups = guest_groups.to_a
     @sort = sort
@@ -41,35 +41,30 @@ class Views::Guests::Index < Views::Base
     render Views::Layouts::Sidebar::Event.new(title: "Guest List", actions: (method(:render_add_sheets) unless limited_access?)) do
       render_filters
 
-      Table(id: self.class.table_dom_id) do
-        TableHeader(class: "hidden lg:table-header-group") do
-          TableRow do
-            TableHead(class: "w-px") do
-              span(class: "sr-only") { "Reorder" }
-            end
-            TableHead(class: "w-px") { "RSVP" }
-            SORT_COLUMNS.each { |label, column| sortable_head(label, column) }
-            TableHead(class: "w-px") do
-              span(class: "sr-only") { "Actions" }
+      div(class: "shrink-0") do
+        Table(id: self.class.table_dom_id) do
+          TableHeader(class: "hidden lg:table-header-group") do
+            TableRow do
+              TableHead(class: "w-px") do
+                span(class: "sr-only") { "Reorder" }
+              end
+              TableHead(class: "w-px") { "RSVP" }
+              SORT_COLUMNS.each { |label, column| sortable_head(label, column) }
+              TableHead(class: "w-px") do
+                span(class: "sr-only") { "Actions" }
+              end
             end
           end
-        end
-        TableBody(id: self.class.table_body_dom_id, data: table_body_data) do
-          guests_in_group(nil).each do |guest|
-            render Views::Guests::Row.new(guest: guest, reorderable: @reorderable)
+          TableBody(id: self.class.table_body_dom_id, data: table_body_data) do
+            render Views::Guests::Rows.new(guests: @page.guests_in(nil), reorderable: @reorderable)
+            render Views::Guests::EmptyRow.new(**empty_row_args) if @page.guests.empty?
+            render Views::GuestGroups::PlaceholderRow.new(message: ungrouped_message) if @guest_groups.any?
           end
-          render Views::Guests::EmptyRow.new(**empty_row_args) if @guests.empty?
-          render Views::GuestGroups::PlaceholderRow.new(message: ungrouped_message) if @guest_groups.any?
+
+          render Views::Guests::GroupSections.new(page: @page, reorderable: @reorderable, rsvp_filter: @rsvp_filter)
         end
 
-        @guest_groups.each do |guest_group|
-          render Views::GuestGroups::Section.new(
-            guest_group:   guest_group,
-            guests:        guests_in_group(guest_group.id),
-            reorderable:   @reorderable,
-            **group_empty_message_args
-          )
-        end
+        render Views::Guests::NextPage.new(page: @page, query_params: list_params) if @page.next_page?
       end
     end
   end
@@ -98,11 +93,6 @@ class Views::Guests::Index < Views::Base
         end
       end
     end
-  end
-
-  def guests_in_group(guest_group_id)
-    @guests_by_group ||= @guests.group_by(&:guest_group_id)
-    @guests_by_group.fetch(guest_group_id, [])
   end
 
   def render_filters
@@ -178,6 +168,8 @@ class Views::Guests::Index < Views::Base
     guests_path(filter_params.merge(@sort.next_query_params_for(column)))
   end
 
+  def list_params = @sort.to_query_params.merge(filter_params)
+
   def filter_href(value)
     guests_path(@sort.to_query_params.merge(value == "all" ? {} : { rsvp: value }))
   end
@@ -191,10 +183,4 @@ class Views::Guests::Index < Views::Base
   end
 
   def ungrouped_message = @reorderable ? UNGROUPED_MESSAGE : STATIC_UNGROUPED_MESSAGE
-
-  def group_empty_message_args
-    return {} if @rsvp_filter == "all"
-
-    { empty_message: "No guests in this group match this filter." }
-  end
 end
