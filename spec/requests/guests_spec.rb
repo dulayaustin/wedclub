@@ -53,6 +53,83 @@ RSpec.describe "Guests", type: :request do
     end
   end
 
+  describe "PATCH /guests/:id (priority picker)" do
+    it "defaults a new guest to high priority" do
+      expect(guest.priority_level).to eq(3)
+    end
+
+    it "sets the priority level" do
+      patch guest_path(guest), params: { guest: { priority_level: "1" } }
+      expect(guest.reload.priority_level).to eq(1)
+    end
+
+    it "clears the priority level" do
+      guest.update!(priority_level: 2)
+      patch guest_path(guest), params: { guest: { priority_level: "" } }
+      expect(guest.reload.priority_level).to be_nil
+    end
+
+    it "ignores a level outside the picker range instead of erroring" do
+      guest.update!(priority_level: 2)
+      patch guest_path(guest), params: { guest: { priority_level: "4" } }
+      expect(response).to have_http_status(:redirect)
+      expect(guest.reload.priority_level).to eq(2)
+    end
+
+    it "ignores a non-numeric level" do
+      guest.update!(priority_level: 2)
+      patch guest_path(guest), params: { guest: { priority_level: "urgent" } }
+      expect(guest.reload.priority_level).to eq(2)
+    end
+
+    it "replaces only the priority cells, without a toast" do
+      patch guest_path(guest), params: { guest: { priority_level: "2" } }, as: :turbo_stream
+      targets = Nokogiri::HTML(response.body).css("turbo-stream").map { |stream| [ stream["action"], stream["target"] ] }
+
+      expect(targets).to contain_exactly(
+        [ "replace", Views::Guests::Priority.dom_id(guest, "desktop") ],
+        [ "replace", Views::Guests::Priority.dom_id(guest, "mobile") ]
+      )
+    end
+
+    it "still re-renders the row and toasts when the guest is edited from the sheet" do
+      patch guest_path(guest), params: { guest: { first_name: "Bea", priority_level: "2" } }, as: :turbo_stream
+      expect(response.body).to include(Views::Guests::Row.dom_id(guest), 'action="toast"')
+    end
+
+    it "ignores the priority level at create time" do
+      post guests_path, params: { guest: { first_name: "Bob", last_name: "Jones", priority_level: "1" } }
+      expect(event.guests.last.priority_level).to eq(3)
+    end
+  end
+
+  describe "GET /guests (priority picker)" do
+    it "marks the current level as pressed and lets it be cleared" do
+      guest.update!(priority_level: 2)
+      get guests_path
+      picker = Nokogiri::HTML(response.body).at_css("##{Views::Guests::Priority.dom_id(guest, "desktop")}")
+
+      buttons = picker.css("button[name='guest[priority_level]']")
+      expect(buttons.map { |button| [ button["aria-label"], button["aria-pressed"], button["value"] ] })
+        .to eq([ [ "Low", "false", "1" ], [ "Mid", "true", "" ], [ "High", "false", "3" ] ])
+      expect(picker.text).to include("Mid")
+    end
+
+    it "shows a read-only meter to limited-access members" do
+      guest.update!(priority_level: 3)
+      coordinator = create(:user)
+      account.account_users.create!(user: coordinator, role: :coordinator, access_level: :limited)
+      sign_in coordinator
+      post account_session_path, params: { account_id: account.id }
+
+      get guests_path
+      picker = Nokogiri::HTML(response.body).at_css("##{Views::Guests::Priority.dom_id(guest, "desktop")}")
+
+      expect(picker.css("button")).to be_empty
+      expect(picker.at_css("[role=img]")["aria-label"]).to eq("Priority: High")
+    end
+  end
+
   describe "POST /guests" do
     it "ignores entourage tags sent with a new guest" do
       best_man = event.entourage_tags.find_by!(name: "Best Man")
@@ -317,8 +394,8 @@ RSpec.describe "Guests", type: :request do
       get guests_path
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.css("thead tr th").size).to eq(9)
-      expect(doc.css("tbody tr").map { |tr| tr.css("td").size }).to all(eq(9))
+      expect(doc.css("thead tr th").size).to eq(10)
+      expect(doc.css("tbody tr").map { |tr| tr.css("td").size }).to all(eq(10))
 
       buttons = doc.css("tbody tr:first-child td button[name='guest[rsvp_status]']")
       expect(buttons.map { |b| b["value"] }).to eq(%w[attending declined no_reply])
@@ -356,7 +433,7 @@ RSpec.describe "Guests", type: :request do
       doc = Nokogiri::HTML(response.body)
       row = doc.at_css("#guest-row-#{attending_guest.id}")
 
-      pressed = row.css("button[aria-pressed=true]")
+      pressed = row.css("button[name='guest[rsvp_status]'][aria-pressed=true]")
       expect(pressed.size).to eq(1)
       expect(pressed.first["value"]).to eq("attending")
     end
@@ -396,7 +473,7 @@ RSpec.describe "Guests", type: :request do
 
       items = menu.css("a[role=menuitem]")
       expect(items.map { |item| item.text.squish.sub(/ sorted.*/, "") })
-        .to eq([ "First Name", "Last Name", "Age Group", "Guest Of", "Category", "Tags" ])
+        .to eq([ "First Name", "Last Name", "Age Group", "Guest Of", "Category", "Tags", "Priority" ])
       expect(items.select { |item| item["aria-current"] == "true" }.map { |item| item["href"] })
         .to eq([ guests_path(sort: "last_name", direction: "desc") ])
     end
@@ -406,10 +483,10 @@ RSpec.describe "Guests", type: :request do
       get guests_path
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.at_css("#guests-empty-row td")["colspan"]).to eq("9")
+      expect(doc.at_css("#guests-empty-row td")["colspan"]).to eq("10")
 
       get guests_path(sort: "first_name", direction: "asc")
-      expect(Nokogiri::HTML(response.body).at_css("#guests-empty-row td")["colspan"]).to eq("9")
+      expect(Nokogiri::HTML(response.body).at_css("#guests-empty-row td")["colspan"]).to eq("10")
     end
   end
 
@@ -488,6 +565,25 @@ RSpec.describe "Guests", type: :request do
       expect_order("Adam", "Zoe", "Mia")
     end
 
+    it "sorts by priority highest first on the first click, with unset guests last" do
+      oldest.update!(priority_level: 1)
+      middle.update!(priority_level: nil)
+      newest.update!(priority_level: 3)
+
+      get guests_path
+      expect(Nokogiri::HTML(response.body).at_css("th a[href*='sort=priority']")["href"])
+        .to eq(guests_path(sort: "priority", direction: "desc"))
+
+      get guests_path(sort: "priority", direction: "desc")
+      expect_order("Mia", "Zoe", "Adam")
+      expect(Nokogiri::HTML(response.body).at_css("th a[href*='sort=priority']")["href"])
+        .to eq(guests_path(sort: "priority", direction: "asc"))
+
+      get guests_path(sort: "priority", direction: "asc")
+      expect_order("Zoe", "Mia", "Adam")
+      expect(response.body).to include(%(href="#{guests_path(sort: "none")}"))
+    end
+
     it "sorts by category name with uncategorised guests last" do
       get guests_path(sort: "category", direction: "asc")
       expect_order("Adam", "Zoe", "Mia")
@@ -514,7 +610,7 @@ RSpec.describe "Guests", type: :request do
       get guests_path(sort: "first_name", direction: "asc")
 
       expect(response.body.scan('aria-sort="ascending"').size).to eq(1)
-      expect(response.body.scan('aria-sort="none"').size).to eq(5)
+      expect(response.body.scan('aria-sort="none"').size).to eq(6)
       expect(response.body).to include(%(href="#{guests_path(sort: "first_name", direction: "desc")}"))
       expect(response.body).to include(%(href="#{guests_path(sort: "category", direction: "asc")}"))
     end
@@ -523,8 +619,8 @@ RSpec.describe "Guests", type: :request do
       get guests_path(sort: "first_name", direction: "asc")
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.css("thead th").size).to eq(9)
-      expect(doc.css("thead th a").size).to eq(6)
+      expect(doc.css("thead th").size).to eq(10)
+      expect(doc.css("thead th a").size).to eq(7)
       expect(doc.css("thead th")[1].text.strip).to eq("RSVP")
       expect(doc.css("thead th")[1].css("a")).to be_empty
     end
@@ -533,7 +629,7 @@ RSpec.describe "Guests", type: :request do
       get guests_path(sort: "first_name", direction: "asc")
       sorted = Nokogiri::HTML(response.body)
 
-      expect(sorted.css("tbody tr").map { |row| row.css("td").size }).to all(eq(9))
+      expect(sorted.css("tbody tr").map { |row| row.css("td").size }).to all(eq(10))
       expect(sorted.css("[data-sortable-handle]")).to be_empty
     end
 
@@ -541,7 +637,7 @@ RSpec.describe "Guests", type: :request do
       get guests_path
       doc = Nokogiri::HTML(response.body)
 
-      expect(doc.css("thead th").size).to eq(9)
+      expect(doc.css("thead th").size).to eq(10)
       expect(doc.at_css("##{Views::Guests::Index.table_body_dom_id}")["data-controller"]).to eq("sortable")
       expect(doc.css("[data-sortable-handle]").size).to eq(3)
     end
@@ -637,7 +733,7 @@ RSpec.describe "Guests", type: :request do
 
       expect(user.reload.sort_preferences).to eq({})
       expect_order("Mia", "Adam", "Zoe")
-      expect(response.body.scan('aria-sort="none"').size).to eq(6)
+      expect(response.body.scan('aria-sort="none"').size).to eq(7)
     end
 
     it "offers the reset link once the active column is descending" do
@@ -670,7 +766,7 @@ RSpec.describe "Guests", type: :request do
       get guests_path
       sort_links = Nokogiri::HTML(response.body).css("th[aria-sort] a, a[role=menuitem][href*='sort=']")
 
-      expect(sort_links.size).to eq(12)
+      expect(sort_links.size).to eq(14)
       expect(sort_links.map { |link| link["data-turbo-prefetch"] }).to all(eq("false"))
     end
 

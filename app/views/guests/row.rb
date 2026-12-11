@@ -47,6 +47,8 @@ class Views::Guests::Row < Views::Base
           category_badge
           render Views::Guests::EntourageTagsFrame.new(guest: @guest, placement: "mobile")
         end
+
+        div(class: "lg:hidden mt-1") { render Views::Guests::Priority.new(guest: @guest, placement: "mobile") }
       end
       TableCell(class: "hidden lg:table-cell") { @guest.last_name }
       TableCell(class: "hidden lg:table-cell") { age_group_badge }
@@ -55,6 +57,7 @@ class Views::Guests::Row < Views::Base
       TableCell(class: "hidden lg:table-cell") do
         render Views::Guests::EntourageTagsFrame.new(guest: @guest, placement: "desktop")
       end
+      TableCell(class: "hidden lg:table-cell") { render Views::Guests::Priority.new(guest: @guest, placement: "desktop") }
       TableCell(class: "text-right align-top lg:align-middle") do
         next if limited_access?
 
@@ -85,7 +88,7 @@ class Views::Guests::Row < Views::Base
       end
       TableCell { Skeleton(class: "h-4 w-24", aria: { hidden: "true" }) }
       TableCell(class: "hidden lg:table-cell") { Skeleton(class: "h-4 w-28", aria: { hidden: "true" }) }
-      4.times { TableCell(class: "hidden lg:table-cell") }
+      5.times { TableCell(class: "hidden lg:table-cell") }
       TableCell
     end
   end
