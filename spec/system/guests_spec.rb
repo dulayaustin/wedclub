@@ -39,6 +39,34 @@ RSpec.describe "Guests", type: :system do
     end
   end
 
+  describe "searching guests", js: true do
+    let!(:maria) { event.guests.create!(first_name: "Maria", last_name: "Santos") }
+    let!(:jose) { event.guests.create!(first_name: "Jose", last_name: "Reyes") }
+
+    before { visit guests_path }
+
+    it "narrows the rows as the planner types and restores them when cleared" do
+      search_box = find("##{Views::Guests::Index.search_input_dom_id}")
+      search_box.fill_in(with: "rEyEs")
+
+      expect(page).to have_no_css("##{Views::Guests::Row.dom_id(maria)}")
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(jose)}")
+      expect(page).to have_current_path(guests_path(q: "rEyEs"))
+      expect(page.evaluate_script("document.activeElement.id")).to eq(Views::Guests::Index.search_input_dom_id)
+
+      search_box.fill_in(with: "")
+
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(maria)}")
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(jose)}")
+    end
+
+    it "shows the empty state when no name matches" do
+      find("##{Views::Guests::Index.search_input_dom_id}").fill_in(with: "nobody")
+
+      expect(page).to have_text("No guests match your search.")
+    end
+  end
+
   describe "rsvp" do
     let!(:attending_guest) { create(:guest, :attending, event: event, first_name: "Ada", last_name: "Attending") }
     let!(:silent_guest) { create(:guest, event: event, first_name: "Pat", last_name: "Silent") }

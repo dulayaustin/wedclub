@@ -53,6 +53,15 @@ class Guest < ApplicationRecord
   before_create :set_position_to_first
   before_save :stamp_rsvp_at, if: :rsvp_status_changed?
 
+  def self.search_by_name(query)
+    full_name = Arel::Nodes::NamedFunction.new(
+      "CONCAT_WS",
+      [ Arel::Nodes.build_quoted(" "), arel_table[:first_name], arel_table[:last_name] ]
+    )
+
+    where(full_name.matches("%#{sanitize_sql_like(query.to_s.squish)}%"))
+  end
+
   def self.first_entourage_tag_name
     first_entourage_tag = EntourageTag
       .joins(:guest_entourage_tags)

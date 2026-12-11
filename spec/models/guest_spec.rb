@@ -103,6 +103,29 @@ RSpec.describe Guest, type: :model do
     end
   end
 
+  describe '.search_by_name' do
+    let(:event) { create(:event) }
+    let!(:maria) { create(:guest, event: event, first_name: "Maria", last_name: "Santos") }
+    let!(:jose) { create(:guest, event: event, first_name: "Jose", last_name: "Reyes") }
+
+    it 'matches the first name regardless of case' do
+      expect(event.guests.search_by_name("mARi")).to contain_exactly(maria)
+    end
+
+    it 'matches the last name regardless of case' do
+      expect(event.guests.search_by_name("REYES")).to contain_exactly(jose)
+    end
+
+    it 'matches first and last name typed together' do
+      expect(event.guests.search_by_name("  maria   san ")).to contain_exactly(maria)
+    end
+
+    it 'treats LIKE wildcards as literal characters' do
+      expect(event.guests.search_by_name("%")).to be_empty
+      expect(event.guests.search_by_name("_")).to be_empty
+    end
+  end
+
   describe 'delegations' do
     it 'delegates time_zone to the event' do
       guest = build(:guest)

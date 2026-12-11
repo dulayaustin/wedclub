@@ -29,6 +29,7 @@ class GuestsController < ApplicationController
       categories: current_event.guest_categories,
       guest_groups: guest_groups,
       rsvp_filter: rsvp_filter,
+      search_query: search_query,
       rsvp_counts: rsvp_counts,
       plus_one_count: plus_one_count,
       sort: current_sort,
@@ -215,7 +216,7 @@ class GuestsController < ApplicationController
   end
 
   def group_sections_view(page)
-    Views::Guests::GroupSections.new(page: page, reorderable: reorderable?, rsvp_filter: rsvp_filter)
+    Views::Guests::GroupSections.new(page: page, reorderable: reorderable?, filtered: filtered?)
   end
 
   def next_page_stream(page)
@@ -223,7 +224,7 @@ class GuestsController < ApplicationController
 
     replace_view(
       Views::Guests::NextPage.dom_id,
-      Views::Guests::NextPage.new(page: page, query_params: current_sort.to_explicit_query_params.merge(rsvp_filter_params))
+      Views::Guests::NextPage.new(page: page, query_params: current_sort.to_explicit_query_params.merge(list_filter_params))
     )
   end
 
@@ -244,7 +245,7 @@ class GuestsController < ApplicationController
   end
 
   def index_path
-    guests_path(current_sort.to_query_params.merge(rsvp_filter_params))
+    guests_path(current_sort.to_query_params.merge(list_filter_params))
   end
 
   def guest_groups
@@ -281,6 +282,10 @@ class GuestsController < ApplicationController
   end
 
   def filtered_guests
+    search_query.present? ? rsvp_filtered_guests.search_by_name(search_query) : rsvp_filtered_guests
+  end
+
+  def rsvp_filtered_guests
     case rsvp_filter
     when "attending" then current_event.guests.rsvp_attending
     when "declined"  then current_event.guests.rsvp_declined
@@ -296,6 +301,18 @@ class GuestsController < ApplicationController
   def rsvp_filter_params
     rsvp_filter == "all" ? {} : { rsvp: rsvp_filter }
   end
+
+  def search_query
+    @search_query ||= params[:q].to_s.squish
+  end
+
+  def search_params
+    search_query.present? ? { q: search_query } : {}
+  end
+
+  def list_filter_params = rsvp_filter_params.merge(search_params)
+
+  def filtered? = rsvp_filter != "all" || search_query.present?
 
   def rsvp_counts
     counts = current_event.guests.group(:rsvp_status).count

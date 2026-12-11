@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 class Views::Guests::GroupSections < Views::Base
-  def initialize(page:, reorderable: false, rsvp_filter: "all")
+  def initialize(page:, reorderable: false, filtered: false)
     @page = page
     @reorderable = reorderable
-    @rsvp_filter = rsvp_filter
+    @filtered = filtered
   end
 
   def view_template
@@ -21,7 +21,7 @@ class Views::Guests::GroupSections < Views::Base
   private
 
   def empty_message_args
-    return {} if @rsvp_filter == "all"
+    return {} unless @filtered
 
     { empty_message: "No guests in this group match this filter." }
   end
