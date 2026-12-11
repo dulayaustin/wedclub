@@ -19,6 +19,7 @@ module RubyUI
     # so the default is left out instead of letting mix join both values.
     SLOT_ATTRS = [ :data_slot, :"data-slot", "data-slot", "data_slot" ].freeze
     SLOT_KEYS = [ :slot, :slot!, "slot", "slot!" ].freeze
+    DATE_TYPES = %w[date datetime-local time month week].freeze
 
     def caller_slot?(attrs)
       return true if attrs.key?(:data!) || SLOT_ATTRS.any? { |key| attrs.key?(key) }
@@ -43,7 +44,8 @@ module RubyUI
           "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
           "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
           "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-          (@type.to_s == "file") ? "cursor-pointer file:cursor-pointer hover:bg-muted/50" : nil
+          (@type.to_s == "file") ? "cursor-pointer file:cursor-pointer hover:bg-muted/50" : nil,
+          DATE_TYPES.include?(@type.to_s) ? "appearance-none [&::-webkit-date-and-time-value]:min-h-[1lh] [&::-webkit-date-and-time-value]:text-left" : nil
         ]
       }
     end
