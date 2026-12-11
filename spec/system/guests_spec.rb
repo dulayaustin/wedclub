@@ -378,4 +378,24 @@ RSpec.describe "Guests", type: :system do
       expect(page).to have_css("##{Views::Guests::Row.dom_id(first)} + ##{Views::Guests::Row.plus_one_dom_id(first)}")
     end
   end
+
+  describe "infinite scrolling", js: true do
+    let!(:family) { create(:guest_group, event: event, name: "Family") }
+
+    before do
+      create_list(:guest, Guests::Paginate::PER_PAGE + 5, event: event)
+      create_list(:guest, 3, event: event, guest_group: family)
+      visit guests_path
+    end
+
+    it "loads the remaining guests and groups as the list scrolls into view" do
+      expect(page).to have_css("tr[id^='guest-row-']", count: Guests::Paginate::PER_PAGE)
+
+      page.scroll_to(find("##{Views::Guests::NextPage.dom_id}"))
+
+      expect(page).to have_css("tr[id^='guest-row-']", count: Guests::Paginate::PER_PAGE + 8)
+      expect(page).to have_css("##{Views::GuestGroups::Section.body_dom_id(family)} tr[id^='guest-row-']", count: 3)
+      expect(page).to have_no_css("##{Views::Guests::NextPage.dom_id}")
+    end
+  end
 end

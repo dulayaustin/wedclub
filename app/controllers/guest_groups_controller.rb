@@ -55,7 +55,7 @@ class GuestGroupsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        streams = [ append_view(Views::Guests::Index.table_dom_id, Views::GuestGroups::Section.new(guest_group: guest_group)) ]
+        streams = [ append_all_view(Views::Guests::Index.fully_loaded_table_selector, Views::GuestGroups::Section.new(guest_group: guest_group)) ]
         if current_event.guest_groups.one?
           streams << append_view(
             Views::Guests::Index.table_body_dom_id,

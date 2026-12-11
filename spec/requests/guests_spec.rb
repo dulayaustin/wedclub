@@ -943,4 +943,140 @@ RSpec.describe "Guests", type: :request do
       expect(manual_order).to eq(%w[Third Second First])
     end
   end
+
+  describe "pagination" do
+    let(:frame_headers) { { "Turbo-Frame" => Views::Guests::NextPage.dom_id } }
+
+    def document = Nokogiri::HTML(response.body)
+
+    def guest_row_ids = document.css("tr[id^='guest-row-']").map { |row| row["id"] }
+
+    def next_page_frame = document.at_css("turbo-frame##{Views::Guests::NextPage.dom_id}")
+
+    def stream_for(action, target)
+      document.at_css("turbo-stream[action='#{action}'][target='#{target}']")
+    end
+
+    def stream_row_ids(stream)
+      Nokogiri::HTML(stream.at_css("template").inner_html).css("tr[id^='guest-row-']").map { |row| row["id"] }
+    end
+
+    def row_ids_for(guests) = guests.map { |listed_guest| Views::Guests::Row.dom_id(listed_guest) }
+
+    def newest_first(guests) = guests.reverse
+
+    def next_page_params = Rack::Utils.parse_nested_query(URI(next_page_frame["src"]).query)
+
+    def next_page_src
+      get guests_path
+      next_page_frame["src"]
+    end
+
+    context "with more guests than fit on a page" do
+      let!(:guests) { newest_first(create_list(:guest, Guests::Paginate::PER_PAGE + 5, event: event)) }
+
+      it "renders the first page and a lazy frame for the next" do
+        get guests_path
+
+        expect(guest_row_ids).to eq(row_ids_for(guests.first(Guests::Paginate::PER_PAGE)))
+        expect(next_page_frame["loading"]).to eq("lazy")
+        expect(URI(next_page_frame["src"]).path).to eq(page_guests_path(format: :turbo_stream))
+        expect(next_page_params).to include("sort" => "position", "direction" => "asc")
+        expect(next_page_params["page"]).to include("after")
+      end
+
+      it "carries the sort and filter into the next page" do
+        get guests_path(sort: "first_name", direction: "desc", rsvp: "no_reply")
+
+        expect(next_page_params).to include("sort" => "first_name", "direction" => "desc", "rsvp" => "no_reply")
+      end
+
+      it "appends the next page to the table and drops the frame on the last page" do
+        get next_page_src, headers: frame_headers
+
+        expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+        append = stream_for("append", Views::Guests::Index.table_body_dom_id)
+        expect(stream_row_ids(append)).to eq(row_ids_for(guests.last(5)))
+        expect(stream_for("remove", Views::Guests::NextPage.dom_id)).to be_present
+      end
+
+      it "replaces the frame with one for the following page while more remain" do
+        create_list(:guest, Guests::Paginate::PER_PAGE, event: event)
+        src = next_page_src
+
+        get src, headers: frame_headers
+
+        replacement = stream_for("replace", Views::Guests::NextPage.dom_id)
+        frame = Nokogiri::HTML(replacement.at_css("template").inner_html).at_css("turbo-frame")
+        expect(frame["src"]).to start_with(page_guests_path(format: :turbo_stream))
+        expect(frame["src"]).not_to eq(src)
+      end
+
+      it "continues after the last guest shown when an earlier guest is deleted" do
+        src = next_page_src
+        guests.first.destroy
+
+        get src, headers: frame_headers
+
+        expect(stream_row_ids(stream_for("append", Views::Guests::Index.table_body_dom_id))).to eq(row_ids_for(guests.last(5)))
+      end
+
+      it "keeps the order page 1 was drawn in when another tab changes the saved sort" do
+        src = next_page_src
+        user.remember_sort_preference("guests", column: "first_name", direction: "desc")
+
+        get src, headers: frame_headers
+
+        expect(stream_row_ids(stream_for("append", Views::Guests::Index.table_body_dom_id))).to eq(row_ids_for(guests.last(5)))
+        expect(user.reload.sort_preference("guests")).to include("column" => "first_name")
+      end
+
+      it "refuses a plain HTML request for a page" do
+        get page_guests_path
+
+        expect(response).to redirect_to(guests_path)
+      end
+    end
+
+    it "renders no next page frame when every guest fits on one page" do
+      create_list(:guest, Guests::Paginate::PER_PAGE, event: event)
+
+      get guests_path
+
+      expect(next_page_frame).to be_nil
+    end
+
+    context "with a group spanning pages" do
+      let!(:family) { create(:guest_group, event: event, created_at: 2.days.ago) }
+      let!(:friends) { create(:guest_group, event: event, created_at: 1.day.ago) }
+      let!(:family_guests) { newest_first(create_list(:guest, Guests::Paginate::PER_PAGE + 2, event: event, guest_group: family)) }
+
+      it "holds back the sections the first page does not reach" do
+        get guests_path
+
+        expect(document.at_css("##{Views::GuestGroups::Section.body_dom_id(family)}")).to be_present
+        expect(document.at_css("##{Views::GuestGroups::Section.body_dom_id(friends)}")).to be_nil
+        expect(next_page_params["page"]).to include("last_group_id" => family.id.to_s)
+      end
+
+      it "appends the rest of the group to its section and opens the later sections" do
+        get next_page_src, headers: frame_headers
+
+        rows = stream_for("append", Views::GuestGroups::Section.body_dom_id(family))
+        expect(stream_row_ids(rows)).to eq(row_ids_for(family_guests.last(2)))
+        sections = Nokogiri::HTML(stream_for("append", Views::Guests::Index.table_dom_id).at_css("template").inner_html)
+        expect(sections.at_css("##{Views::GuestGroups::Section.body_dom_id(friends)}")).to be_present
+      end
+    end
+
+    it "keeps the index query count flat past a page of guests" do
+      create_list(:guest, 2, event: event, allow_plus_one: true)
+      get guests_path
+      baseline = count_queries { get guests_path }
+
+      create_list(:guest, Guests::Paginate::PER_PAGE * 2, event: event, allow_plus_one: true)
+
+      expect(count_queries { get guests_path }).to eq(baseline)
+    end
+  end
 end
