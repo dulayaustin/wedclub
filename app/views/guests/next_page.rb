@@ -19,6 +19,6 @@ class Views::Guests::NextPage < Views::Base
   private
 
   def src
-    page_guests_path(@query_params.merge(after: @page.cursor, last_group_id: @page.last_group_id).compact)
+    page_guests_path(@query_params.merge(page: { after: @page.cursor, last_group_id: @page.last_group_id }.compact, format: :turbo_stream))
   end
 end

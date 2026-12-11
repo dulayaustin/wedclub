@@ -166,12 +166,17 @@ class GuestsController < ApplicationController
   end
 
   def respond_with_page(page)
-    streams = page.continued_groups.map do |guest_group|
-      append_view(continued_body_dom_id(guest_group), rows_view(page.guests_in(guest_group&.id)))
+    respond_to do |format|
+      format.turbo_stream do
+        streams = page.continued_groups.map do |guest_group|
+          append_view(continued_body_dom_id(guest_group), rows_view(page.guests_in(guest_group&.id)))
+        end
+        streams << append_view(Views::Guests::Index.table_dom_id, group_sections_view(page)) if page.new_groups.any?
+        streams << next_page_stream(page)
+        render turbo_stream: streams
+      end
+      format.html { redirect_to index_path }
     end
-    streams << append_view(Views::Guests::Index.table_dom_id, group_sections_view(page)) if page.new_groups.any?
-    streams << next_page_stream(page)
-    render turbo_stream: streams
   end
 
   def respond_with_reordered = head(:no_content)
@@ -319,7 +324,7 @@ class GuestsController < ApplicationController
   end
 
   def page_params
-    params.permit(:after, :last_group_id)
+    params.expect(page: [ :after, :last_group_id ])
   end
 
   def reorder_params

@@ -965,7 +965,7 @@ RSpec.describe "Guests", type: :request do
 
     def newest_first(guests) = guests.reverse
 
-    def next_page_params = Rack::Utils.parse_query(URI(next_page_frame["src"]).query)
+    def next_page_params = Rack::Utils.parse_nested_query(URI(next_page_frame["src"]).query)
 
     def next_page_src
       get guests_path
@@ -980,8 +980,9 @@ RSpec.describe "Guests", type: :request do
 
         expect(guest_row_ids).to eq(row_ids_for(guests.first(Guests::Paginate::PER_PAGE)))
         expect(next_page_frame["loading"]).to eq("lazy")
-        expect(URI(next_page_frame["src"]).path).to eq(page_guests_path)
-        expect(next_page_params).to include("after", "sort" => "position", "direction" => "asc")
+        expect(URI(next_page_frame["src"]).path).to eq(page_guests_path(format: :turbo_stream))
+        expect(next_page_params).to include("sort" => "position", "direction" => "asc")
+        expect(next_page_params["page"]).to include("after")
       end
 
       it "carries the sort and filter into the next page" do
@@ -1007,7 +1008,7 @@ RSpec.describe "Guests", type: :request do
 
         replacement = stream_for("replace", Views::Guests::NextPage.dom_id)
         frame = Nokogiri::HTML(replacement.at_css("template").inner_html).at_css("turbo-frame")
-        expect(frame["src"]).to start_with(page_guests_path)
+        expect(frame["src"]).to start_with(page_guests_path(format: :turbo_stream))
         expect(frame["src"]).not_to eq(src)
       end
 
@@ -1055,7 +1056,7 @@ RSpec.describe "Guests", type: :request do
 
         expect(document.at_css("##{Views::GuestGroups::Section.body_dom_id(family)}")).to be_present
         expect(document.at_css("##{Views::GuestGroups::Section.body_dom_id(friends)}")).to be_nil
-        expect(next_page_params).to include("last_group_id" => family.id.to_s)
+        expect(next_page_params["page"]).to include("last_group_id" => family.id.to_s)
       end
 
       it "appends the rest of the group to its section and opens the later sections" do
