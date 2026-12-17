@@ -244,7 +244,23 @@ RSpec.describe "Guests", type: :request do
       get guests_path
 
       plus_one_row = Nokogiri::HTML(response.body).at_css("##{Views::Guests::Row.plus_one_dom_id(with_plus_one)}")
-      expect(plus_one_row.text).to include("Leo Cruz", "Attending")
+      expect(plus_one_row.text).to include("Leo Cruz")
+      expect(plus_one_row.at_css("[role='img']")["aria-label"]).to eq("Attending")
+      expect(plus_one_row.at_css("[role='img']").next_element.text).to eq("Plus one of #{with_plus_one.first_name}")
+    end
+
+    it "does not overwrite a reply that arrived while the form was open" do
+      loaded_version = Views::Guests::Form.version(guest)
+      guest.update!(email: "bea@example.com", updated_at: 1.minute.from_now)
+
+      patch guest_path(guest), params: { loaded_version: loaded_version, guest: { email: "", first_name: "Bea" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("bea@example.com", GuestsController::STALE_EDIT_ALERT)
+      expect(guest.reload.email).to eq("bea@example.com")
+
+      patch guest_path(guest), params: { loaded_version: Views::Guests::Form.version(guest), guest: { first_name: "Bea" } }
+      expect(guest.reload.first_name).to eq("Bea")
     end
 
     it "saves contact details and the plus one from the form, ignoring an unknown answer" do

@@ -80,9 +80,9 @@ class Views::Guests::Row < Views::Base
       TableCell(class: "w-px align-middle") do
         span(
           title: plus_one_label,
-          class: "flex max-w-40 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground"
+          class: "flex max-w-40 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground"
         ) do
-          heroicon "user-plus", variant: :outline, options: { class: "size-3.5 shrink-0", aria: { hidden: "true" } }
+          render_plus_one_rsvp_icon
           span(class: "truncate") { plus_one_label }
         end
       end
@@ -100,7 +100,6 @@ class Views::Guests::Row < Views::Base
     elsif @guest.plus_one_no_reply?
       Skeleton(class: "h-4 w-24", aria: { hidden: "true" })
     end
-    plus_one_rsvp_badge
   end
 
   def render_plus_one_last_name
@@ -111,13 +110,15 @@ class Views::Guests::Row < Views::Base
     end
   end
 
-  def plus_one_rsvp_badge
-    return if @guest.plus_one_no_reply?
+  def render_plus_one_rsvp_icon
+    option = RSVP_OPTIONS.find { |rsvp_option| rsvp_option.status == @guest.plus_one_rsvp_status }
 
-    whitespace
-    Badge(variant: @guest.plus_one_attending? ? :success : :destructive, size: :sm, class: "align-middle") do
-      @guest.plus_one_rsvp_status.humanize
-    end
+    span(
+      role: "img",
+      title: option.state,
+      aria: { label: option.label },
+      class: [ "inline-flex size-5 shrink-0 items-center justify-center rounded", option.active_classes ]
+    ) { heroicon option.icon, variant: :outline, options: { class: "size-3.5" } }
   end
 
   def render_rsvp
