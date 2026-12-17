@@ -14,7 +14,7 @@ class Views::Guests::Form < Views::Base
   end
 
   def view_template
-    form_attrs = { action: form_url, method: :post, class: "space-y-4" }
+    form_attrs = { action: form_url, method: :post, class: "group/guest space-y-4" }
     form_attrs[:id] = @form_id if @form_id
     form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
     Form(**form_attrs) do
@@ -48,6 +48,14 @@ class Views::Guests::Form < Views::Base
           FormFieldError { @guest.errors[:last_name].first }
         end
       end
+
+      FormField do
+        FormFieldLabel(for: "guest_email") { "Email" }
+        Input(id: "guest_email", type: :email, name: "guest[email]", value: @guest.email.to_s, autocomplete: "off")
+        FormFieldError { @guest.errors[:email].first }
+      end
+
+      render Views::Shared::PhoneField.new(record: @guest, parent_param: "guest")
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
@@ -130,17 +138,53 @@ class Views::Guests::Form < Views::Base
           Switch(
             id: "guest_allow_plus_one",
             name: "guest[allow_plus_one]",
-            checked: @guest.allow_plus_one?
+            checked: @guest.allow_plus_one?,
+            data: { plus_one_toggle: "" }
           )
         end
         FormFieldError { @guest.errors[:allow_plus_one].first }
       end
+
+      render_plus_one_fields
 
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end
 
   private
+
+  def render_plus_one_fields
+    div(class: "hidden space-y-4 group-has-[[data-plus-one-toggle]:checked]/guest:block") do
+      div(class: "grid grid-cols-2 gap-4") do
+        plus_one_name_field(:plus_one_first_name, "Plus One First Name")
+        plus_one_name_field(:plus_one_last_name, "Plus One Last Name")
+      end
+
+      FormField do
+        FormFieldLabel { "Plus One RSVP" }
+        Select do
+          SelectInput(name: "guest[plus_one_rsvp_status]", value: @guest.plus_one_rsvp_status, id: "guest_plus_one_rsvp_status")
+          SelectTrigger do
+            SelectValue(placeholder: "No reply", id: "guest_plus_one_rsvp_status") { @guest.plus_one_rsvp_status.humanize }
+          end
+          SelectContent(outlet_id: "guest_plus_one_rsvp_status") do
+            SelectGroup do
+              Guest.plus_one_rsvp_statuses.each_key { |status| SelectItem(value: status) { status.humanize } }
+            end
+          end
+        end
+        FormFieldError { @guest.errors[:plus_one_rsvp_status].first }
+      end
+    end
+  end
+
+  def plus_one_name_field(attribute, label)
+    FormField do
+      FormFieldLabel(for: "guest_#{attribute}") { label }
+      Input(id: "guest_#{attribute}", type: :text, name: "guest[#{attribute}]", value: @guest.public_send(attribute).to_s)
+      FormFieldError { @guest.errors[attribute].first }
+    end
+  end
 
   def form_url     = @guest.persisted? ? guest_path(@guest) : guests_path
   def submit_label = @guest.persisted? ? "Update Guest" : "Add Guest"

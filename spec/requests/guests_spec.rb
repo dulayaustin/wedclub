@@ -226,6 +226,37 @@ RSpec.describe "Guests", type: :request do
       expect(attending_count.text).to eq("1")
     end
 
+    it "adds confirmed plus ones of attending guests to the Attending count" do
+      create(:guest, :attending, event: event, allow_plus_one: true, plus_one_rsvp_status: :attending)
+      create(:guest, :attending, event: event, allow_plus_one: true, plus_one_rsvp_status: :declined)
+      create(:guest, :declined, event: event, allow_plus_one: true, plus_one_rsvp_status: :attending)
+
+      get guests_path
+
+      attending_count = Nokogiri::HTML(response.body).at_css("##{Views::Guests::RsvpCount.dom_id("attending")}")
+      expect(attending_count.text).to eq("2+1")
+    end
+
+    it "shows the plus one's name and answer once known" do
+      with_plus_one = create(:guest, event: event, allow_plus_one: true, plus_one_first_name: "Leo",
+                             plus_one_last_name: "Cruz", plus_one_rsvp_status: :attending)
+
+      get guests_path
+
+      plus_one_row = Nokogiri::HTML(response.body).at_css("##{Views::Guests::Row.plus_one_dom_id(with_plus_one)}")
+      expect(plus_one_row.text).to include("Leo Cruz", "Attending")
+    end
+
+    it "saves contact details and the plus one from the form, ignoring an unknown answer" do
+      patch guest_path(guest), params: { guest: {
+        email: "bea@example.com", phone: "+63 917 123 4567", allow_plus_one: "1",
+        plus_one_first_name: "Leo", plus_one_last_name: "Cruz", plus_one_rsvp_status: "maybe"
+      } }
+
+      expect(guest.reload).to have_attributes(email: "bea@example.com", phone: "+63 917 123 4567",
+                                              plus_one_full_name: "Leo Cruz", plus_one_rsvp_status: "no_reply")
+    end
+
     it "shows a bare All count when nobody has a plus one" do
       create(:guest, event: event)
 

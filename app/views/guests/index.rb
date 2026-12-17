@@ -31,7 +31,7 @@ class Views::Guests::Index < Views::Base
     [ "Priority", "priority" ]
   ].freeze
 
-  def initialize(page:, categories:, guest_groups:, sort:, rsvp_filter: "all", search_query: "", rsvp_counts: {}, plus_one_count: 0, reorderable: false)
+  def initialize(page:, categories:, guest_groups:, sort:, rsvp_filter: "all", search_query: "", rsvp_counts: {}, plus_one_counts: {}, reorderable: false)
     @page = page
     @categories = categories
     @guest_groups = guest_groups.to_a
@@ -39,7 +39,7 @@ class Views::Guests::Index < Views::Base
     @rsvp_filter = rsvp_filter
     @search_query = search_query
     @rsvp_counts = rsvp_counts
-    @plus_one_count = plus_one_count
+    @plus_one_counts = plus_one_counts
     @reorderable = reorderable
   end
 
@@ -80,6 +80,7 @@ class Views::Guests::Index < Views::Base
 
   def render_add_sheets
     div(class: "flex items-center gap-2") do
+      render_rsvp_page_sheet
       render Views::Shared::SheetFrame.new(
         frame_id: Views::GuestGroups::Form.frame_id(GuestGroup.new),
         src:      new_guest_group_path,
@@ -97,6 +98,21 @@ class Views::Guests::Index < Views::Base
       ) do
         SheetTrigger do
           Button(variant: :primary) { "Add Guest" }
+        end
+      end
+    end
+  end
+
+  def render_rsvp_page_sheet
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::RsvpPages::Form.frame_id,
+      src:      edit_rsvp_page_path,
+      title:    "RSVP Page"
+    ) do
+      SheetTrigger do
+        Button(variant: :outline, class: "gap-1.5", aria: { label: "RSVP Page" }) do
+          heroicon "envelope-open", variant: :outline, options: { class: "size-4" }
+          span(class: "hidden sm:inline") { "RSVP Page" }
         end
       end
     end
@@ -150,7 +166,7 @@ class Views::Guests::Index < Views::Base
             render Views::Guests::RsvpCount.new(
               filter: value,
               count: @rsvp_counts.fetch(value, 0),
-              plus_one_count: value == "all" ? @plus_one_count : 0
+              plus_one_count: @plus_one_counts.fetch(value, 0)
             )
           end
         end

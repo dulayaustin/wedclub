@@ -2,6 +2,10 @@ class GuestsController < ApplicationController
   include TableSortable
 
   RSVP_FILTERS = %w[all attending declined no_reply].freeze
+  GUEST_ATTRIBUTES = %i[
+    first_name last_name email phone age_group guest_of guest_category_id guest_group_id
+    allow_plus_one plus_one_first_name plus_one_last_name plus_one_rsvp_status
+  ].freeze
 
   sortable_table default: :position, direction: "asc", descending_first: [ :priority ] do
     {
@@ -31,7 +35,7 @@ class GuestsController < ApplicationController
       rsvp_filter: rsvp_filter,
       search_query: search_query,
       rsvp_counts: rsvp_counts,
-      plus_one_count: plus_one_count,
+      plus_one_counts: plus_one_counts,
       sort: current_sort,
       reorderable: reorderable?
     )
@@ -325,8 +329,11 @@ class GuestsController < ApplicationController
     }
   end
 
-  def plus_one_count
-    current_event.guests.where(allow_plus_one: true).count
+  def plus_one_counts
+    @plus_one_counts ||= {
+      "all" => current_event.guests.where(allow_plus_one: true).count,
+      "attending" => current_event.guests.with_confirmed_plus_one.count
+    }
   end
 
   # Each count is replaced on its own so the active filter link keeps its styling —
@@ -335,7 +342,7 @@ class GuestsController < ApplicationController
     rsvp_counts.map do |filter, count|
       replace_view(
         Views::Guests::RsvpCount.dom_id(filter),
-        Views::Guests::RsvpCount.new(filter: filter, count: count, plus_one_count: filter == "all" ? plus_one_count : 0)
+        Views::Guests::RsvpCount.new(filter: filter, count: count, plus_one_count: plus_one_counts.fetch(filter, 0))
       )
     end
   end
@@ -353,17 +360,21 @@ class GuestsController < ApplicationController
   end
 
   def create_guest_params
-    scrub_guest_group(
-      scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :guest_group_id, :allow_plus_one ]))
+    scrub_plus_one_rsvp_status(
+      scrub_guest_group(
+        scrub_category(params.expect(guest: GUEST_ATTRIBUTES))
+      )
     )
   end
 
   # RSVP is only assignable on update — it is set from the inline control, never at create time.
   def update_guest_params
     @update_guest_params ||= scrub_priority_level(
-      scrub_rsvp_status(
-        scrub_guest_group(
-          scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :guest_group_id, :allow_plus_one, :rsvp_status, :priority_level ]))
+      scrub_plus_one_rsvp_status(
+        scrub_rsvp_status(
+          scrub_guest_group(
+            scrub_category(params.expect(guest: [ *GUEST_ATTRIBUTES, :rsvp_status, :priority_level ]))
+          )
         )
       )
     )
@@ -389,6 +400,11 @@ class GuestsController < ApplicationController
   def scrub_rsvp_status(permitted)
     status = permitted[:rsvp_status]
     permitted.delete(:rsvp_status) if status.present? && !Guest.rsvp_statuses.key?(status)
+    permitted
+  end
+
+  def scrub_plus_one_rsvp_status(permitted)
+    permitted.delete(:plus_one_rsvp_status) unless Guest.plus_one_rsvp_statuses.key?(permitted[:plus_one_rsvp_status])
     permitted
   end
 

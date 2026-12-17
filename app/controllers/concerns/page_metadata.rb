@@ -17,6 +17,10 @@ module PageMetadata
     @page_meta = PageMeta.public_page(title: title, description: description, path: path, structured_data: structured_data)
   end
 
+  def set_private_page_meta(title:)
+    @page_meta = PageMeta.private_page.with(title: title)
+  end
+
   def canonical_base_url
     multi_surface_host? ? www_url("") : request.base_url
   end

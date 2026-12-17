@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+class RsvpReply
+  include ActiveModel::Model
+  include ActiveModel::Attributes
+  include ActiveModel::Attributes::Normalization
+
+  ANSWERS = %w[attending declined].freeze
+  MAXIMUM_NAME_LENGTH = 100
+
+  attr_accessor :guest
+
+  attribute :rsvp_status, :string
+  attribute :email, :string
+  attribute :phone, :string
+  attribute :plus_one_rsvp_status, :string
+  attribute :plus_one_first_name, :string
+  attribute :plus_one_last_name, :string
+
+  normalizes :email, with: ->(email) { email.strip.downcase.presence }
+  normalizes :phone, :plus_one_first_name, :plus_one_last_name, with: ->(value) { value.squish.presence }
+
+  validates :rsvp_status, inclusion: { in: ANSWERS, message: "Please choose an answer" }
+  validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
+  validates :phone, length: { maximum: Guest::MAXIMUM_PHONE_LENGTH }
+  validates :plus_one_rsvp_status, inclusion: { in: ANSWERS, message: "Please choose an answer" }, if: :plus_one_offered?
+  validates :plus_one_first_name, :plus_one_last_name,
+            presence: true, length: { maximum: MAXIMUM_NAME_LENGTH }, if: :bringing_plus_one?
+
+  def attending? = rsvp_status == "attending"
+
+  def bringing_plus_one? = plus_one_offered? && plus_one_rsvp_status == "attending"
+
+  def save
+    valid? && guest.update(guest_attributes)
+  end
+
+  private
+
+  def plus_one_offered? = attending? && guest.allow_plus_one?
+
+  def guest_attributes
+    { rsvp_status: rsvp_status, email: email, phone: phone }.compact.merge(plus_one_attributes)
+  end
+
+  def plus_one_attributes
+    return {} unless guest.allow_plus_one?
+
+    {
+      plus_one_rsvp_status: bringing_plus_one? ? "attending" : "declined",
+      plus_one_first_name: (plus_one_first_name if bringing_plus_one?),
+      plus_one_last_name: (plus_one_last_name if bringing_plus_one?)
+    }
+  end
+end

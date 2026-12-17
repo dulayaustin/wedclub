@@ -2,21 +2,26 @@
 #
 # Table name: guests
 #
-#  id                :bigint           not null, primary key
-#  age_group         :integer
-#  allow_plus_one    :boolean          default(FALSE), not null
-#  first_name        :string           not null
-#  guest_of          :integer
-#  last_name         :string           not null
-#  position          :integer          default(0), not null
-#  priority_level    :integer          default(3)
-#  rsvp_at           :datetime
-#  rsvp_status       :integer          default("no_reply"), not null
-#  created_at        :datetime         not null
-#  updated_at        :datetime         not null
-#  event_id          :bigint           not null
-#  guest_category_id :bigint
-#  guest_group_id    :bigint
+#  id                   :bigint           not null, primary key
+#  age_group            :integer
+#  allow_plus_one       :boolean          default(FALSE), not null
+#  email                :string
+#  first_name           :string           not null
+#  guest_of             :integer
+#  last_name            :string           not null
+#  phone                :string
+#  plus_one_first_name  :string
+#  plus_one_last_name   :string
+#  plus_one_rsvp_status :integer          default("no_reply"), not null
+#  position             :integer          default(0), not null
+#  priority_level       :integer          default(3)
+#  rsvp_at              :datetime
+#  rsvp_status          :integer          default("no_reply"), not null
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  event_id             :bigint           not null
+#  guest_category_id    :bigint
+#  guest_group_id       :bigint
 #
 # Indexes
 #
@@ -43,11 +48,22 @@ class Guest < ApplicationRecord
   enum :guest_of, { bride: 0, groom: 1, both: 2 }, prefix: true
   # Provides rsvp_attending? / rsvp_declined? / rsvp_no_reply? plus matching scopes.
   enum :rsvp_status, { no_reply: 0, attending: 1, declined: 2 }, prefix: :rsvp
+  enum :plus_one_rsvp_status, { no_reply: 0, attending: 1, declined: 2 }, prefix: :plus_one
+
+  MAXIMUM_PHONE_LENGTH = 40
+  RSVP_TOKEN_LIFETIME = 1.day
 
   PRIORITY_LEVEL_LABELS = { 1 => "Low", 2 => "Mid", 3 => "High" }.freeze
 
+  normalizes :email, with: ->(email) { email.strip.downcase.presence }
+  normalizes :phone, :plus_one_first_name, :plus_one_last_name, with: ->(value) { value.squish.presence }
+
+  scope :with_confirmed_plus_one, -> { rsvp_attending.plus_one_attending.where(allow_plus_one: true) }
+
   validates :first_name, presence: true
   validates :last_name, presence: true
+  validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
+  validates :phone, length: { maximum: MAXIMUM_PHONE_LENGTH }
   validates :priority_level, inclusion: { in: PRIORITY_LEVEL_LABELS.keys }, allow_nil: true
 
   before_create :set_position_to_first
@@ -62,6 +78,8 @@ class Guest < ApplicationRecord
     where(full_name.matches("%#{sanitize_sql_like(query.to_s.squish)}%"))
   end
 
+  def self.find_by_rsvp_token(token) = find_signed(token, purpose: :rsvp)
+
   def self.first_entourage_tag_name
     first_entourage_tag = EntourageTag
       .joins(:guest_entourage_tags)
@@ -72,6 +90,12 @@ class Guest < ApplicationRecord
 
     Arel::Nodes::Grouping.new(first_entourage_tag.arel)
   end
+
+  def rsvp_token = signed_id(purpose: :rsvp, expires_in: RSVP_TOKEN_LIFETIME)
+
+  def full_name = "#{first_name} #{last_name}"
+
+  def plus_one_full_name = [ plus_one_first_name, plus_one_last_name ].compact.join(" ")
 
   def replied? = !rsvp_no_reply?
 

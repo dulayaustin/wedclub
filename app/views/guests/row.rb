@@ -86,10 +86,37 @@ class Views::Guests::Row < Views::Base
           span(class: "truncate") { plus_one_label }
         end
       end
-      TableCell { Skeleton(class: "h-4 w-24", aria: { hidden: "true" }) }
-      TableCell(class: "hidden lg:table-cell") { Skeleton(class: "h-4 w-28", aria: { hidden: "true" }) }
+      TableCell { render_plus_one_first_name }
+      TableCell(class: "hidden lg:table-cell") { render_plus_one_last_name }
       5.times { TableCell(class: "hidden lg:table-cell") }
       TableCell
+    end
+  end
+
+  def render_plus_one_first_name
+    if @guest.plus_one_full_name.present?
+      span(class: "lg:hidden") { @guest.plus_one_full_name }
+      span(class: "hidden lg:inline") { @guest.plus_one_first_name }
+    elsif @guest.plus_one_no_reply?
+      Skeleton(class: "h-4 w-24", aria: { hidden: "true" })
+    end
+    plus_one_rsvp_badge
+  end
+
+  def render_plus_one_last_name
+    if @guest.plus_one_full_name.present?
+      plain @guest.plus_one_last_name
+    elsif @guest.plus_one_no_reply?
+      Skeleton(class: "h-4 w-28", aria: { hidden: "true" })
+    end
+  end
+
+  def plus_one_rsvp_badge
+    return if @guest.plus_one_no_reply?
+
+    whitespace
+    Badge(variant: @guest.plus_one_attending? ? :success : :destructive, size: :sm, class: "align-middle") do
+      @guest.plus_one_rsvp_status.humanize
     end
   end
 
