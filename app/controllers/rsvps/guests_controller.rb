@@ -27,7 +27,7 @@ class Rsvps::GuestsController < ApplicationController
   private
 
   def set_guest
-    @guest = @event.guests.find_by_rsvp_token(params[:token])
+    @guest = @event.invited_guests.find_by_rsvp_token(params[:token])
     respond_with_expired unless @guest
   end
 

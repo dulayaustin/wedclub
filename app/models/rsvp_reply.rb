@@ -32,7 +32,7 @@ class RsvpReply
   def bringing_plus_one? = plus_one_offered? && plus_one_rsvp_status == "attending"
 
   def save
-    valid? && guest.update(guest_attributes)
+    valid? && guest.with_lock { guest.update(guest_attributes) }
   end
 
   private

@@ -103,6 +103,16 @@ RSpec.describe "Public RSVP page", type: :request do
       expect(result_names.map(&:downcase)).to contain_exactly("maria santosreyes family", "maria santos college friends", "maria zamora")
     end
 
+    it "does not offer a plus-one as someone who can reply" do
+      guest.update!(allow_plus_one: true, plus_one_first_name: "Leandro", plus_one_last_name: "Cruz")
+
+      get rsvp_path(event.rsvp_slug), params: { q: "leandro" }
+      expect(result_names).to be_empty
+
+      get edit_rsvp_guest_path(event.rsvp_slug, guest.plus_one.rsvp_token)
+      expect(response).to redirect_to(rsvp_path(event.rsvp_slug))
+    end
+
     it "counts every spelling of the link towards one rate limit" do
       keys = []
       allow(RsvpsController.cache_store).to receive(:increment) { |key, *| keys << key; 1 }

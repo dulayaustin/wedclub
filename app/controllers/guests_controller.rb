@@ -51,7 +51,7 @@ class GuestsController < ApplicationController
   end
 
   def create
-    @guest = current_event.guests.new(create_guest_params)
+    @guest = current_event.invited_guests.new(create_guest_params)
 
     if @guest.save
       respond_with_created(@guest)
@@ -97,7 +97,7 @@ class GuestsController < ApplicationController
   private
 
   def set_guest
-    @guest = current_event.guests.find_by(id: params[:id])
+    @guest = current_event.invited_guests.find_by(id: params[:id])
     redirect_to index_path, alert: "Guest not found." unless @guest
   end
 
@@ -145,7 +145,7 @@ class GuestsController < ApplicationController
           turbo_stream.remove(Views::Guests::Row.dom_id(guest)),
           turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest))
         ]
-        if current_event.guests.empty?
+        if current_event.invited_guests.empty?
           streams << append_view(Views::Guests::Index.table_body_dom_id, Views::Guests::EmptyRow.new)
         end
         streams.concat(rsvp_count_streams)
@@ -276,7 +276,7 @@ class GuestsController < ApplicationController
   def listed_guests
     filtered_guests
       .left_joins(:guest_category, :guest_group)
-      .preload(:guest_category, :entourage_tags)
+      .preload(:guest_category, :entourage_tags, :plus_one)
   end
 
   def guest_ordering
@@ -294,10 +294,10 @@ class GuestsController < ApplicationController
 
   def rsvp_filtered_guests
     case rsvp_filter
-    when "attending" then current_event.guests.rsvp_attending
-    when "declined"  then current_event.guests.rsvp_declined
-    when "no_reply"  then current_event.guests.rsvp_no_reply
-    else current_event.guests
+    when "attending" then current_event.invited_guests.rsvp_attending
+    when "declined"  then current_event.invited_guests.rsvp_declined
+    when "no_reply"  then current_event.invited_guests.rsvp_no_reply
+    else current_event.invited_guests
     end
   end
 
@@ -322,7 +322,7 @@ class GuestsController < ApplicationController
   def filtered? = rsvp_filter != "all" || search_query.present?
 
   def rsvp_counts
-    counts = current_event.guests.group(:rsvp_status).count
+    counts = current_event.invited_guests.group(:rsvp_status).count
 
     {
       "all" => counts.values.sum,
@@ -334,8 +334,8 @@ class GuestsController < ApplicationController
 
   def plus_one_counts
     @plus_one_counts ||= {
-      "all" => current_event.guests.where(allow_plus_one: true).count,
-      "attending" => current_event.guests.with_confirmed_plus_one.count
+      "all" => current_event.invited_guests.where(allow_plus_one: true).count,
+      "attending" => current_event.invited_guests.with_confirmed_plus_one.count
     }
   end
 

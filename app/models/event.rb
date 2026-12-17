@@ -39,6 +39,7 @@ class Event < ApplicationRecord
 
   belongs_to :account
   has_many :guests, dependent: :destroy
+  has_many :invited_guests, -> { invited }, class_name: "Guest", inverse_of: :event
   has_many :guest_categories, dependent: :destroy
   has_many :guest_groups, dependent: :destroy
   has_many :entourage_tags, dependent: :destroy

@@ -10,8 +10,6 @@
 #  guest_of             :integer
 #  last_name            :string           not null
 #  phone                :string
-#  plus_one_first_name  :string
-#  plus_one_last_name   :string
 #  plus_one_rsvp_status :integer          default("no_reply"), not null
 #  position             :integer          default(0), not null
 #  priority_level       :integer          default(3)
@@ -22,6 +20,7 @@
 #  event_id             :bigint           not null
 #  guest_category_id    :bigint
 #  guest_group_id       :bigint
+#  plus_one_of_id       :bigint
 #
 # Indexes
 #
@@ -29,13 +28,17 @@
 #  index_guests_on_event_id_and_position  (event_id,position)
 #  index_guests_on_guest_category_id      (guest_category_id)
 #  index_guests_on_guest_group_id         (guest_group_id)
+#  index_guests_on_plus_one_of_id         (plus_one_of_id) UNIQUE
 #
 # Foreign Keys
 #
 #  fk_rails_...  (event_id => events.id)
 #  fk_rails_...  (guest_group_id => guest_groups.id) ON DELETE => nullify
+#  fk_rails_...  (plus_one_of_id => guests.id) ON DELETE => cascade
 #
 class Guest < ApplicationRecord
+  include PlusOneHosting
+
   belongs_to :event
   belongs_to :guest_category, optional: true
   belongs_to :guest_group, optional: true
@@ -48,7 +51,6 @@ class Guest < ApplicationRecord
   enum :guest_of, { bride: 0, groom: 1, both: 2 }, prefix: true
   # Provides rsvp_attending? / rsvp_declined? / rsvp_no_reply? plus matching scopes.
   enum :rsvp_status, { no_reply: 0, attending: 1, declined: 2 }, prefix: :rsvp
-  enum :plus_one_rsvp_status, { no_reply: 0, attending: 1, declined: 2 }, prefix: :plus_one
 
   MAXIMUM_PHONE_LENGTH = 40
   RSVP_TOKEN_LIFETIME = 1.day
@@ -58,9 +60,7 @@ class Guest < ApplicationRecord
   PRIORITY_LEVEL_LABELS = { 1 => "Low", 2 => "Mid", 3 => "High" }.freeze
 
   normalizes :email, with: ->(email) { email.strip.downcase.presence }
-  normalizes :phone, :plus_one_first_name, :plus_one_last_name, with: ->(value) { value.squish.presence }
-
-  scope :with_confirmed_plus_one, -> { rsvp_attending.plus_one_attending.where(allow_plus_one: true) }
+  normalizes :phone, with: ->(value) { value.squish.presence }
 
   validates :first_name, presence: true
   validates :last_name, presence: true
@@ -68,7 +68,7 @@ class Guest < ApplicationRecord
   validates :phone, length: { maximum: MAXIMUM_PHONE_LENGTH }
   validates :priority_level, inclusion: { in: PRIORITY_LEVEL_LABELS.keys }, allow_nil: true
 
-  before_create :set_position_to_first
+  before_create :set_position_to_first, unless: :plus_one_of_id?
   before_save :stamp_rsvp_at, if: :rsvp_status_changed?
 
   def self.search_by_name(query)
@@ -112,8 +112,6 @@ class Guest < ApplicationRecord
 
   def full_name = "#{first_name} #{last_name}"
 
-  def plus_one_full_name = [ plus_one_first_name, plus_one_last_name ].compact.join(" ")
-
   def replied? = !rsvp_no_reply?
 
   def priority_level_label = PRIORITY_LEVEL_LABELS.fetch(priority_level, "Not set")
@@ -121,7 +119,7 @@ class Guest < ApplicationRecord
   private
 
   def set_position_to_first
-    self.position = (event.guests.minimum(:position) || 1) - 1
+    self.position = (event.invited_guests.minimum(:position) || 1) - 1
   end
 
   # rsvp_at tracks when the guest last gave an answer, so changing the answer

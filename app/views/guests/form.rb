@@ -5,7 +5,9 @@ class Views::Guests::Form < Views::Base
 
   def self.frame_id(guest) = "#{dom_id(guest)}-frame"
 
-  def self.version(guest) = guest.updated_at.utc.iso8601(6)
+  def self.version(guest)
+    [ guest, guest.plus_one ].compact.filter_map { |record| record.updated_at_in_database&.utc&.iso8601(6) }.join("/")
+  end
 
   def initialize(guest:, categories:, guest_groups:, sheet_mode: false, form_id: nil)
     @guest = guest
@@ -161,8 +163,8 @@ class Views::Guests::Form < Views::Base
   def render_plus_one_fields
     div(class: "hidden space-y-4 group-has-[[data-plus-one-toggle]:checked]/guest:block") do
       div(class: "grid grid-cols-2 gap-4") do
-        plus_one_name_field(:plus_one_first_name, "Plus One First Name")
-        plus_one_name_field(:plus_one_last_name, "Plus One Last Name")
+        plus_one_name_field(:first_name, "Plus One First Name")
+        plus_one_name_field(:last_name, "Plus One Last Name")
       end
 
       FormField do
@@ -185,9 +187,14 @@ class Views::Guests::Form < Views::Base
 
   def plus_one_name_field(attribute, label)
     FormField do
-      FormFieldLabel(for: "guest_#{attribute}") { label }
-      Input(id: "guest_#{attribute}", type: :text, name: "guest[#{attribute}]", value: @guest.public_send(attribute).to_s)
-      FormFieldError { @guest.errors[attribute].first }
+      FormFieldLabel(for: "guest_plus_one_#{attribute}") { label }
+      Input(
+        id: "guest_plus_one_#{attribute}",
+        type: :text,
+        name: "guest[plus_one_#{attribute}]",
+        value: @guest.public_send(:"plus_one_#{attribute}").to_s
+      )
+      FormFieldError { @guest.errors[:"plus_one.#{attribute}"].first }
     end
   end
 

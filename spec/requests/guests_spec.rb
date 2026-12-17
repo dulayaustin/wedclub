@@ -274,6 +274,44 @@ RSpec.describe "Guests", type: :request do
                                               plus_one_full_name: "Leo Cruz", plus_one_rsvp_status: "no_reply")
     end
 
+    it "never lists, counts or opens a plus one as an invited guest" do
+      guest.update!(allow_plus_one: true, rsvp_status: :attending, plus_one_rsvp_status: :attending,
+                    plus_one_first_name: "Leo", plus_one_last_name: "Cruz")
+
+      get guests_path
+
+      document = Nokogiri::HTML(response.body)
+      expect(document.css("[data-id]").map { |row| row["data-id"] }).to eq([ guest.id.to_s ])
+      expect(document.at_css("##{Views::Guests::RsvpCount.dom_id("all")}").text).to eq("1+1")
+      expect(document.at_css("##{Views::Guests::RsvpCount.dom_id("attending")}").text).to eq("1+1")
+
+      delete guest_path(guest.plus_one)
+      expect(guest.reload.plus_one).to be_present
+    end
+
+    it "asks for both plus one names in the form" do
+      patch guest_path(guest), params: { guest: { allow_plus_one: "1", plus_one_first_name: "Leo", plus_one_last_name: "" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("can&#39;t be blank", 'value="Leo"')
+      expect(guest.reload.plus_one).to be_nil
+
+      loaded_version = Nokogiri::HTML(response.body).at_css("template").then { |template| Nokogiri::HTML(template.inner_html) }.at_css("[name='loaded_version']")["value"]
+      patch guest_path(guest), params: { loaded_version: loaded_version, guest: { allow_plus_one: "1", plus_one_first_name: "Leo", plus_one_last_name: "Cruz" } }
+      expect(guest.reload.plus_one_full_name).to eq("Leo Cruz")
+    end
+
+    it "refuses a stale edit after only the plus one was renamed" do
+      guest.update!(allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz")
+      loaded_version = Views::Guests::Form.version(guest)
+      guest.plus_one.update!(first_name: "Mia", updated_at: 1.minute.from_now)
+
+      patch guest_path(guest), params: { loaded_version: loaded_version, guest: { plus_one_first_name: "Leo" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(guest.reload.plus_one_first_name).to eq("Mia")
+    end
+
     it "shows a bare All count when nobody has a plus one" do
       create(:guest, event: event)
 

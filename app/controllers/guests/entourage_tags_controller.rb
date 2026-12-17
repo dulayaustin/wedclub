@@ -24,7 +24,7 @@ class Guests::EntourageTagsController < ApplicationController
   private
 
   def set_guest
-    @guest = current_event.guests.find_by(id: params[:guest_id])
+    @guest = current_event.invited_guests.find_by(id: params[:guest_id])
     return if @guest
 
     respond_to do |format|
