@@ -60,9 +60,6 @@ class Views::Rsvps::Form < Views::Base
         FormFieldError { @reply.errors[:email].first }
       end
       render Views::Shared::PhoneField.new(record: @reply, parent_param: "rsvp_reply", label: "Phone (optional)")
-      if @guest.replied?
-        Text(class: "text-sm text-muted-foreground") { "Leave these blank to keep the details you already sent." }
-      end
     end
   end
 
