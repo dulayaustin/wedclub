@@ -158,11 +158,11 @@ RSpec.describe "Public RSVP page", type: :request do
 
     it "only asks about a plus-one when allowed" do
       get edit_rsvp_guest_path(event.rsvp_slug, token)
-      expect(response.body).not_to include("rsvp_reply[plus_one_rsvp_status]")
+      expect(response.body).not_to include("rsvp_reply[plus_one_answer]")
 
       guest.update!(allow_plus_one: true)
       get edit_rsvp_guest_path(event.rsvp_slug, token)
-      expect(response.body).to include("rsvp_reply[plus_one_rsvp_status]")
+      expect(response.body).to include("rsvp_reply[plus_one_answer]")
     end
 
     it "refuses raw ids, expired tokens and other events' guests" do

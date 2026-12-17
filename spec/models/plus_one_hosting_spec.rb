@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe PlusOneHosting do
   let(:event) { create(:event) }
   let(:guest) do
-    create(:guest, :attending, event: event, allow_plus_one: true, plus_one_rsvp_status: :attending,
+    create(:guest, :attending, event: event, allow_plus_one: true,
            plus_one_first_name: " Leo ", plus_one_last_name: "Cruz")
   end
 
@@ -15,16 +15,14 @@ RSpec.describe PlusOneHosting do
   end
 
   it "has no row until somebody is named" do
-    expect { create(:guest, event: event, allow_plus_one: true, plus_one_rsvp_status: :attending) }.to change(Guest, :count).by(1)
+    expect { create(:guest, event: event, allow_plus_one: true) }.to change(Guest, :count).by(1)
   end
 
   it "treats a name as a companion and no name as none" do
     named = create(:guest, :attending, event: event, allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz")
-    unnamed = create(:guest, :attending, event: event, allow_plus_one: true, plus_one_rsvp_status: :attending)
+    create(:guest, :attending, event: event, allow_plus_one: true)
 
-    expect(named).to be_plus_one_attending
     expect(named.plus_one).to be_rsvp_attending
-    expect(unnamed).to be_plus_one_no_reply
     expect(event.guests.plus_ones).to contain_exactly(named.plus_one)
   end
 
@@ -33,7 +31,7 @@ RSpec.describe PlusOneHosting do
     expect(guest.plus_one_full_name).to eq("Mia Cruz")
   end
 
-  it "only counts the plus-one as attending while the guest attends" do
+  it "gives the plus-one the same status as the guest" do
     guest.update!(rsvp_status: :declined)
     expect(guest.reload.plus_one).to be_rsvp_declined
 

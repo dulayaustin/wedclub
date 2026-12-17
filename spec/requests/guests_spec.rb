@@ -231,14 +231,13 @@ RSpec.describe "Guests", type: :request do
     it "adds only named plus ones of attending guests to the Attending count" do
       named = { allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz" }
       create(:guest, :attending, event: event, **named)
-      create(:guest, :attending, event: event, **named, plus_one_rsvp_status: :declined)
-      create(:guest, :attending, event: event, allow_plus_one: true, plus_one_rsvp_status: :attending)
+      create(:guest, :attending, event: event, allow_plus_one: true)
       create(:guest, :declined, event: event, **named)
 
       get guests_path
 
       attending_count = Nokogiri::HTML(response.body).at_css("##{Views::Guests::RsvpCount.dom_id("attending")}")
-      expect(attending_count.text).to eq("3+1")
+      expect(attending_count.text).to eq("2+1")
     end
 
     it "refreshes the Attending count when the guest of a named plus one is marked attending" do
@@ -255,7 +254,7 @@ RSpec.describe "Guests", type: :request do
 
     it "shows the plus one's name and answer once known" do
       with_plus_one = create(:guest, :attending, event: event, allow_plus_one: true, plus_one_first_name: "Leo",
-                             plus_one_last_name: "Cruz", plus_one_rsvp_status: :attending)
+                             plus_one_last_name: "Cruz")
 
       get guests_path
 
@@ -278,18 +277,18 @@ RSpec.describe "Guests", type: :request do
       expect(guest.reload.first_name).to eq("Bea")
     end
 
-    it "saves contact details and the plus one from the form, ignoring an unknown answer" do
+    it "saves contact details and the plus one from the form" do
       patch guest_path(guest), params: { guest: {
         email: "bea@example.com", phone: "+63 917 123 4567", allow_plus_one: "1",
-        plus_one_first_name: "Leo", plus_one_last_name: "Cruz", plus_one_rsvp_status: "maybe"
+        plus_one_first_name: "Leo", plus_one_last_name: "Cruz"
       } }
 
       expect(guest.reload).to have_attributes(email: "bea@example.com", phone: "+63 917 123 4567",
-                                              plus_one_full_name: "Leo Cruz", plus_one_rsvp_status: "no_reply")
+                                              plus_one_full_name: "Leo Cruz")
     end
 
     it "never lists, counts or opens a plus one as an invited guest" do
-      guest.update!(allow_plus_one: true, rsvp_status: :attending, plus_one_rsvp_status: :attending,
+      guest.update!(allow_plus_one: true, rsvp_status: :attending,
                     plus_one_first_name: "Leo", plus_one_last_name: "Cruz")
 
       get guests_path

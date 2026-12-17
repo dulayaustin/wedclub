@@ -13,7 +13,7 @@ class RsvpReply
   attribute :rsvp_status, :string
   attribute :email, :string
   attribute :phone, :string
-  attribute :plus_one_rsvp_status, :string
+  attribute :plus_one_answer, :string
   attribute :plus_one_first_name, :string
   attribute :plus_one_last_name, :string
 
@@ -23,13 +23,13 @@ class RsvpReply
   validates :rsvp_status, inclusion: { in: ANSWERS, message: "Please choose an answer" }
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true, if: :attending?
   validates :phone, length: { maximum: Guest::MAXIMUM_PHONE_LENGTH }, if: :attending?
-  validates :plus_one_rsvp_status, inclusion: { in: ANSWERS, message: "Please choose an answer" }, if: :plus_one_offered?
+  validates :plus_one_answer, inclusion: { in: ANSWERS, message: "Please choose an answer" }, if: :plus_one_offered?
   validates :plus_one_first_name, :plus_one_last_name,
             presence: true, length: { maximum: MAXIMUM_NAME_LENGTH }, if: :bringing_plus_one?
 
   def attending? = rsvp_status == "attending"
 
-  def bringing_plus_one? = plus_one_offered? && plus_one_rsvp_status == "attending"
+  def bringing_plus_one? = plus_one_offered? && plus_one_answer == "attending"
 
   def save
     valid? && guest.with_lock { guest.update(guest_attributes) }
@@ -51,7 +51,6 @@ class RsvpReply
     return {} unless guest.allow_plus_one?
 
     {
-      plus_one_rsvp_status: bringing_plus_one? ? "attending" : "declined",
       plus_one_first_name: (plus_one_first_name if bringing_plus_one?),
       plus_one_last_name: (plus_one_last_name if bringing_plus_one?)
     }

@@ -5,7 +5,7 @@ class GuestsController < ApplicationController
   STALE_EDIT_ALERT = "This guest changed while you were editing. Check the latest details and save again."
   GUEST_ATTRIBUTES = %i[
     first_name last_name email phone age_group guest_of guest_category_id guest_group_id
-    allow_plus_one plus_one_first_name plus_one_last_name plus_one_rsvp_status
+    allow_plus_one plus_one_first_name plus_one_last_name
   ].freeze
 
   sortable_table default: :position, direction: "asc", descending_first: [ :priority ] do
@@ -367,21 +367,17 @@ class GuestsController < ApplicationController
   end
 
   def create_guest_params
-    scrub_plus_one_rsvp_status(
-      scrub_guest_group(
-        scrub_category(params.expect(guest: GUEST_ATTRIBUTES))
-      )
+    scrub_guest_group(
+      scrub_category(params.expect(guest: GUEST_ATTRIBUTES))
     )
   end
 
   # RSVP is only assignable on update — it is set from the inline control, never at create time.
   def update_guest_params
     @update_guest_params ||= scrub_priority_level(
-      scrub_plus_one_rsvp_status(
-        scrub_rsvp_status(
-          scrub_guest_group(
-            scrub_category(params.expect(guest: [ *GUEST_ATTRIBUTES, :rsvp_status, :priority_level ]))
-          )
+      scrub_rsvp_status(
+        scrub_guest_group(
+          scrub_category(params.expect(guest: [ *GUEST_ATTRIBUTES, :rsvp_status, :priority_level ]))
         )
       )
     )
@@ -407,11 +403,6 @@ class GuestsController < ApplicationController
   def scrub_rsvp_status(permitted)
     status = permitted[:rsvp_status]
     permitted.delete(:rsvp_status) if status.present? && !Guest.rsvp_statuses.key?(status)
-    permitted
-  end
-
-  def scrub_plus_one_rsvp_status(permitted)
-    permitted.delete(:plus_one_rsvp_status) unless Guest.plus_one_rsvp_statuses.key?(permitted[:plus_one_rsvp_status])
     permitted
   end
 

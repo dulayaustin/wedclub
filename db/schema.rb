@@ -330,7 +330,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000100) do
     t.integer "priority_level", default: 3
     t.string "email"
     t.string "phone"
-    t.integer "plus_one_rsvp_status", default: 0, null: false
     t.bigint "plus_one_of_id"
     t.index ["event_id", "position"], name: "index_guests_on_event_id_and_position"
     t.index ["event_id"], name: "index_guests_on_event_id"

@@ -91,7 +91,7 @@ class Views::Guests::Row < Views::Base
     if @guest.plus_one_full_name.present?
       span(class: "lg:hidden") { @guest.plus_one_full_name }
       span(class: "hidden lg:inline") { @guest.plus_one_first_name }
-    elsif @guest.plus_one_no_reply?
+    elsif @guest.rsvp_no_reply?
       Skeleton(class: "h-4 w-24", aria: { hidden: "true" })
     end
   end
@@ -99,7 +99,7 @@ class Views::Guests::Row < Views::Base
   def render_plus_one_last_name
     if @guest.plus_one_full_name.present?
       plain @guest.plus_one_last_name
-    elsif @guest.plus_one_no_reply?
+    elsif @guest.rsvp_no_reply?
       Skeleton(class: "h-4 w-28", aria: { hidden: "true" })
     end
   end
@@ -301,7 +301,7 @@ class Views::Guests::Row < Views::Base
   end
 
   def plus_one_rsvp_option
-    status = @guest.plus_one&.rsvp_status || @guest.plus_one_rsvp_status
+    status = @guest.plus_one&.rsvp_status || (@guest.replied? ? "declined" : "no_reply")
     RSVP_OPTIONS.find { |rsvp_option| rsvp_option.status == status }
   end
 

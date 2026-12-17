@@ -65,8 +65,8 @@ class Views::Rsvps::Form < Views::Base
 
   def render_plus_one_fields
     div(class: "hidden space-y-4 supports-[not_selector(:has(*))]:block group-has-[#rsvp-status-attending:checked]/reply:block") do
-      answer_field(:plus_one_rsvp_status, "Will you bring a plus-one?", PLUS_ONE_LABELS)
-      div(class: "hidden gap-4 sm:grid-cols-2 supports-[not_selector(:has(*))]:grid group-has-[#plus-one-rsvp-status-attending:checked]/reply:grid") do
+      answer_field(:plus_one_answer, "Will you bring a plus-one?", PLUS_ONE_LABELS)
+      div(class: "hidden gap-4 sm:grid-cols-2 supports-[not_selector(:has(*))]:grid group-has-[#plus-one-answer-attending:checked]/reply:grid") do
         plus_one_name_field(:plus_one_first_name, "Plus-One First Name")
         plus_one_name_field(:plus_one_last_name, "Plus-One Last Name")
       end

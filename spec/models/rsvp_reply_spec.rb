@@ -39,9 +39,9 @@ RSpec.describe RsvpReply do
   end
 
   it "ignores a plus-one when the guest is not allowed one" do
-    reply(rsvp_status: "attending", plus_one_rsvp_status: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
+    reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
 
-    expect(guest.reload).to have_attributes(rsvp_status: "attending", plus_one_rsvp_status: "no_reply", plus_one_first_name: nil)
+    expect(guest.reload).to have_attributes(rsvp_status: "attending", plus_one_first_name: nil)
   end
 
   context "when the guest may bring a plus-one" do
@@ -53,18 +53,18 @@ RSpec.describe RsvpReply do
     end
 
     it "requires both names when bringing one" do
-      incomplete_reply = reply(rsvp_status: "attending", plus_one_rsvp_status: "attending", plus_one_first_name: "Leo")
+      incomplete_reply = reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo")
 
       expect(incomplete_reply.save).to be(false)
       expect(incomplete_reply.errors.attribute_names).to eq([ :plus_one_last_name ])
     end
 
     it "saves the plus-one, then clears them when the guest later declines" do
-      reply(rsvp_status: "attending", plus_one_rsvp_status: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
-      expect(guest.reload).to have_attributes(plus_one_rsvp_status: "attending", plus_one_full_name: "Leo Cruz")
+      reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
+      expect(guest.reload).to have_attributes(plus_one_full_name: "Leo Cruz")
 
-      reply(rsvp_status: "declined", plus_one_rsvp_status: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
-      expect(guest.reload).to have_attributes(plus_one_rsvp_status: "declined", plus_one_full_name: "")
+      reply(rsvp_status: "declined", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
+      expect(guest.reload).to have_attributes(plus_one_full_name: "")
     end
   end
 end

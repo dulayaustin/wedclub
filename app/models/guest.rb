@@ -2,25 +2,24 @@
 #
 # Table name: guests
 #
-#  id                   :bigint           not null, primary key
-#  age_group            :integer
-#  allow_plus_one       :boolean          default(FALSE), not null
-#  email                :string
-#  first_name           :string           not null
-#  guest_of             :integer
-#  last_name            :string           not null
-#  phone                :string
-#  plus_one_rsvp_status :integer          default("no_reply"), not null
-#  position             :integer          default(0), not null
-#  priority_level       :integer          default(3)
-#  rsvp_at              :datetime
-#  rsvp_status          :integer          default("no_reply"), not null
-#  created_at           :datetime         not null
-#  updated_at           :datetime         not null
-#  event_id             :bigint           not null
-#  guest_category_id    :bigint
-#  guest_group_id       :bigint
-#  plus_one_of_id       :bigint
+#  id                :bigint           not null, primary key
+#  age_group         :integer
+#  allow_plus_one    :boolean          default(FALSE), not null
+#  email             :string
+#  first_name        :string           not null
+#  guest_of          :integer
+#  last_name         :string           not null
+#  phone             :string
+#  position          :integer          default(0), not null
+#  priority_level    :integer          default(3)
+#  rsvp_at           :datetime
+#  rsvp_status       :integer          default("no_reply"), not null
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  event_id          :bigint           not null
+#  guest_category_id :bigint
+#  guest_group_id    :bigint
+#  plus_one_of_id    :bigint
 #
 # Indexes
 #

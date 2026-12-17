@@ -30,7 +30,7 @@ RSpec.describe "Public RSVP page", type: :system, js: true do
     expect(page).to have_content("We can't wait to celebrate with you and Leo Cruz.")
     expect(guest.reload).to have_attributes(
       rsvp_status: "attending", email: "josefina@example.com", phone: "+63 917 123 4567",
-      plus_one_rsvp_status: "attending", plus_one_full_name: "Leo Cruz"
+      plus_one_full_name: "Leo Cruz"
     )
   end
 

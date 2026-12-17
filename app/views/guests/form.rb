@@ -161,27 +161,9 @@ class Views::Guests::Form < Views::Base
   private
 
   def render_plus_one_fields
-    div(class: "hidden space-y-4 group-has-[[data-plus-one-toggle]:checked]/guest:block") do
-      div(class: "grid grid-cols-2 gap-4") do
-        plus_one_name_field(:first_name, "Plus One First Name")
-        plus_one_name_field(:last_name, "Plus One Last Name")
-      end
-
-      FormField do
-        FormFieldLabel { "Plus One RSVP" }
-        Select do
-          SelectInput(name: "guest[plus_one_rsvp_status]", value: @guest.plus_one_rsvp_status, id: "guest_plus_one_rsvp_status")
-          SelectTrigger do
-            SelectValue(placeholder: "No reply", id: "guest_plus_one_rsvp_status") { @guest.plus_one_rsvp_status.humanize }
-          end
-          SelectContent(outlet_id: "guest_plus_one_rsvp_status") do
-            SelectGroup do
-              Guest.plus_one_rsvp_statuses.each_key { |status| SelectItem(value: status) { status.humanize } }
-            end
-          end
-        end
-        FormFieldError { @guest.errors[:plus_one_rsvp_status].first }
-      end
+    div(class: "hidden grid-cols-2 gap-4 group-has-[[data-plus-one-toggle]:checked]/guest:grid") do
+      plus_one_name_field(:first_name, "Plus One First Name")
+      plus_one_name_field(:last_name, "Plus One Last Name")
     end
   end
 
