@@ -72,6 +72,8 @@ RSpec.describe "Limited coordinator access", type: :request do
       "guest update"              => [ :patch,  guest_path(guest) ],
       "guest destroy"             => [ :delete, guest_path(guest) ],
       "guest reorder"             => [ :patch,  reorder_guests_path ],
+      "rsvp page"                 => [ :get,    rsvp_page_path ],
+      "rsvp page update"          => [ :patch,  rsvp_page_path ],
       "guest tags edit"           => [ :get,    edit_guest_entourage_tags_path(guest), frame_headers ],
       "guest tags display"        => [ :get,    guest_entourage_tags_path(guest), frame_headers ],
       "guest tags update"         => [ :patch,  guest_entourage_tags_path(guest) ],

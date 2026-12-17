@@ -13,7 +13,7 @@ RSpec.describe "RSVP page settings", type: :request do
   end
 
   it "suggests a link before the page is switched on, without offering it for sharing" do
-    get edit_rsvp_page_path, headers: { "Turbo-Frame" => Views::RsvpPages::Form.frame_id }
+    get rsvp_page_path
 
     document = Nokogiri::HTML(response.body)
     expect(document.at_css("#event_rsvp_slug")["value"]).to eq("analovesmiguel-022027")
@@ -35,6 +35,24 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(event.reload.rsvp_enabled).to be(false)
   end
 
+  it "redirects back to the settings page over html, or shows the errors there" do
+    patch rsvp_page_path, params: { event: { rsvp_enabled: "1", rsvp_slug: "ana" } }
+    expect(response).to redirect_to(rsvp_page_path)
+
+    create(:event, rsvp_slug: "taken")
+    patch rsvp_page_path, params: { event: { rsvp_enabled: "1", rsvp_slug: "taken" } }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("has already been taken", "RSVP Settings")
+  end
+
+  it "is linked from the guests menu, not from the guest list itself" do
+    get guests_path
+
+    document = Nokogiri::HTML(response.body)
+    expect(document.css("[data-sidebar='menu-sub'] a[href='#{rsvp_page_path}']")).to be_present
+    expect(document.text).not_to include("Accept RSVPs Online")
+  end
+
   it "refuses employees with limited access" do
     business = create(:account, :business)
     business.account_users.create!(user: create(:user), owner: true)
@@ -46,7 +64,9 @@ RSpec.describe "RSVP page settings", type: :request do
     post account_session_path, params: { account_id: business.id }
 
     patch rsvp_page_path, params: { event: { rsvp_enabled: "1" } }, as: :turbo_stream
-
     expect(response).to have_http_status(:forbidden)
+
+    get guests_path
+    expect(Nokogiri::HTML(response.body).css("a[href='#{rsvp_page_path}']")).to be_empty
   end
 end

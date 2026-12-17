@@ -40,7 +40,6 @@ RSpec.describe "Sheet frame panels", type: :request do
       "venue contacts"          => [ event_venue_contact_persons_path(event_venue), Views::Shared::ContactPersonsList.frame_id(event_venue) ],
       "guest new"               => [ new_guest_path, Views::Guests::Form.frame_id(Guest.new) ],
       "guest edit"              => [ edit_guest_path(guest), Views::Guests::Form.frame_id(guest) ],
-      "rsvp page edit"          => [ edit_rsvp_page_path, Views::RsvpPages::Form.frame_id ],
       "guest tags edit"         => [ edit_guest_entourage_tags_path(guest, placement: "mobile"), Views::Guests::EntourageTagsForm.frame_id(guest, "mobile") ],
       "guest tags display"      => [ guest_entourage_tags_path(guest, placement: "desktop"), Views::Guests::EntourageTagsForm.frame_id(guest, "desktop") ],
       "guest group new"         => [ new_guest_group_path, Views::GuestGroups::Form.frame_id(GuestGroup.new) ],

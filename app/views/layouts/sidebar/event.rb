@@ -161,11 +161,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
       end
     end
     SidebarMenuItem do
-      SidebarMenuButton(as: :a, href: guests_path, active: active_link?(guests_path)) do
-        heroicon "users", variant: :outline, options: { class: "size-4" }
-        span { "Guests" }
-      end
-      sidebar_tooltip "Guests"
+      limited_access? ? render_guests_link : render_guests_menu
     end
     SidebarMenuItem do
       SidebarMenuButton(as: :a, href: checklists_path, active: active_link?(checklists_path)) do
@@ -181,6 +177,34 @@ class Views::Layouts::Sidebar::Event < Views::Base
           span { "Financial Report" }
         end
         sidebar_tooltip "Financial Report"
+      end
+    end
+  end
+
+  def render_guests_link
+    SidebarMenuButton(as: :a, href: guests_path, active: active_link?(guests_path)) do
+      heroicon "users", variant: :outline, options: { class: "size-4" }
+      span { "Guests" }
+    end
+    sidebar_tooltip "Guests"
+  end
+
+  def render_guests_menu
+    Collapsible(open: guests_menu_open?, class: "group/guests") do
+      render_guests_link
+      SidebarMenuAction(aria: { label: "Toggle guests menu" }, data: { action: "click->ruby-ui--collapsible#toggle" }) do
+        heroicon "chevron-up", variant: :outline, options: {
+          class: "cursor-pointer transition-transform duration-200 group-data-[open]/guests:rotate-180"
+        }
+      end
+      CollapsibleContent do
+        SidebarMenuSub do
+          SidebarMenuSubItem do
+            SidebarMenuSubButton(as: :a, href: rsvp_page_path, active: active_link?(rsvp_page_path)) do
+              span { "RSVP Settings" }
+            end
+          end
+        end
       end
     end
   end
@@ -243,6 +267,10 @@ class Views::Layouts::Sidebar::Event < Views::Base
 
   def venues_menu_open?
     request.path.start_with?("/event_venues")
+  end
+
+  def guests_menu_open?
+    active_link?(guests_path) || active_link?(rsvp_page_path)
   end
 
   def event_venues_by_role

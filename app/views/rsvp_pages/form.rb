@@ -3,8 +3,6 @@
 class Views::RsvpPages::Form < Views::Base
   def self.dom_id = "rsvp-page-form"
 
-  def self.frame_id = "#{dom_id}-frame"
-
   def initialize(event:, base_url:)
     @event = event
     @base_url = base_url
