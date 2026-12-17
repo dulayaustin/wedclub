@@ -21,8 +21,8 @@ class RsvpReply
   normalizes :phone, :plus_one_first_name, :plus_one_last_name, with: ->(value) { value.squish.presence }
 
   validates :rsvp_status, inclusion: { in: ANSWERS, message: "Please choose an answer" }
-  validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
-  validates :phone, length: { maximum: Guest::MAXIMUM_PHONE_LENGTH }
+  validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true, if: :attending?
+  validates :phone, length: { maximum: Guest::MAXIMUM_PHONE_LENGTH }, if: :attending?
   validates :plus_one_rsvp_status, inclusion: { in: ANSWERS, message: "Please choose an answer" }, if: :plus_one_offered?
   validates :plus_one_first_name, :plus_one_last_name,
             presence: true, length: { maximum: MAXIMUM_NAME_LENGTH }, if: :bringing_plus_one?
@@ -40,7 +40,11 @@ class RsvpReply
   def plus_one_offered? = attending? && guest.allow_plus_one?
 
   def guest_attributes
-    { rsvp_status: rsvp_status, email: email, phone: phone }.compact.merge(plus_one_attributes)
+    { rsvp_status: rsvp_status, **contact_attributes, **plus_one_attributes }
+  end
+
+  def contact_attributes
+    attending? ? { email: email, phone: phone }.compact : {}
   end
 
   def plus_one_attributes

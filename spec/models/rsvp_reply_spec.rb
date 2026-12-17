@@ -18,6 +18,12 @@ RSpec.describe RsvpReply do
     expect(guest.reload).to have_attributes(rsvp_status: "declined", email: "old@example.com", phone: "+63 917 000 0000")
   end
 
+  it "ignores contact details when declining, even invalid ones" do
+    expect(reply(rsvp_status: "declined", email: "nope", phone: "1" * 50).save).to be(true)
+
+    expect(guest.reload).to have_attributes(rsvp_status: "declined", email: "old@example.com", phone: "+63 917 000 0000")
+  end
+
   it "requires a known answer" do
     [ nil, "no_reply", "maybe" ].each do |answer|
       expect(reply(rsvp_status: answer).save).to be(false)
