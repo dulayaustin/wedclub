@@ -228,15 +228,28 @@ RSpec.describe "Guests", type: :request do
       expect(attending_count.text).to eq("1")
     end
 
-    it "adds confirmed plus ones of attending guests to the Attending count" do
+    it "adds only named plus ones of attending guests to the Attending count" do
+      named = { allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz" }
+      create(:guest, :attending, event: event, **named)
+      create(:guest, :attending, event: event, **named, plus_one_rsvp_status: :declined)
       create(:guest, :attending, event: event, allow_plus_one: true, plus_one_rsvp_status: :attending)
-      create(:guest, :attending, event: event, allow_plus_one: true, plus_one_rsvp_status: :declined)
-      create(:guest, :declined, event: event, allow_plus_one: true, plus_one_rsvp_status: :attending)
+      create(:guest, :declined, event: event, **named)
 
       get guests_path
 
       attending_count = Nokogiri::HTML(response.body).at_css("##{Views::Guests::RsvpCount.dom_id("attending")}")
-      expect(attending_count.text).to eq("2+1")
+      expect(attending_count.text).to eq("3+1")
+    end
+
+    it "refreshes the Attending count when the guest of a named plus one is marked attending" do
+      guest.update!(allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz")
+
+      { "attending" => "1+1", "declined" => "0" }.each do |status, count|
+        patch guest_path(guest), params: { guest: { rsvp_status: status } }, as: :turbo_stream
+
+        stream = Nokogiri::HTML(response.body).at_css("turbo-stream[target='#{Views::Guests::RsvpCount.dom_id("attending")}']")
+        expect(Nokogiri::HTML(stream.at_css("template").inner_html).text.squish).to eq(count)
+      end
     end
 
     it "shows the plus one's name and answer once known" do

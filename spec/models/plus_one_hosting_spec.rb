@@ -18,6 +18,16 @@ RSpec.describe PlusOneHosting do
     expect { create(:guest, event: event, allow_plus_one: true, plus_one_rsvp_status: :attending) }.to change(Guest, :count).by(1)
   end
 
+  it "treats a name as a companion and no name as none" do
+    named = create(:guest, :attending, event: event, allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz")
+    unnamed = create(:guest, :attending, event: event, allow_plus_one: true, plus_one_rsvp_status: :attending)
+
+    expect(named).to be_plus_one_attending
+    expect(named.plus_one).to be_rsvp_attending
+    expect(unnamed).to be_plus_one_no_reply
+    expect(event.guests.plus_ones).to contain_exactly(named.plus_one)
+  end
+
   it "renames the same row" do
     expect { guest.update!(plus_one_first_name: "Mia") }.not_to change { guest.reload.plus_one.id }
     expect(guest.plus_one_full_name).to eq("Mia Cruz")

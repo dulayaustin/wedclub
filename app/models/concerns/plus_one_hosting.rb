@@ -11,7 +11,7 @@ module PlusOneHosting
     enum :plus_one_rsvp_status, { no_reply: 0, attending: 1, declined: 2 }, prefix: :plus_one
 
     scope :invited, -> { where(plus_one_of_id: nil) }
-    scope :with_confirmed_plus_one, -> { invited.rsvp_attending.plus_one_attending.where(allow_plus_one: true) }
+    scope :plus_ones, -> { where.not(plus_one_of_id: nil) }
 
     delegate :first_name, :last_name, to: :plus_one, prefix: true, allow_nil: true
 
@@ -40,9 +40,16 @@ module PlusOneHosting
   end
 
   def prepare_plus_one
-    return unless plus_one
-    return plus_one.mark_for_destruction if !allow_plus_one? || plus_one_full_name.blank?
+    allow_plus_one? && plus_one_full_name.present? ? confirm_plus_one : drop_plus_one
+  end
 
+  def drop_plus_one
+    plus_one&.mark_for_destruction
+    self.plus_one_rsvp_status = :no_reply if plus_one_attending?
+  end
+
+  def confirm_plus_one
+    self.plus_one_rsvp_status = :attending if rsvp_attending? && plus_one_no_reply?
     plus_one.event = event
     plus_one.rsvp_status = rsvp_attending? ? plus_one_rsvp_status : rsvp_status
   end

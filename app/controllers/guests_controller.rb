@@ -335,7 +335,7 @@ class GuestsController < ApplicationController
   def plus_one_counts
     @plus_one_counts ||= {
       "all" => current_event.invited_guests.where(allow_plus_one: true).count,
-      "attending" => current_event.invited_guests.with_confirmed_plus_one.count
+      "attending" => current_event.guests.plus_ones.rsvp_attending.count
     }
   end
 
