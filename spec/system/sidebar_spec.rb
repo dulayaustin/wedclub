@@ -42,10 +42,31 @@ RSpec.describe "Event sidebar", type: :system do
     it "stays collapsed after navigating to another section" do
       collapse_sidebar
 
-      click_link "Guests"
+      click_link "Checklists"
+
+      expect(page).to have_current_path(checklists_path)
+      expect(sidebar["data-state"]).to eq("collapsed")
+    end
+
+    it "opens the guests submenu in a flyout" do
+      collapse_sidebar
+
+      button_for("Guests").click
+
+      expect(page).to have_css("[role=menuitem]", text: "List")
+      expect(page).to have_css("[role=menuitem]", text: "RSVP Settings")
+      expect(page).to have_current_path(event_path(event))
+
+      find("[role=menuitem]", text: "List").click
 
       expect(page).to have_current_path(guests_path)
       expect(sidebar["data-state"]).to eq("collapsed")
+
+      button_for("Guests").click
+      expect(page).to have_css("[role=menuitem][aria-current=page]", text: "List")
+
+      find("[role=menuitem]", text: "RSVP Settings").click
+      expect(page).to have_current_path(rsvp_page_path)
     end
 
     it "stays collapsed across several full page loads" do

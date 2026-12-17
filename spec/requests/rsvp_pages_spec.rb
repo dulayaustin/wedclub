@@ -67,7 +67,7 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(response).to have_http_status(:forbidden)
 
     get guests_path
-    submenu_paths = Nokogiri::HTML(response.body).css("[data-sidebar='menu-sub'] a").map { |link| link["href"] }
+    submenu_paths = Nokogiri::HTML(response.body).css("[data-sidebar='menu-sub'] a, [role='menuitem']").map { |link| link["href"] }
     expect(submenu_paths).to include(guests_path)
     expect(submenu_paths).not_to include(rsvp_page_path)
   end
