@@ -6,7 +6,7 @@ class ApplicationController < ActionController::Base
   include SheetFramable
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
-  allow_browser versions: :modern
+  allow_browser versions: :modern, unless: :open_to_every_browser?
 
   before_action :scope_session_to_registrable_domain
   before_action :mark_app_surface_noindex
@@ -15,6 +15,8 @@ class ApplicationController < ActionController::Base
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
+
+  def open_to_every_browser? = false
 
   helper_method :current_account, :current_event, :current_account_owner?, :current_business_owner?, :accessible_events, :limited_access?, :visible_event_venues
 

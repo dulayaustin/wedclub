@@ -71,7 +71,12 @@ class Views::Rsvps::Search < Views::Base
             class: "flex items-center justify-between gap-3 px-4 py-3 no-underline hover:bg-accent",
             data: { turbo_frame: Views::Rsvps::Panel.dom_id, turbo_prefetch: "false" }
           ) do
-            span(class: "min-w-0 break-words font-medium") { guest.full_name }
+            span(class: "min-w-0 break-words") do
+              span(class: "block font-medium") { guest.full_name }
+              if (group_name = @search.group_name_for(guest))
+                span(class: "block text-sm text-muted-foreground") { group_name }
+              end
+            end
             heroicon "chevron-right", variant: :outline, options: { class: "size-4 shrink-0 text-muted-foreground" }
           end
         end

@@ -18,7 +18,7 @@ RSpec.describe "Public RSVP page", type: :request do
 
   describe "GET /rsvp/:slug" do
     it "shows the event and its venues without signing in" do
-      venue = create(:event_venue, event: event, role: :ceremony, name: "San Agustin Church",
+      venue = create(:event_venue, :booked, event: event, role: :ceremony, name: "San Agustin Church",
                      start_at: Time.utc(2027, 2, 20, 7), end_at: Time.utc(2027, 2, 20, 9))
       create(:address, addressable: venue, line1: "General Luna St", line2: nil, city: "Manila", state: nil, country: nil)
       create(:event_venue, :cancelled, event: event, role: :reception, name: "Cancelled Hall")
@@ -31,6 +31,27 @@ RSpec.describe "Public RSVP page", type: :request do
       expect(document.text).not_to include("Cancelled Hall")
       expect(document.at_css('meta[name="robots"]')["content"]).to eq("noindex,nofollow")
       expect(result_names).to be_empty
+    end
+
+    it "hides venues that are not booked yet" do
+      create(:event_venue, event: event, name: "Undecided Garden")
+
+      get rsvp_path(event.rsvp_slug)
+
+      expect(document.text).not_to include("Undecided Garden")
+    end
+
+    it "opens on older phones, unlike the rest of the app" do
+      older_iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 16_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1"
+
+      get rsvp_path(event.rsvp_slug), headers: { "User-Agent" => older_iphone }
+      expect(response).to have_http_status(:ok)
+
+      get edit_rsvp_guest_path(event.rsvp_slug, token), headers: { "User-Agent" => older_iphone }
+      expect(response).to have_http_status(:ok)
+
+      get new_user_session_path, headers: { "User-Agent" => older_iphone }
+      expect(response).to have_http_status(:not_acceptable)
     end
 
     it "redirects the bare domain to www" do
@@ -68,6 +89,18 @@ RSpec.describe "Public RSVP page", type: :request do
         get rsvp_path(event.rsvp_slug), params: { q: query }
         expect(result_names).to eq([ name ])
       end
+    end
+
+    it "shows the group only for guests who share a name" do
+      family = create(:guest_group, event: event, name: "Reyes Family")
+      friends = create(:guest_group, event: event, name: "College Friends")
+      create(:guest, event: event, first_name: "Maria", last_name: "Santos", guest_group: family)
+      create(:guest, event: event, first_name: "maria", last_name: "Santos ", guest_group: friends)
+      create(:guest, event: event, first_name: "Maria", last_name: "Zamora", guest_group: family)
+
+      get rsvp_path(event.rsvp_slug), params: { q: "maria" }
+
+      expect(result_names.map(&:downcase)).to contain_exactly("maria santosreyes family", "maria santos college friends", "maria zamora")
     end
 
     it "counts every spelling of the link towards one rate limit" do

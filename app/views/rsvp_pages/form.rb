@@ -27,7 +27,7 @@ class Views::RsvpPages::Form < Views::Base
           FormFieldLabel(for: "event_rsvp_enabled") { "Accept RSVPs Online" }
           Switch(id: "event_rsvp_enabled", name: "event[rsvp_enabled]", checked: @event.rsvp_enabled?)
         end
-        FormFieldHint { "Anyone with the link can search for a name on your guest list and reply for that guest." }
+        FormFieldHint { "Anyone with the link can search for a name on your guest list and reply for that guest. Only booked venues are shown." }
         FormFieldError { @event.errors[:rsvp_enabled].first }
       end
 

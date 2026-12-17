@@ -12,6 +12,8 @@ module RsvpScoped
 
   private
 
+  def open_to_every_browser? = true
+
   def set_rsvp_event
     @event = Event.find_by_open_rsvp_slug(rsvp_slug)
     return respond_with_unavailable unless @event
@@ -39,7 +41,7 @@ module RsvpScoped
   end
 
   def rsvp_venues
-    @event.event_venues.not_status_cancelled.includes(:address).order(:role)
+    @event.event_venues.status_booked.includes(:address).order(:role)
   end
 
   def rate_limit_key = "#{request.remote_ip}:#{@event.id}"
