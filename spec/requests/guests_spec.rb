@@ -249,11 +249,12 @@ RSpec.describe "Guests", type: :request do
 
         stream = Nokogiri::HTML(response.body).at_css("turbo-stream[target='#{Views::Guests::RsvpCount.dom_id("attending")}']")
         expect(Nokogiri::HTML(stream.at_css("template").inner_html).text.squish).to eq(count)
+        expect(response.body).to include("Plus one: #{status.humanize}")
       end
     end
 
     it "shows the plus one's name and answer once known" do
-      with_plus_one = create(:guest, event: event, allow_plus_one: true, plus_one_first_name: "Leo",
+      with_plus_one = create(:guest, :attending, event: event, allow_plus_one: true, plus_one_first_name: "Leo",
                              plus_one_last_name: "Cruz", plus_one_rsvp_status: :attending)
 
       get guests_path

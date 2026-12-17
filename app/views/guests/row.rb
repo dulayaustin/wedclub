@@ -105,7 +105,7 @@ class Views::Guests::Row < Views::Base
   end
 
   def render_plus_one_rsvp_icon
-    return if @guest.plus_one_no_reply?
+    return if plus_one_rsvp_option.status == "no_reply"
 
     span(
       role: "img",
@@ -301,7 +301,8 @@ class Views::Guests::Row < Views::Base
   end
 
   def plus_one_rsvp_option
-    RSVP_OPTIONS.find { |rsvp_option| rsvp_option.status == @guest.plus_one_rsvp_status }
+    status = @guest.plus_one&.rsvp_status || @guest.plus_one_rsvp_status
+    RSVP_OPTIONS.find { |rsvp_option| rsvp_option.status == status }
   end
 
   def plus_one_badge

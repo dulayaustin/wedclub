@@ -31,8 +31,8 @@ class Views::Rsvps::Form < Views::Base
 
       render_heading
       answer_field(:rsvp_status, "Will you attend our wedding?", ANSWER_LABELS, required: true)
-      render_plus_one_fields if @guest.allow_plus_one?
       render_contact_fields
+      render_plus_one_fields if @guest.allow_plus_one?
 
       Button(type: :submit, variant: :primary, class: "w-full") { "Send RSVP" }
     end
