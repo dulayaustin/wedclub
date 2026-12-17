@@ -9,15 +9,13 @@ class RsvpsController < ApplicationController
              if: -> { params[:q].present? }, with: -> { respond_with_rate_limited }
 
   def show
-    search = Guests::RsvpSearch.new(event: @event, query: params[:q]).call
-    render show_view(Views::Rsvps::Search.new(event: @event, search: search))
+    render show_view(search_view(query: params[:q]))
   end
 
   private
 
   def respond_with_rate_limited
-    search = Guests::RsvpSearch.new(event: @event, query: nil).call
-    render show_view(Views::Rsvps::Search.new(event: @event, search: search, alert: RATE_LIMITED_ALERT)), status: :too_many_requests
+    render show_view(search_view(alert: RATE_LIMITED_ALERT)), status: :too_many_requests
   end
 
   def rsvp_slug = params[:slug]

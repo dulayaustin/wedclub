@@ -5,6 +5,8 @@ class Views::Guests::Form < Views::Base
 
   def self.frame_id(guest) = "#{dom_id(guest)}-frame"
 
+  def self.version(guest) = guest.updated_at.utc.iso8601(6)
+
   def initialize(guest:, categories:, guest_groups:, sheet_mode: false, form_id: nil)
     @guest = guest
     @categories = categories
@@ -19,7 +21,10 @@ class Views::Guests::Form < Views::Base
     form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
     Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-      input(type: :hidden, name: "_method", value: "patch") if @guest.persisted?
+      if @guest.persisted?
+        input(type: :hidden, name: "_method", value: "patch")
+        input(type: :hidden, name: "loaded_version", value: self.class.version(@guest), autocomplete: "off")
+      end
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do

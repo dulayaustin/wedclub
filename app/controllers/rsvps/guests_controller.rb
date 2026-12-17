@@ -4,6 +4,7 @@ class Rsvps::GuestsController < ApplicationController
   include RsvpScoped
 
   RATE_LIMITED_ALERT = "Too many replies sent. Please try again in a few minutes."
+  EXPIRED_ALERT = "This form has expired. Please search for your name again to send your RSVP."
 
   before_action :set_guest
 
@@ -27,7 +28,25 @@ class Rsvps::GuestsController < ApplicationController
 
   def set_guest
     @guest = @event.guests.find_by_rsvp_token(params[:token])
-    redirect_to rsvp_path(rsvp_slug), alert: "Please search for your name again." unless @guest
+    respond_with_expired unless @guest
+  end
+
+  def respond_with_expired
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          replace_view(Views::Rsvps::Panel.dom_id, Views::Rsvps::Panel.new(content: search_view(alert: EXPIRED_ALERT))),
+          toast_stream(EXPIRED_ALERT, variant: :error)
+        ], status: :not_found
+      end
+      format.html do
+        if turbo_frame_request?
+          render show_view(search_view(alert: EXPIRED_ALERT)), status: :not_found
+        else
+          redirect_to rsvp_path(rsvp_slug), alert: EXPIRED_ALERT
+        end
+      end
+    end
   end
 
   def respond_with_updated(reply)

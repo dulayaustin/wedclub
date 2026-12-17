@@ -52,6 +52,8 @@ class Guest < ApplicationRecord
 
   MAXIMUM_PHONE_LENGTH = 40
   RSVP_TOKEN_LIFETIME = 1.day
+  ACCENTED_LETTERS = "áàâäãåéèêëíìîïóòôöõúùûüñçÁÀÂÄÃÅÉÈÊËÍÌÎÏÓÒÔÖÕÚÙÛÜÑÇ"
+  PLAIN_LETTERS = "aaaaaaeeeeiiiiooooouuuuncAAAAAAEEEEIIIIOOOOOUUUUNC"
 
   PRIORITY_LEVEL_LABELS = { 1 => "Low", 2 => "Mid", 3 => "High" }.freeze
 
@@ -76,6 +78,21 @@ class Guest < ApplicationRecord
     )
 
     where(full_name.matches("%#{sanitize_sql_like(query.to_s.squish)}%"))
+  end
+
+  def self.search_by_name_words(query)
+    full_name = Arel::Nodes::NamedFunction.new(
+      "CONCAT_WS",
+      [ Arel::Nodes.build_quoted(" "), arel_table[:first_name], arel_table[:last_name] ]
+    )
+    plain_full_name = Arel::Nodes::NamedFunction.new(
+      "TRANSLATE",
+      [ full_name, Arel::Nodes.build_quoted(ACCENTED_LETTERS), Arel::Nodes.build_quoted(PLAIN_LETTERS) ]
+    )
+
+    query.to_s.unicode_normalize(:nfc).tr(ACCENTED_LETTERS, PLAIN_LETTERS).split.reduce(all) do |guests, word|
+      guests.where(plain_full_name.matches("%#{sanitize_sql_like(word)}%"))
+    end
   end
 
   def self.find_by_rsvp_token(token) = find_signed(token, purpose: :rsvp)

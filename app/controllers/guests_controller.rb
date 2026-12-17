@@ -2,6 +2,7 @@ class GuestsController < ApplicationController
   include TableSortable
 
   RSVP_FILTERS = %w[all attending declined no_reply].freeze
+  STALE_EDIT_ALERT = "This guest changed while you were editing. Check the latest details and save again."
   GUEST_ATTRIBUTES = %i[
     first_name last_name email phone age_group guest_of guest_category_id guest_group_id
     allow_plus_one plus_one_first_name plus_one_last_name plus_one_rsvp_status
@@ -60,6 +61,8 @@ class GuestsController < ApplicationController
   end
 
   def update
+    return respond_with_form_error(@guest, alert: STALE_EDIT_ALERT) if stale_edit?
+
     if @guest.update(update_guest_params)
       respond_with_updated(@guest)
     else
@@ -345,6 +348,10 @@ class GuestsController < ApplicationController
         Views::Guests::RsvpCount.new(filter: filter, count: count, plus_one_count: plus_one_counts.fetch(filter, 0))
       )
     end
+  end
+
+  def stale_edit?
+    params[:loaded_version].present? && params[:loaded_version] != Views::Guests::Form.version(@guest)
   end
 
   def page_params

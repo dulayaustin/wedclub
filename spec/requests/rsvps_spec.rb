@@ -60,6 +60,37 @@ RSpec.describe "Public RSVP page", type: :request do
       expect(response.body).not_to include("private@example.com")
     end
 
+    it "matches each typed word, ignoring accents, middle names and stray spaces" do
+      create(:guest, event: event, first_name: "Ana Marie ", last_name: "Reyes")
+      create(:guest, event: event, first_name: "Jose", last_name: "PEÑA")
+
+      { "ana reyes" => "Ana Marie Reyes", "marie reyes" => "Ana Marie Reyes", "jose pena" => "Jose PEÑA", "Peña José" => "Jose PEÑA" }.each do |query, name|
+        get rsvp_path(event.rsvp_slug), params: { q: query }
+        expect(result_names).to eq([ name ])
+      end
+    end
+
+    it "counts every spelling of the link towards one rate limit" do
+      keys = []
+      allow(RsvpsController.cache_store).to receive(:increment) { |key, *| keys << key; 1 }
+
+      [ event.rsvp_slug, event.rsvp_slug.upcase, event.rsvp_slug.sub("-", "--") ].each do |slug|
+        get rsvp_path(slug), params: { q: "josefina" }
+        expect(result_names).to be_present
+      end
+
+      expect(keys.size).to eq(3)
+      expect(keys.uniq.size).to eq(1)
+    end
+
+    it "answers inside the results frame when the page is switched off" do
+      event.update!(rsvp_enabled: false)
+      get rsvp_path(event.rsvp_slug), params: { q: "josefina" }, headers: { "Turbo-Frame" => Views::Rsvps::Search.results_dom_id }
+
+      expect(response).to have_http_status(:not_found)
+      expect(document.at_css("turbo-frame##{Views::Rsvps::Search.results_dom_id}").text).to include("isn't available")
+    end
+
     it "needs three characters and caps the results" do
       create_list(:guest, 6, event: event, first_name: "Josefina")
 
@@ -138,6 +169,30 @@ RSpec.describe "Public RSVP page", type: :request do
       patch rsvp_guest_path(event.rsvp_slug, token), params: { rsvp_reply: { rsvp_status: "attending", first_name: "Hacked", allow_plus_one: "1" } }
 
       expect(guest.reload).to have_attributes(first_name: "Josefina", allow_plus_one: false)
+    end
+
+    it "explains an expired form instead of silently dropping the reply" do
+      expired_token = token
+
+      travel_to(2.days.from_now) do
+        patch rsvp_guest_path(event.rsvp_slug, expired_token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
+        expect(response).to have_http_status(:not_found)
+        expect(response.body).to include(Rsvps::GuestsController::EXPIRED_ALERT, 'action="toast"', %(target="#{Views::Rsvps::Panel.dom_id}"))
+
+        get edit_rsvp_guest_path(event.rsvp_slug, expired_token), headers: { "Turbo-Frame" => Views::Rsvps::Panel.dom_id }
+        expect(document.at_css("turbo-frame##{Views::Rsvps::Panel.dom_id}").text).to include(Rsvps::GuestsController::EXPIRED_ALERT)
+      end
+
+      expect(guest.reload).to be_rsvp_no_reply
+    end
+
+    it "replaces the open form once the page is switched off" do
+      event.update!(rsvp_enabled: false)
+      patch rsvp_guest_path(event.rsvp_slug, token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      expect(response.body).to include(%(target="#{Views::Rsvps::Panel.dom_id}"), "Please check the link on your invitation")
     end
 
     it "rejects replies once the page is switched off" do

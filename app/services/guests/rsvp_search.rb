@@ -23,7 +23,7 @@ module Guests
     def matches
       return [] if @query.length < MINIMUM_QUERY_LENGTH
 
-      @matches ||= @event.guests.search_by_name(@query).order(:first_name, :last_name, :id).limit(MAXIMUM_RESULTS + 1).to_a
+      @matches ||= @event.guests.search_by_name_words(@query).order(:first_name, :last_name, :id).limit(MAXIMUM_RESULTS + 1).to_a
     end
   end
 end
