@@ -1,0 +1,74 @@
+require "rails_helper"
+
+RSpec.describe "RSVP page settings", type: :request do
+  include Devise::Test::IntegrationHelpers
+
+  let(:user) { create(:user) }
+  let(:account) { create(:account).tap { |record| record.account_users.create!(user: user, owner: true) } }
+  let!(:event) { create(:event, account: account, title: "Ana & Miguel", hashtag: "#AnaLovesMiguel", event_date: Time.utc(2027, 2, 19, 16)) }
+
+  before do
+    sign_in user
+    post account_session_path, params: { account_id: account.id }
+  end
+
+  it "suggests a link before the page is switched on, without offering it for sharing" do
+    get rsvp_page_path
+
+    document = Nokogiri::HTML(response.body)
+    expect(document.at_css("#event_rsvp_slug")["value"]).to eq("analovesmiguel-022027")
+    expect(document.at_css("input[aria-label='RSVP link']")).to be_nil
+  end
+
+  it "switches the page on and shows the link to share" do
+    patch rsvp_page_path, params: { event: { rsvp_enabled: "1", rsvp_slug: "" } }, as: :turbo_stream
+
+    expect(event.reload).to have_attributes(rsvp_enabled: true, rsvp_slug: "analovesmiguel-022027")
+    expect(response.body).to include("http://www.example.com/rsvp/analovesmiguel-022027", 'action="toast"')
+  end
+
+  it "rejects a link another event uses" do
+    create(:event, rsvp_slug: "taken")
+    patch rsvp_page_path, params: { event: { rsvp_enabled: "1", rsvp_slug: "Taken" } }, as: :turbo_stream
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(event.reload.rsvp_enabled).to be(false)
+  end
+
+  it "redirects back to the settings page over html, or shows the errors there" do
+    patch rsvp_page_path, params: { event: { rsvp_enabled: "1", rsvp_slug: "ana" } }
+    expect(response).to redirect_to(rsvp_page_path)
+
+    create(:event, rsvp_slug: "taken")
+    patch rsvp_page_path, params: { event: { rsvp_enabled: "1", rsvp_slug: "taken" } }
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("has already been taken", "RSVP Settings")
+  end
+
+  it "is linked from the guests menu, not from the guest list itself" do
+    get guests_path
+
+    document = Nokogiri::HTML(response.body)
+    expect(document.css("[data-sidebar='menu-sub'] a[href='#{rsvp_page_path}']")).to be_present
+    expect(document.text).not_to include("Accept RSVPs Online")
+  end
+
+  it "refuses employees with limited access" do
+    business = create(:account, :business)
+    business.account_users.create!(user: create(:user), owner: true)
+    employee = create(:user)
+    business.account_users.create!(user: employee, owner: false, access_level: :limited)
+    business_event = create(:event, account: business)
+    business_event.event_members.create!(user: employee)
+    sign_in employee
+    post account_session_path, params: { account_id: business.id }
+
+    patch rsvp_page_path, params: { event: { rsvp_enabled: "1" } }, as: :turbo_stream
+    expect(response).to have_http_status(:forbidden)
+
+    get guests_path
+    submenu_paths = Nokogiri::HTML(response.body).css("[data-sidebar='menu-sub'] a, [role='menuitem']").map { |link| link["href"] }
+    expect(submenu_paths).to include(guests_path)
+    expect(submenu_paths).not_to include(rsvp_page_path)
+  end
+end

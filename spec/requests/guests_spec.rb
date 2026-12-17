@@ -202,7 +202,9 @@ RSpec.describe "Guests", type: :request do
       guest_row = document.at_css("##{Views::Guests::Row.dom_id(with_plus_one)}")
       plus_one_row = document.at_css("##{Views::Guests::Row.plus_one_dom_id(with_plus_one)}")
       expect(guest_row.at_css("[aria-label='Has a plus one']").text).to eq("+1")
-      expect(plus_one_row.text.squish).to eq("Plus one of #{with_plus_one.first_name}")
+      expect(guest_row.text).to include("Plus one: No reply yet")
+      expect(plus_one_row.text.squish).to be_empty
+      expect(plus_one_row.at_css("[role='img']")).to be_nil
       expect(document.at_css("##{Views::Guests::Row.dom_id(without_plus_one)} [aria-label='Has a plus one']")).to be_nil
     end
 
@@ -224,6 +226,103 @@ RSpec.describe "Guests", type: :request do
 
       attending_count = Nokogiri::HTML(response.body).at_css("##{Views::Guests::RsvpCount.dom_id("attending")}")
       expect(attending_count.text).to eq("1")
+    end
+
+    it "adds only named plus ones of attending guests to the Attending count" do
+      named = { allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz" }
+      create(:guest, :attending, event: event, **named)
+      create(:guest, :attending, event: event, allow_plus_one: true)
+      create(:guest, :declined, event: event, **named)
+
+      get guests_path
+
+      attending_count = Nokogiri::HTML(response.body).at_css("##{Views::Guests::RsvpCount.dom_id("attending")}")
+      expect(attending_count.text).to eq("2+1")
+    end
+
+    it "refreshes the Attending count when the guest of a named plus one is marked attending" do
+      guest.update!(allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz")
+
+      { "attending" => "1+1", "declined" => "0" }.each do |status, count|
+        patch guest_path(guest), params: { guest: { rsvp_status: status } }, as: :turbo_stream
+
+        stream = Nokogiri::HTML(response.body).at_css("turbo-stream[target='#{Views::Guests::RsvpCount.dom_id("attending")}']")
+        expect(Nokogiri::HTML(stream.at_css("template").inner_html).text.squish).to eq(count)
+        expect(response.body).to include("Plus one: #{status.humanize}")
+      end
+    end
+
+    it "shows the plus one's name and answer once known" do
+      with_plus_one = create(:guest, :attending, event: event, allow_plus_one: true, plus_one_first_name: "Leo",
+                             plus_one_last_name: "Cruz")
+
+      get guests_path
+
+      plus_one_row = Nokogiri::HTML(response.body).at_css("##{Views::Guests::Row.plus_one_dom_id(with_plus_one)}")
+      expect(plus_one_row.text).to include("Leo Cruz")
+      expect(plus_one_row.at_css("[role='img']")["aria-label"]).to eq("Attending")
+    end
+
+    it "does not overwrite a reply that arrived while the form was open" do
+      loaded_version = Views::Guests::Form.version(guest)
+      guest.update!(email: "bea@example.com", updated_at: 1.minute.from_now)
+
+      patch guest_path(guest), params: { loaded_version: loaded_version, guest: { email: "", first_name: "Bea" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("bea@example.com", GuestsController::STALE_EDIT_ALERT)
+      expect(guest.reload.email).to eq("bea@example.com")
+
+      patch guest_path(guest), params: { loaded_version: Views::Guests::Form.version(guest), guest: { first_name: "Bea" } }
+      expect(guest.reload.first_name).to eq("Bea")
+    end
+
+    it "saves contact details and the plus one from the form" do
+      patch guest_path(guest), params: { guest: {
+        email: "bea@example.com", phone: "+63 917 123 4567", allow_plus_one: "1",
+        plus_one_first_name: "Leo", plus_one_last_name: "Cruz"
+      } }
+
+      expect(guest.reload).to have_attributes(email: "bea@example.com", phone: "+63 917 123 4567",
+                                              plus_one_full_name: "Leo Cruz")
+    end
+
+    it "never lists, counts or opens a plus one as an invited guest" do
+      guest.update!(allow_plus_one: true, rsvp_status: :attending,
+                    plus_one_first_name: "Leo", plus_one_last_name: "Cruz")
+
+      get guests_path
+
+      document = Nokogiri::HTML(response.body)
+      expect(document.css("[data-id]").map { |row| row["data-id"] }).to eq([ guest.id.to_s ])
+      expect(document.at_css("##{Views::Guests::RsvpCount.dom_id("all")}").text).to eq("1+1")
+      expect(document.at_css("##{Views::Guests::RsvpCount.dom_id("attending")}").text).to eq("1+1")
+
+      delete guest_path(guest.plus_one)
+      expect(guest.reload.plus_one).to be_present
+    end
+
+    it "asks for both plus one names in the form" do
+      patch guest_path(guest), params: { guest: { allow_plus_one: "1", plus_one_first_name: "Leo", plus_one_last_name: "" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("can&#39;t be blank", 'value="Leo"')
+      expect(guest.reload.plus_one).to be_nil
+
+      loaded_version = Nokogiri::HTML(response.body).at_css("template").then { |template| Nokogiri::HTML(template.inner_html) }.at_css("[name='loaded_version']")["value"]
+      patch guest_path(guest), params: { loaded_version: loaded_version, guest: { allow_plus_one: "1", plus_one_first_name: "Leo", plus_one_last_name: "Cruz" } }
+      expect(guest.reload.plus_one_full_name).to eq("Leo Cruz")
+    end
+
+    it "refuses a stale edit after only the plus one was renamed" do
+      guest.update!(allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz")
+      loaded_version = Views::Guests::Form.version(guest)
+      guest.plus_one.update!(first_name: "Mia", updated_at: 1.minute.from_now)
+
+      patch guest_path(guest), params: { loaded_version: loaded_version, guest: { plus_one_first_name: "Leo" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(guest.reload.plus_one_first_name).to eq("Mia")
     end
 
     it "shows a bare All count when nobody has a plus one" do

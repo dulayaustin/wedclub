@@ -41,7 +41,7 @@ module Events
     private
 
     def guest_counts_by_rsvp_status
-      @guest_counts_by_rsvp_status ||= @event.guests.group(:rsvp_status).count
+      @guest_counts_by_rsvp_status ||= @event.invited_guests.group(:rsvp_status).count
     end
 
     def suppliers

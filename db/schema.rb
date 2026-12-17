@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -280,7 +280,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000000) do
     t.datetime "updated_at", null: false
     t.string "hashtag"
     t.jsonb "theme_colors", default: [], null: false
+    t.boolean "rsvp_enabled", default: false, null: false
+    t.string "rsvp_slug"
     t.index ["account_id"], name: "index_events_on_account_id"
+    t.index ["rsvp_slug"], name: "index_events_on_rsvp_slug", unique: true
   end
 
   create_table "guest_categories", force: :cascade do |t|
@@ -325,10 +328,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000000) do
     t.boolean "allow_plus_one", default: false, null: false
     t.bigint "guest_group_id"
     t.integer "priority_level", default: 3
+    t.string "email"
+    t.string "phone"
+    t.bigint "plus_one_of_id"
     t.index ["event_id", "position"], name: "index_guests_on_event_id_and_position"
     t.index ["event_id"], name: "index_guests_on_event_id"
     t.index ["guest_category_id"], name: "index_guests_on_guest_category_id"
     t.index ["guest_group_id"], name: "index_guests_on_guest_group_id"
+    t.index ["plus_one_of_id"], name: "index_guests_on_plus_one_of_id", unique: true
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -444,6 +451,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000000) do
   add_foreign_key "guest_groups", "events"
   add_foreign_key "guests", "events"
   add_foreign_key "guests", "guest_groups", on_delete: :nullify
+  add_foreign_key "guests", "guests", column: "plus_one_of_id", on_delete: :cascade
   add_foreign_key "notifications", "accounts"
   add_foreign_key "notifications", "activities"
   add_foreign_key "notifications", "users"

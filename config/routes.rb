@@ -36,6 +36,10 @@ Rails.application.routes.draw do
     get slug, to: "feature_pages#show", defaults: { slug: slug }, as: "#{slug.underscore}_feature"
   end
 
+  resources :rsvps, only: [ :show ], path: "rsvp", param: :slug do
+    resources :guests, only: [ :edit, :update ], param: :token, module: :rsvps
+  end
+
   # Cascading address dropdown data (Country -> State -> City). See
   # AddressOptionsController and Views::Shared::AddressSection.
   get "address_options", to: "address_options#index"
@@ -69,6 +73,7 @@ Rails.application.routes.draw do
     end
     resource :entourage_tags, only: [ :show, :edit, :update ], module: :guests
   end
+  resource :rsvp_page, only: [ :show, :update ]
   resources :guest_groups, only: [ :new, :edit, :create, :update, :destroy ]
   resources :guest_categories, only: [ :new, :edit, :create, :update, :destroy ]
   resources :entourage_tags, only: [ :new, :edit, :create, :update, :destroy ] do

@@ -78,19 +78,41 @@ class Views::Guests::Row < Views::Base
     ) do
       TableCell(class: "w-px")
       TableCell(class: "w-px align-middle") do
-        span(
-          title: plus_one_label,
-          class: "flex max-w-40 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground"
-        ) do
-          heroicon "user-plus", variant: :outline, options: { class: "size-3.5 shrink-0", aria: { hidden: "true" } }
-          span(class: "truncate") { plus_one_label }
-        end
+        div(class: "flex justify-end") { render_plus_one_rsvp_icon }
       end
-      TableCell { Skeleton(class: "h-4 w-24", aria: { hidden: "true" }) }
-      TableCell(class: "hidden lg:table-cell") { Skeleton(class: "h-4 w-28", aria: { hidden: "true" }) }
+      TableCell { render_plus_one_first_name }
+      TableCell(class: "hidden lg:table-cell") { render_plus_one_last_name }
       5.times { TableCell(class: "hidden lg:table-cell") }
       TableCell
     end
+  end
+
+  def render_plus_one_first_name
+    if @guest.plus_one_full_name.present?
+      span(class: "lg:hidden") { @guest.plus_one_full_name }
+      span(class: "hidden lg:inline") { @guest.plus_one_first_name }
+    elsif @guest.rsvp_no_reply?
+      Skeleton(class: "h-4 w-24", aria: { hidden: "true" })
+    end
+  end
+
+  def render_plus_one_last_name
+    if @guest.plus_one_full_name.present?
+      plain @guest.plus_one_last_name
+    elsif @guest.rsvp_no_reply?
+      Skeleton(class: "h-4 w-28", aria: { hidden: "true" })
+    end
+  end
+
+  def render_plus_one_rsvp_icon
+    return if plus_one_rsvp_option.status == "no_reply"
+
+    span(
+      role: "img",
+      title: plus_one_rsvp_option.state,
+      aria: { label: plus_one_rsvp_option.label },
+      class: [ "inline-flex size-5 shrink-0 items-center justify-center rounded", plus_one_rsvp_option.active_classes ]
+    ) { heroicon plus_one_rsvp_option.icon, variant: :outline, options: { class: "size-3.5" } }
   end
 
   def render_rsvp
@@ -278,13 +300,21 @@ class Views::Guests::Row < Views::Base
     end
   end
 
-  def plus_one_label = "Plus one of #{@guest.first_name}"
+  def plus_one_rsvp_option
+    status = @guest.plus_one&.rsvp_status || (@guest.replied? ? "declined" : "no_reply")
+    RSVP_OPTIONS.find { |rsvp_option| rsvp_option.status == status }
+  end
 
   def plus_one_badge
     return unless @guest.allow_plus_one?
 
     whitespace
-    Badge(variant: :primary, size: :sm, class: "align-middle", aria: { label: "Has a plus one" }) { "+1" }
+    Tooltip(class: "inline-flex align-middle") do
+      TooltipTrigger do
+        Badge(variant: :primary, size: :sm, aria: { label: "Has a plus one" }) { "+1" }
+      end
+      TooltipContent { "Plus one: #{plus_one_rsvp_option.state}" }
+    end
   end
 
   def age_group_badge

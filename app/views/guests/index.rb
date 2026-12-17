@@ -31,7 +31,7 @@ class Views::Guests::Index < Views::Base
     [ "Priority", "priority" ]
   ].freeze
 
-  def initialize(page:, categories:, guest_groups:, sort:, rsvp_filter: "all", search_query: "", rsvp_counts: {}, plus_one_count: 0, reorderable: false)
+  def initialize(page:, categories:, guest_groups:, sort:, rsvp_filter: "all", search_query: "", rsvp_counts: {}, plus_one_counts: {}, reorderable: false)
     @page = page
     @categories = categories
     @guest_groups = guest_groups.to_a
@@ -39,7 +39,7 @@ class Views::Guests::Index < Views::Base
     @rsvp_filter = rsvp_filter
     @search_query = search_query
     @rsvp_counts = rsvp_counts
-    @plus_one_count = plus_one_count
+    @plus_one_counts = plus_one_counts
     @reorderable = reorderable
   end
 
@@ -150,7 +150,7 @@ class Views::Guests::Index < Views::Base
             render Views::Guests::RsvpCount.new(
               filter: value,
               count: @rsvp_counts.fetch(value, 0),
-              plus_one_count: value == "all" ? @plus_one_count : 0
+              plus_one_count: @plus_one_counts.fetch(value, 0)
             )
           end
         end

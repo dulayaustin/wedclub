@@ -39,7 +39,7 @@ module Guests
     end
 
     def move_into_target_group
-      @event.guests.where(id: regrouped_guest.id).update_all(guest_group_id: target_group_id)
+      @event.invited_guests.where(id: regrouped_guest.id).update_all(guest_group_id: target_group_id)
     end
 
     def changed_positions
@@ -52,11 +52,11 @@ module Guests
       position_by_id = Arel::Nodes::Case.new(Guest.arel_table[:id])
       changed_positions.each { |id, position| position_by_id.when(id).then(position) }
 
-      @event.guests.where(id: changed_positions.map(&:first)).update_all(position: position_by_id)
+      @event.invited_guests.where(id: changed_positions.map(&:first)).update_all(position: position_by_id)
     end
 
     def current_order
-      @current_order ||= @event.guests.order(:position, id: :desc).to_a
+      @current_order ||= @event.invited_guests.order(:position, id: :desc).to_a
     end
 
     def moved_guests

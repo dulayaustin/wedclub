@@ -5,6 +5,10 @@ class Views::Guests::Form < Views::Base
 
   def self.frame_id(guest) = "#{dom_id(guest)}-frame"
 
+  def self.version(guest)
+    [ guest, guest.plus_one ].compact.filter_map { |record| record.updated_at_in_database&.utc&.iso8601(6) }.join("/")
+  end
+
   def initialize(guest:, categories:, guest_groups:, sheet_mode: false, form_id: nil)
     @guest = guest
     @categories = categories
@@ -14,12 +18,15 @@ class Views::Guests::Form < Views::Base
   end
 
   def view_template
-    form_attrs = { action: form_url, method: :post, class: "space-y-4" }
+    form_attrs = { action: form_url, method: :post, class: "group/guest space-y-4" }
     form_attrs[:id] = @form_id if @form_id
     form_attrs[:data] = { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" } if @sheet_mode
     Form(**form_attrs) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
-      input(type: :hidden, name: "_method", value: "patch") if @guest.persisted?
+      if @guest.persisted?
+        input(type: :hidden, name: "_method", value: "patch")
+        input(type: :hidden, name: "loaded_version", value: self.class.version(@guest), autocomplete: "off")
+      end
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
@@ -48,6 +55,14 @@ class Views::Guests::Form < Views::Base
           FormFieldError { @guest.errors[:last_name].first }
         end
       end
+
+      FormField do
+        FormFieldLabel(for: "guest_email") { "Email" }
+        Input(id: "guest_email", type: :email, name: "guest[email]", value: @guest.email.to_s, autocomplete: "off")
+        FormFieldError { @guest.errors[:email].first }
+      end
+
+      render Views::Shared::PhoneField.new(record: @guest, parent_param: "guest")
 
       div(class: "grid grid-cols-2 gap-4") do
         FormField do
@@ -130,17 +145,40 @@ class Views::Guests::Form < Views::Base
           Switch(
             id: "guest_allow_plus_one",
             name: "guest[allow_plus_one]",
-            checked: @guest.allow_plus_one?
+            checked: @guest.allow_plus_one?,
+            data: { plus_one_toggle: "" }
           )
         end
         FormFieldError { @guest.errors[:allow_plus_one].first }
       end
+
+      render_plus_one_fields
 
       Button(type: :submit, variant: :primary, class: "w-full") { submit_label }
     end
   end
 
   private
+
+  def render_plus_one_fields
+    div(class: "hidden grid-cols-2 gap-4 group-has-[[data-plus-one-toggle]:checked]/guest:grid") do
+      plus_one_name_field(:first_name, "Plus One First Name")
+      plus_one_name_field(:last_name, "Plus One Last Name")
+    end
+  end
+
+  def plus_one_name_field(attribute, label)
+    FormField do
+      FormFieldLabel(for: "guest_plus_one_#{attribute}") { label }
+      Input(
+        id: "guest_plus_one_#{attribute}",
+        type: :text,
+        name: "guest[plus_one_#{attribute}]",
+        value: @guest.public_send(:"plus_one_#{attribute}").to_s
+      )
+      FormFieldError { @guest.errors[:"plus_one.#{attribute}"].first }
+    end
+  end
 
   def form_url     = @guest.persisted? ? guest_path(@guest) : guests_path
   def submit_label = @guest.persisted? ? "Update Guest" : "Add Guest"

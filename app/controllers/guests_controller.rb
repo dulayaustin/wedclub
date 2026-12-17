@@ -2,6 +2,11 @@ class GuestsController < ApplicationController
   include TableSortable
 
   RSVP_FILTERS = %w[all attending declined no_reply].freeze
+  STALE_EDIT_ALERT = "This guest changed while you were editing. Check the latest details and save again."
+  GUEST_ATTRIBUTES = %i[
+    first_name last_name email phone age_group guest_of guest_category_id guest_group_id
+    allow_plus_one plus_one_first_name plus_one_last_name
+  ].freeze
 
   sortable_table default: :position, direction: "asc", descending_first: [ :priority ] do
     {
@@ -31,7 +36,7 @@ class GuestsController < ApplicationController
       rsvp_filter: rsvp_filter,
       search_query: search_query,
       rsvp_counts: rsvp_counts,
-      plus_one_count: plus_one_count,
+      plus_one_counts: plus_one_counts,
       sort: current_sort,
       reorderable: reorderable?
     )
@@ -46,7 +51,7 @@ class GuestsController < ApplicationController
   end
 
   def create
-    @guest = current_event.guests.new(create_guest_params)
+    @guest = current_event.invited_guests.new(create_guest_params)
 
     if @guest.save
       respond_with_created(@guest)
@@ -56,6 +61,8 @@ class GuestsController < ApplicationController
   end
 
   def update
+    return respond_with_form_error(@guest, alert: STALE_EDIT_ALERT) if stale_edit?
+
     if @guest.update(update_guest_params)
       respond_with_updated(@guest)
     else
@@ -90,7 +97,7 @@ class GuestsController < ApplicationController
   private
 
   def set_guest
-    @guest = current_event.guests.find_by(id: params[:id])
+    @guest = current_event.invited_guests.find_by(id: params[:id])
     redirect_to index_path, alert: "Guest not found." unless @guest
   end
 
@@ -138,7 +145,7 @@ class GuestsController < ApplicationController
           turbo_stream.remove(Views::Guests::Row.dom_id(guest)),
           turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest))
         ]
-        if current_event.guests.empty?
+        if current_event.invited_guests.empty?
           streams << append_view(Views::Guests::Index.table_body_dom_id, Views::Guests::EmptyRow.new)
         end
         streams.concat(rsvp_count_streams)
@@ -269,7 +276,7 @@ class GuestsController < ApplicationController
   def listed_guests
     filtered_guests
       .left_joins(:guest_category, :guest_group)
-      .preload(:guest_category, :entourage_tags)
+      .preload(:guest_category, :entourage_tags, :plus_one)
   end
 
   def guest_ordering
@@ -287,10 +294,10 @@ class GuestsController < ApplicationController
 
   def rsvp_filtered_guests
     case rsvp_filter
-    when "attending" then current_event.guests.rsvp_attending
-    when "declined"  then current_event.guests.rsvp_declined
-    when "no_reply"  then current_event.guests.rsvp_no_reply
-    else current_event.guests
+    when "attending" then current_event.invited_guests.rsvp_attending
+    when "declined"  then current_event.invited_guests.rsvp_declined
+    when "no_reply"  then current_event.invited_guests.rsvp_no_reply
+    else current_event.invited_guests
     end
   end
 
@@ -315,7 +322,7 @@ class GuestsController < ApplicationController
   def filtered? = rsvp_filter != "all" || search_query.present?
 
   def rsvp_counts
-    counts = current_event.guests.group(:rsvp_status).count
+    counts = current_event.invited_guests.group(:rsvp_status).count
 
     {
       "all" => counts.values.sum,
@@ -325,8 +332,11 @@ class GuestsController < ApplicationController
     }
   end
 
-  def plus_one_count
-    current_event.guests.where(allow_plus_one: true).count
+  def plus_one_counts
+    @plus_one_counts ||= {
+      "all" => current_event.invited_guests.where(allow_plus_one: true).count,
+      "attending" => current_event.guests.plus_ones.rsvp_attending.count
+    }
   end
 
   # Each count is replaced on its own so the active filter link keeps its styling —
@@ -335,9 +345,13 @@ class GuestsController < ApplicationController
     rsvp_counts.map do |filter, count|
       replace_view(
         Views::Guests::RsvpCount.dom_id(filter),
-        Views::Guests::RsvpCount.new(filter: filter, count: count, plus_one_count: filter == "all" ? plus_one_count : 0)
+        Views::Guests::RsvpCount.new(filter: filter, count: count, plus_one_count: plus_one_counts.fetch(filter, 0))
       )
     end
+  end
+
+  def stale_edit?
+    params[:loaded_version].present? && params[:loaded_version] != Views::Guests::Form.version(@guest)
   end
 
   def page_params
@@ -354,7 +368,7 @@ class GuestsController < ApplicationController
 
   def create_guest_params
     scrub_guest_group(
-      scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :guest_group_id, :allow_plus_one ]))
+      scrub_category(params.expect(guest: GUEST_ATTRIBUTES))
     )
   end
 
@@ -363,7 +377,7 @@ class GuestsController < ApplicationController
     @update_guest_params ||= scrub_priority_level(
       scrub_rsvp_status(
         scrub_guest_group(
-          scrub_category(params.expect(guest: [ :first_name, :last_name, :age_group, :guest_of, :guest_category_id, :guest_group_id, :allow_plus_one, :rsvp_status, :priority_level ]))
+          scrub_category(params.expect(guest: [ *GUEST_ATTRIBUTES, :rsvp_status, :priority_level ]))
         )
       )
     )

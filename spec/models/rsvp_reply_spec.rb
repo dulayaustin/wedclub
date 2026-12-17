@@ -1,0 +1,70 @@
+require "rails_helper"
+
+RSpec.describe RsvpReply do
+  let(:guest) { create(:guest, email: "old@example.com", phone: "+63 917 000 0000") }
+
+  def reply(**attributes) = described_class.new(guest: guest, **attributes)
+
+  it "saves the answer and contact details on the guest" do
+    expect(reply(rsvp_status: "attending", email: " ANA@Example.com ", phone: "+63 917 123 4567").save).to be(true)
+
+    expect(guest.reload).to have_attributes(rsvp_status: "attending", email: "ana@example.com", phone: "+63 917 123 4567")
+    expect(guest.rsvp_at).to be_present
+  end
+
+  it "keeps the stored contact details when they are left blank" do
+    reply(rsvp_status: "declined", email: "", phone: "").save
+
+    expect(guest.reload).to have_attributes(rsvp_status: "declined", email: "old@example.com", phone: "+63 917 000 0000")
+  end
+
+  it "ignores contact details when declining, even invalid ones" do
+    expect(reply(rsvp_status: "declined", email: "nope", phone: "1" * 50).save).to be(true)
+
+    expect(guest.reload).to have_attributes(rsvp_status: "declined", email: "old@example.com", phone: "+63 917 000 0000")
+  end
+
+  it "requires a known answer" do
+    [ nil, "no_reply", "maybe" ].each do |answer|
+      expect(reply(rsvp_status: answer).save).to be(false)
+    end
+    expect(guest.reload).to be_rsvp_no_reply
+  end
+
+  it "rejects an invalid email" do
+    invalid_reply = reply(rsvp_status: "attending", email: "nope")
+
+    expect(invalid_reply.save).to be(false)
+    expect(invalid_reply.errors[:email]).to be_present
+  end
+
+  it "ignores a plus-one when the guest is not allowed one" do
+    reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
+
+    expect(guest.reload).to have_attributes(rsvp_status: "attending", plus_one_first_name: nil)
+  end
+
+  context "when the guest may bring a plus-one" do
+    before { guest.update!(allow_plus_one: true) }
+
+    it "requires a plus-one answer only when attending" do
+      expect(reply(rsvp_status: "attending").save).to be(false)
+      expect(reply(rsvp_status: "declined").save).to be(true)
+    end
+
+    it "requires both names when bringing one" do
+      incomplete_reply = reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo")
+
+      expect(incomplete_reply.save).to be(false)
+      expect(incomplete_reply.errors.attribute_names).to eq([ :plus_one_last_name ])
+    end
+
+    it "saves the plus-one, then clears them when the guest later declines" do
+      reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
+      expect(guest.reload).to have_attributes(plus_one_full_name: "Leo Cruz")
+
+      reply(rsvp_status: "declined", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
+      expect(guest.reload).to have_attributes(plus_one_full_name: "")
+    end
+  end
+end

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Views::Layouts::Sidebar::Event < Views::Base
+  SubmenuItem = Data.define(:label, :href)
+
   def self.current_event_dom_id = "sidebar-current-event"
 
   def initialize(title: nil, subtitle: nil, actions: nil, header: nil)
@@ -160,13 +162,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
         end
       end
     end
-    SidebarMenuItem do
-      SidebarMenuButton(as: :a, href: guests_path, active: active_link?(guests_path)) do
-        heroicon "users", variant: :outline, options: { class: "size-4" }
-        span { "Guests" }
-      end
-      sidebar_tooltip "Guests"
-    end
+    SidebarMenuItem { render_submenu("Guests", icon: "users", items: guests_submenu_items) }
     SidebarMenuItem do
       SidebarMenuButton(as: :a, href: checklists_path, active: active_link?(checklists_path)) do
         heroicon "clipboard-document-check", variant: :outline, options: { class: "size-4" }
@@ -181,6 +177,68 @@ class Views::Layouts::Sidebar::Event < Views::Base
           span { "Financial Report" }
         end
         sidebar_tooltip "Financial Report"
+      end
+    end
+  end
+
+  def guests_submenu_items
+    items = [ SubmenuItem.new(label: "List", href: guests_path) ]
+    items << SubmenuItem.new(label: "RSVP Settings", href: rsvp_page_path) unless limited_access?
+    items
+  end
+
+  def render_submenu(label, icon:, items:)
+    active = items.any? { |item| active_link?(item.href) }
+
+    render_submenu_accordion(label, icon: icon, items: items, open: active)
+    render_submenu_flyout(label, icon: icon, items: items, active: active)
+  end
+
+  def render_submenu_accordion(label, icon:, items:, open:)
+    Collapsible(open: open, class: "group/submenu group-data-[collapsible=icon]:hidden") do
+      SidebarMenuButton(
+        type: :button,
+        class: "cursor-pointer",
+        aria: { expanded: open.to_s },
+        data: { ruby_ui__collapsible_target: "trigger", action: "click->ruby-ui--collapsible#toggle" }
+      ) do
+        heroicon icon, variant: :outline, options: { class: "size-4" }
+        span { label }
+        heroicon "chevron-up", variant: :outline, options: {
+          class: "-mr-0.5 ml-auto size-4 transition-transform duration-200 group-data-[open]/submenu:rotate-180"
+        }
+      end
+      CollapsibleContent do
+        SidebarMenuSub do
+          items.each do |item|
+            SidebarMenuSubItem do
+              SidebarMenuSubButton(as: :a, href: item.href, active: active_link?(item.href)) { span { item.label } }
+            end
+          end
+        end
+      end
+    end
+  end
+
+  def render_submenu_flyout(label, icon:, items:, active:)
+    DropdownMenu(class: "hidden group-data-[collapsible=icon]:block") do
+      DropdownMenuTrigger do
+        SidebarMenuButton(type: :button, active: active, class: "cursor-pointer") do
+          heroicon icon, variant: :outline, options: { class: "size-4" }
+          span { label }
+        end
+        sidebar_tooltip label
+      end
+      DropdownMenuContent(side: :right, align: :start, side_offset: 8, class: "w-48") do
+        DropdownMenuLabel { label }
+        items.each do |item|
+          current = active_link?(item.href)
+          DropdownMenuItem(
+            href: item.href,
+            class: [ "cursor-pointer no-underline", ("bg-accent font-medium" if current) ],
+            aria: { current: ("page" if current) }
+          ) { item.label }
+        end
       end
     end
   end

@@ -42,10 +42,31 @@ RSpec.describe "Event sidebar", type: :system do
     it "stays collapsed after navigating to another section" do
       collapse_sidebar
 
-      click_link "Guests"
+      click_link "Checklists"
+
+      expect(page).to have_current_path(checklists_path)
+      expect(sidebar["data-state"]).to eq("collapsed")
+    end
+
+    it "opens the guests submenu in a flyout" do
+      collapse_sidebar
+
+      button_for("Guests").click
+
+      expect(page).to have_css("[role=menuitem]", text: "List")
+      expect(page).to have_css("[role=menuitem]", text: "RSVP Settings")
+      expect(page).to have_current_path(event_path(event))
+
+      find("[role=menuitem]", text: "List").click
 
       expect(page).to have_current_path(guests_path)
       expect(sidebar["data-state"]).to eq("collapsed")
+
+      button_for("Guests").click
+      expect(page).to have_css("[role=menuitem][aria-current=page]", text: "List")
+
+      find("[role=menuitem]", text: "RSVP Settings").click
+      expect(page).to have_current_path(rsvp_page_path)
     end
 
     it "stays collapsed across several full page loads" do
@@ -58,7 +79,7 @@ RSpec.describe "Event sidebar", type: :system do
     end
 
     it "stays expanded when it was never collapsed" do
-      click_link "Guests"
+      click_link "Checklists"
 
       expect(sidebar["data-state"]).to eq("expanded")
     end
@@ -136,6 +157,26 @@ RSpec.describe "Event sidebar", type: :system do
 
       expect(page).to have_current_path(root_path)
       expect(page).to have_link("Sign In")
+    end
+  end
+
+  describe "the guests menu", js: true do
+    it "only toggles its submenu, which leads to the guest list" do
+      visit event_path(event)
+      expect(page).to have_no_link("List", exact: true)
+
+      click_button "Guests"
+      expect(page).to have_link("List", exact: true)
+      expect(page).to have_link("RSVP Settings")
+      expect(page).to have_current_path(event_path(event))
+
+      click_button "Guests"
+      expect(page).to have_no_link("List", exact: true)
+
+      click_button "Guests"
+      click_link "List", exact: true
+      expect(page).to have_current_path(guests_path)
+      expect(page).to have_link("List", exact: true)
     end
   end
 
