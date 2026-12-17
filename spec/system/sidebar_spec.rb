@@ -58,7 +58,7 @@ RSpec.describe "Event sidebar", type: :system do
     end
 
     it "stays expanded when it was never collapsed" do
-      click_link "Guests"
+      click_link "Checklists"
 
       expect(sidebar["data-state"]).to eq("expanded")
     end
@@ -136,6 +136,26 @@ RSpec.describe "Event sidebar", type: :system do
 
       expect(page).to have_current_path(root_path)
       expect(page).to have_link("Sign In")
+    end
+  end
+
+  describe "the guests menu", js: true do
+    it "only toggles its submenu, which leads to the guest list" do
+      visit event_path(event)
+      expect(page).to have_no_link("List", exact: true)
+
+      click_button "Guests"
+      expect(page).to have_link("List", exact: true)
+      expect(page).to have_link("RSVP Settings")
+      expect(page).to have_current_path(event_path(event))
+
+      click_button "Guests"
+      expect(page).to have_no_link("List", exact: true)
+
+      click_button "Guests"
+      click_link "List", exact: true
+      expect(page).to have_current_path(guests_path)
+      expect(page).to have_link("List", exact: true)
     end
   end
 
