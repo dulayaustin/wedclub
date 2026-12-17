@@ -13,11 +13,11 @@ RSpec.describe "Public RSVP page", type: :system, js: true do
     expect(page).to have_content("Hi, Josefina Reyes!")
     expect(page).to have_no_content("Will you bring a plus-one?")
 
-    expect(page).to have_no_field("Email Address (optional)")
+    expect(page).to have_no_field("Email Address")
 
     choose "Yes, joyfully accept"
-    fill_in "Email Address (optional)", with: "josefina@example.com"
-    fill_in "Phone (optional)", with: "917 123 4567"
+    fill_in "Email Address", with: "josefina@example.com"
+    fill_in "Phone", with: "917 123 4567"
     choose "Yes, I'm bringing a plus-one"
     fill_in "Plus-One First Name", with: "Leo"
     click_button "Send RSVP"
@@ -40,11 +40,11 @@ RSpec.describe "Public RSVP page", type: :system, js: true do
     click_link "Josefina Reyes"
 
     choose "Yes, joyfully accept"
-    fill_in "Email Address (optional)", with: "not an email"
+    fill_in "Email Address", with: "not an email"
     choose "No, regretfully decline"
 
-    expect(page).to have_no_field("Email Address (optional)")
-    expect(page).to have_no_field("Phone (optional)")
+    expect(page).to have_no_field("Email Address")
+    expect(page).to have_no_field("Phone")
 
     click_button "Send RSVP"
 
