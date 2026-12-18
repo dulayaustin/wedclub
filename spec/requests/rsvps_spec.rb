@@ -156,6 +156,15 @@ RSpec.describe "Public RSVP page", type: :request do
       expect(document.css("input[type='radio'][checked]")).to be_empty
     end
 
+    it "only asks for an email and phone when the page collects them" do
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.css("[name='rsvp_reply[email]'], [name='rsvp_reply[phone]']").size).to eq(2)
+
+      event.rsvp_page.update!(collects_contact_details: false)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.css("[name='rsvp_reply[email]'], [name='rsvp_reply[phone]']")).to be_empty
+    end
+
     it "only asks about a plus-one when allowed" do
       get edit_rsvp_guest_path(event.rsvp_page.slug, token)
       expect(response.body).not_to include("rsvp_reply[plus_one_answer]")

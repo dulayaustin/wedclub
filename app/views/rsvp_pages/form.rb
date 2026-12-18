@@ -32,6 +32,22 @@ class Views::RsvpPages::Form < Views::Base
       end
 
       FormField do
+        div(class: "flex items-center justify-between gap-4") do
+          FormFieldLabel(for: "rsvp_page_collects_contact_details") { "Ask for Email and Phone" }
+          Switch(
+            id: "rsvp_page_collects_contact_details",
+            name: "rsvp_page[collects_contact_details]",
+            checked: @rsvp_page.collects_contact_details?
+          )
+        end
+        FormFieldHint do
+          "Guests can add an email and phone number when they reply. Both stay optional for them. " \
+            "This helps you contact your guests."
+        end
+        FormFieldError { @rsvp_page.errors[:collects_contact_details].first }
+      end
+
+      FormField do
         FormFieldLabel(for: "rsvp_page_slug") { "Page Link" }
         Input(
           id: "rsvp_page_slug",

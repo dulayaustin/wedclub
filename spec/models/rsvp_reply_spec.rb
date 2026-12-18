@@ -38,6 +38,20 @@ RSpec.describe RsvpReply do
     expect(invalid_reply.errors[:email]).to be_present
   end
 
+  it "asks for contact details by default, with or without a saved RSVP page" do
+    expect(reply(rsvp_status: "attending").collects_contact_details?).to be(true)
+
+    guest.event.create_rsvp_page!(enabled: true)
+    expect(reply(rsvp_status: "attending").collects_contact_details?).to be(true)
+  end
+
+  it "ignores contact details, even invalid ones, when the page does not collect them" do
+    guest.event.create_rsvp_page!(enabled: true, collects_contact_details: false)
+
+    expect(reply(rsvp_status: "attending", email: "nope", phone: "1" * 50).save).to be(true)
+    expect(guest.reload).to have_attributes(rsvp_status: "attending", email: "old@example.com", phone: "+63 917 000 0000")
+  end
+
   it "ignores a plus-one when the guest is not allowed one" do
     reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
 

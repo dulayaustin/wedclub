@@ -55,6 +55,6 @@ class RsvpPagesController < ApplicationController
   end
 
   def rsvp_page_params
-    params.expect(rsvp_page: [ :enabled, :slug ])
+    params.expect(rsvp_page: [ :enabled, :collects_contact_details, :slug ])
   end
 end

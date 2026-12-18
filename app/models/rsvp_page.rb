@@ -2,12 +2,13 @@
 #
 # Table name: rsvp_pages
 #
-#  id         :bigint           not null, primary key
-#  enabled    :boolean          default(FALSE), not null
-#  slug       :string
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  event_id   :bigint           not null
+#  id                       :bigint           not null, primary key
+#  collects_contact_details :boolean          default(TRUE), not null
+#  enabled                  :boolean          default(FALSE), not null
+#  slug                     :string
+#  created_at               :datetime         not null
+#  updated_at               :datetime         not null
+#  event_id                 :bigint           not null
 #
 # Indexes
 #

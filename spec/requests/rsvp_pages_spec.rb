@@ -27,6 +27,20 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(response.body).to include("http://www.example.com/rsvp/analovesmiguel-022027", 'action="toast"')
   end
 
+  it "asks guests for contact details unless switched off, explaining why" do
+    get rsvp_page_path
+
+    document = Nokogiri::HTML(response.body)
+    expect(document.at_css("#rsvp_page_collects_contact_details").key?("checked")).to be(true)
+    expect(document.text).to include("Ask for Email and Phone", "This helps you contact your guests.")
+
+    patch rsvp_page_path, params: { rsvp_page: { collects_contact_details: "0" } }, as: :turbo_stream
+    expect(event.reload.rsvp_page.collects_contact_details).to be(false)
+
+    patch rsvp_page_path, params: { rsvp_page: { collects_contact_details: "1" } }, as: :turbo_stream
+    expect(event.reload.rsvp_page.collects_contact_details).to be(true)
+  end
+
   it "rejects a link another event uses" do
     create(:rsvp_page, slug: "taken")
     patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "Taken" } }, as: :turbo_stream
