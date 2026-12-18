@@ -69,6 +69,27 @@ RSpec.describe "Event sidebar", type: :system do
       expect(page).to have_current_path(rsvp_page_path)
     end
 
+    it "opens the venues submenu in a flyout" do
+      collapse_sidebar
+
+      button_for("Venues").click
+
+      expect(page).to have_css("[role=menuitem]", text: "Ceremony")
+      expect(page).to have_css("[role=menuitem]", text: "Reception")
+      expect(page).to have_current_path(event_path(event))
+
+      find("[role=menuitem]", text: "List").click
+
+      expect(page).to have_current_path(event_venues_path)
+      expect(sidebar["data-state"]).to eq("collapsed")
+
+      button_for("Venues").click
+      expect(page).to have_css("[role=menuitem][aria-current=page]", text: "List")
+
+      find("[role=menuitem]", text: "Ceremony").click
+      expect(page).to have_current_path(event_venue_role_path("ceremony"))
+    end
+
     it "stays collapsed across several full page loads" do
       collapse_sidebar
 
@@ -177,6 +198,36 @@ RSpec.describe "Event sidebar", type: :system do
       click_link "List", exact: true
       expect(page).to have_current_path(guests_path)
       expect(page).to have_link("List", exact: true)
+    end
+  end
+
+  describe "the venues menu", js: true do
+    it "only toggles its submenu, which leads to the venue list" do
+      visit event_path(event)
+      expect(page).to have_no_link("Ceremony")
+
+      click_button "Venues"
+      expect(page).to have_link("List", exact: true)
+      expect(page).to have_link("Ceremony")
+      expect(page).to have_link("Reception")
+      expect(page).to have_current_path(event_path(event))
+
+      click_button "Venues"
+      expect(page).to have_no_link("Ceremony")
+
+      click_button "Venues"
+      click_link "List", exact: true
+      expect(page).to have_current_path(event_venues_path)
+      expect(page).to have_css("[data-sidebar=menu-sub-button][data-active=true]", text: "List")
+    end
+
+    it "marks only the venue as current on its page, not the list" do
+      venue = create(:event_venue, event: event, role: :ceremony)
+
+      visit event_venue_path(venue)
+
+      expect(page).to have_css("[data-sidebar=menu-sub-button][data-active=true]", text: "Ceremony")
+      expect(page).to have_no_css("[data-sidebar=menu-sub-button][data-active=true]", text: "List")
     end
   end
 

@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 class Views::Layouts::Sidebar::Event < Views::Base
-  SubmenuItem = Data.define(:label, :href)
+  SubmenuItem = Data.define(:label, :href, :exact) do
+    def initialize(label:, href:, exact: false) = super
+  end
 
   def self.current_event_dom_id = "sidebar-current-event"
 
@@ -134,34 +136,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
       end
       sidebar_tooltip "Suppliers"
     end
-    SidebarMenuItem do
-      Collapsible(open: venues_menu_open?, class: "group/venues") do
-        SidebarMenuButton(as: :a, href: event_venues_path, active: active_link?(event_venues_path, exact: true)) do
-          heroicon "map-pin", variant: :outline, options: { class: "size-4" }
-          span { "Venues" }
-        end
-        sidebar_tooltip "Venues"
-        SidebarMenuAction(data: { action: "click->ruby-ui--collapsible#toggle" }) do
-          heroicon "chevron-up", variant: :outline, options: {
-            class: "cursor-pointer transition-transform duration-200 group-data-[open]/venues:rotate-180"
-          }
-        end
-        CollapsibleContent do
-          SidebarMenuSub do
-            SidebarMenuSubItem do
-              SidebarMenuSubButton(as: :a, href: venue_href("ceremony"), active: active_link?(venue_href("ceremony"))) do
-                span { "Ceremony" }
-              end
-            end
-            SidebarMenuSubItem do
-              SidebarMenuSubButton(as: :a, href: venue_href("reception"), active: active_link?(venue_href("reception"))) do
-                span { "Reception" }
-              end
-            end
-          end
-        end
-      end
-    end
+    SidebarMenuItem { render_submenu("Venues", icon: "map-pin", items: venues_submenu_items, active: venues_menu_open?) }
     SidebarMenuItem { render_submenu("Guests", icon: "users", items: guests_submenu_items) }
     SidebarMenuItem do
       SidebarMenuButton(as: :a, href: checklists_path, active: active_link?(checklists_path)) do
@@ -181,15 +156,21 @@ class Views::Layouts::Sidebar::Event < Views::Base
     end
   end
 
+  def venues_submenu_items
+    [
+      SubmenuItem.new(label: "List", href: event_venues_path, exact: true),
+      SubmenuItem.new(label: "Ceremony", href: venue_href("ceremony")),
+      SubmenuItem.new(label: "Reception", href: venue_href("reception"))
+    ]
+  end
+
   def guests_submenu_items
     items = [ SubmenuItem.new(label: "List", href: guests_path) ]
     items << SubmenuItem.new(label: "RSVP Settings", href: rsvp_page_path) unless limited_access?
     items
   end
 
-  def render_submenu(label, icon:, items:)
-    active = items.any? { |item| active_link?(item.href) }
-
+  def render_submenu(label, icon:, items:, active: items.any? { |item| current_submenu_item?(item) })
     render_submenu_accordion(label, icon: icon, items: items, open: active)
     render_submenu_flyout(label, icon: icon, items: items, active: active)
   end
@@ -212,7 +193,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
         SidebarMenuSub do
           items.each do |item|
             SidebarMenuSubItem do
-              SidebarMenuSubButton(as: :a, href: item.href, active: active_link?(item.href)) { span { item.label } }
+              SidebarMenuSubButton(as: :a, href: item.href, active: current_submenu_item?(item)) { span { item.label } }
             end
           end
         end
@@ -232,7 +213,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
       DropdownMenuContent(side: :right, align: :start, side_offset: 8, class: "w-48") do
         DropdownMenuLabel { label }
         items.each do |item|
-          current = active_link?(item.href)
+          current = current_submenu_item?(item)
           DropdownMenuItem(
             href: item.href,
             class: [ "cursor-pointer no-underline", ("bg-accent font-medium" if current) ],
@@ -297,6 +278,10 @@ class Views::Layouts::Sidebar::Event < Views::Base
 
   def active_link?(href, exact: false)
     exact ? request.path == href : request.path == href || request.path.start_with?("#{href}/")
+  end
+
+  def current_submenu_item?(item)
+    active_link?(item.href, exact: item.exact)
   end
 
   def venues_menu_open?
