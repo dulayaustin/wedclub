@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class RsvpPagesController < ApplicationController
+  TIME_LEAD_ATTRIBUTES = %i[ceremony_time_lead_minutes reception_time_lead_minutes].freeze
+
   before_action :require_account
   before_action :require_event
   before_action :require_full_access
@@ -55,6 +57,8 @@ class RsvpPagesController < ApplicationController
   end
 
   def rsvp_page_params
-    params.expect(rsvp_page: [ :enabled, :collects_contact_details, :slug ])
+    permitted = params.expect(rsvp_page: [ :enabled, :collects_contact_details, :slug, *TIME_LEAD_ATTRIBUTES ])
+    TIME_LEAD_ATTRIBUTES.each { |attribute| permitted.delete(attribute) if permitted[attribute].blank? }
+    permitted
   end
 end

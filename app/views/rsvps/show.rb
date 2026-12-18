@@ -46,7 +46,7 @@ class Views::Rsvps::Show < Views::Base
         Heading(level: 2, class: "text-lg font-semibold break-words") { venue.name }
       end
       if venue.start_at
-        venue_detail("calendar", format_event_date(venue.start_at, zone: @event.time_zone, format: DATE_FORMAT))
+        venue_detail("calendar", format_event_date(shown_start_at(venue), zone: @event.time_zone, format: DATE_FORMAT))
         venue_detail("clock", time_range(venue))
       end
       venue_detail("map-pin", address(venue)) if address(venue).present?
@@ -61,16 +61,18 @@ class Views::Rsvps::Show < Views::Base
   end
 
   def time_range(venue)
-    start_label = format_event_datetime(venue.start_at, zone: @event.time_zone, format: TIME_FORMAT)
+    start_label = format_event_datetime(shown_start_at(venue), zone: @event.time_zone, format: TIME_FORMAT)
     return start_label unless venue.end_at
 
     "#{start_label} – #{format_event_datetime(venue.end_at, zone: @event.time_zone, format: end_format(venue))}"
   end
 
   def end_format(venue)
-    same_day = [ venue.start_at, venue.end_at ].map { |time| time.in_time_zone(@event.time_zone).to_date }.uniq.one?
+    same_day = [ shown_start_at(venue), venue.end_at ].map { |time| time.in_time_zone(@event.time_zone).to_date }.uniq.one?
     same_day ? TIME_FORMAT : OVERNIGHT_END_FORMAT
   end
+
+  def shown_start_at(venue) = @event.rsvp_page.shown_start_at(venue)
 
   def address(venue)
     return "" unless venue.address

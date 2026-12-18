@@ -33,6 +33,18 @@ RSpec.describe "Public RSVP page", type: :request do
       expect(result_names).to be_empty
     end
 
+    it "shows each venue's start time earlier by the chosen lead, keeping the end time" do
+      create(:event_venue, :booked, event: event, role: :ceremony, name: "San Agustin Church",
+             start_at: Time.utc(2027, 2, 20, 7), end_at: Time.utc(2027, 2, 20, 9))
+      create(:event_venue, :booked, event: event, role: :reception, name: "Manila Hotel",
+             start_at: Time.utc(2027, 2, 20, 10), end_at: Time.utc(2027, 2, 20, 14))
+      event.rsvp_page.update!(ceremony_time_lead_minutes: 30, reception_time_lead_minutes: 60)
+
+      get rsvp_path(event.rsvp_page.slug)
+
+      expect(document.text).to include("2:30 PM – 5:00 PM", "5:00 PM – 10:00 PM")
+    end
+
     it "hides venues that are not booked yet" do
       create(:event_venue, event: event, name: "Undecided Garden")
 

@@ -41,6 +41,27 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(event.reload.rsvp_page.collects_contact_details).to be(true)
   end
 
+  it "chooses the ceremony and reception times shown to guests" do
+    get rsvp_page_path
+
+    document = Nokogiri::HTML(response.body)
+    %w[ceremony reception].each do |role|
+      group = document.at_css("[aria-labelledby='rsvp_page_#{role}_time_lead_minutes_label']")
+      expect(group.css("button").map(&:text)).to eq([ "Exact time", "30 mins earlier", "1 hr earlier" ])
+      expect(group.at_css("button[aria-pressed='true']").text).to eq("Exact time")
+    end
+
+    patch rsvp_page_path, params: { rsvp_page: { ceremony_time_lead_minutes: "30", reception_time_lead_minutes: "60" } }, as: :turbo_stream
+    expect(event.reload.rsvp_page).to have_attributes(ceremony_time_lead_minutes: 30, reception_time_lead_minutes: 60)
+
+    patch rsvp_page_path, params: { rsvp_page: { ceremony_time_lead_minutes: "", reception_time_lead_minutes: "0" } }, as: :turbo_stream
+    expect(event.reload.rsvp_page).to have_attributes(ceremony_time_lead_minutes: 30, reception_time_lead_minutes: 0)
+
+    patch rsvp_page_path, params: { rsvp_page: { ceremony_time_lead_minutes: "45" } }, as: :turbo_stream
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(event.reload.rsvp_page.ceremony_time_lead_minutes).to eq(30)
+  end
+
   it "rejects a link another event uses" do
     create(:rsvp_page, slug: "taken")
     patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "Taken" } }, as: :turbo_stream

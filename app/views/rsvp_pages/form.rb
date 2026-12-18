@@ -48,6 +48,15 @@ class Views::RsvpPages::Form < Views::Base
       end
 
       FormField do
+        p(class: "text-sm font-medium") { "Time Shown to Guests" }
+        div(class: "space-y-3") do
+          time_lead_choice(:ceremony_time_lead_minutes, "Ceremony")
+          time_lead_choice(:reception_time_lead_minutes, "Reception")
+        end
+        FormFieldHint { "Show guests an earlier start time so they arrive before it begins. The end time stays the same." }
+      end
+
+      FormField do
         FormFieldLabel(for: "rsvp_page_slug") { "Page Link" }
         Input(
           id: "rsvp_page_slug",
@@ -88,6 +97,28 @@ class Views::RsvpPages::Form < Views::Base
         plain "Open RSVP Page"
       end
     end
+  end
+
+  def time_lead_choice(attribute, label)
+    label_id = "rsvp_page_#{attribute}_label"
+
+    div(class: "flex flex-wrap items-center justify-between gap-2") do
+      span(id: label_id, class: "text-sm text-muted-foreground") { label }
+      ToggleGroup(
+        type: :single,
+        name: "rsvp_page[#{attribute}]",
+        value: @rsvp_page.public_send(attribute),
+        variant: :outline,
+        size: :sm,
+        spacing: 0,
+        aria: { labelledby: label_id }
+      ) do |group|
+        RsvpPage::TIME_LEAD_OPTIONS.each do |minutes, option_label|
+          group.ToggleGroupItem(value: minutes) { option_label }
+        end
+      end
+    end
+    FormFieldError { @rsvp_page.errors[attribute].first }
   end
 
   def shareable? = @rsvp_page.enabled? && @rsvp_page.errors.empty?

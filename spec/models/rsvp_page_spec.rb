@@ -46,6 +46,25 @@ RSpec.describe RsvpPage do
     expect { event.destroy! }.to change(described_class, :count).by(-1)
   end
 
+  describe "time shown to guests" do
+    let(:start_at) { Time.utc(2027, 2, 20, 7) }
+    let(:rsvp_page) { build(:rsvp_page, ceremony_time_lead_minutes: 30, reception_time_lead_minutes: 60) }
+
+    it "shows the exact start time by default" do
+      expect(build(:rsvp_page).shown_start_at(build(:event_venue, role: :ceremony, start_at: start_at))).to eq(start_at)
+    end
+
+    it "moves each venue's start earlier by its own lead" do
+      expect(rsvp_page.shown_start_at(build(:event_venue, role: :ceremony, start_at: start_at))).to eq(start_at - 30.minutes)
+      expect(rsvp_page.shown_start_at(build(:event_venue, role: :reception, start_at: start_at))).to eq(start_at - 1.hour)
+    end
+
+    it "only offers the exact time, 30 minutes or an hour earlier" do
+      expect(build(:rsvp_page, ceremony_time_lead_minutes: 45)).to be_invalid
+      expect(build(:rsvp_page, reception_time_lead_minutes: 90)).to be_invalid
+    end
+  end
+
   it "finds only switched-on pages as open" do
     open_page = create(:rsvp_page, enabled: true)
     create(:rsvp_page, enabled: false)
