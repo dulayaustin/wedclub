@@ -22,7 +22,7 @@ class Views::Rsvps::Form < Views::Base
   def view_template
     Form(
       id: self.class.dom_id,
-      action: rsvp_guest_path(@event.rsvp_slug, @guest.rsvp_token),
+      action: rsvp_guest_path(@event.rsvp_page.slug, @guest.rsvp_token),
       method: :post,
       class: "group/reply space-y-6"
     ) do
@@ -46,7 +46,7 @@ class Views::Rsvps::Form < Views::Base
       if @guest.replied?
         Text(class: "text-sm text-muted-foreground") { "We already have your reply. Sending this again will replace it." }
       end
-      a(href: rsvp_path(@event.rsvp_slug), class: "text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground") do
+      a(href: rsvp_path(@event.rsvp_page.slug), class: "text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground") do
         "Not you? Search again"
       end
     end

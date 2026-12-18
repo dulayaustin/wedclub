@@ -141,29 +141,4 @@ RSpec.describe Event, type: :model do
       expect(event.notifiable_users).to contain_exactly(owner, assigned_staff)
     end
   end
-
-  describe "RSVP link" do
-    let(:account) { create(:account, time_zone: "Asia/Manila") }
-    let(:event_date) { Time.utc(2027, 2, 19, 16) }
-
-    def suggested_slug(**attributes) = build(:event, account: account, event_date: event_date, **attributes).suggested_rsvp_slug
-
-    it "uses the hashtag, then the event name, followed by the date in the event's zone" do
-      expect(suggested_slug(title: "Ana & Miguel", hashtag: "#AnaLovesMiguel")).to eq("analovesmiguel-022027")
-      expect(suggested_slug(title: "Ana & Miguel", hashtag: "")).to eq("ana-miguel-022027")
-      expect(suggested_slug(title: "Ana & Miguel", event_date: nil)).to eq("ana-miguel")
-      expect(suggested_slug(title: "愛")).to eq("wedding-022027")
-    end
-
-    it "numbers a link that is already taken" do
-      create(:event, rsvp_slug: "ana-miguel-022027")
-      expect(suggested_slug(title: "Ana & Miguel")).to eq("ana-miguel-022027-2")
-    end
-
-    it "keeps the link when the event details change later" do
-      event = create(:event, account: account, title: "Ana & Miguel", event_date: event_date, rsvp_enabled: true)
-      event.update!(title: "Renamed", event_date: 1.year.from_now)
-      expect(event.rsvp_slug).to eq("ana-miguel-022027")
-    end
-  end
 end

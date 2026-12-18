@@ -24,7 +24,7 @@ class Views::Rsvps::Search < Views::Base
 
   def render_search
     form(
-      action: rsvp_path(@event.rsvp_slug),
+      action: rsvp_path(@event.rsvp_page.slug),
       method: "get",
       role:   "search",
       data:   {
@@ -67,7 +67,7 @@ class Views::Rsvps::Search < Views::Base
       @search.guests.each do |guest|
         li do
           a(
-            href: edit_rsvp_guest_path(@event.rsvp_slug, guest.rsvp_token),
+            href: edit_rsvp_guest_path(@event.rsvp_page.slug, guest.rsvp_token),
             class: "flex items-center justify-between gap-3 px-4 py-3 no-underline hover:bg-accent",
             data: { turbo_frame: Views::Rsvps::Panel.dom_id, turbo_prefetch: "false" }
           ) do

@@ -3,8 +3,8 @@
 class Views::RsvpPages::Form < Views::Base
   def self.dom_id = "rsvp-page-form"
 
-  def initialize(event:, base_url:)
-    @event = event
+  def initialize(rsvp_page:, base_url:)
+    @rsvp_page = rsvp_page
     @base_url = base_url
   end
 
@@ -24,27 +24,27 @@ class Views::RsvpPages::Form < Views::Base
 
       FormField do
         div(class: "flex items-center justify-between gap-4") do
-          FormFieldLabel(for: "event_rsvp_enabled") { "Accept RSVPs Online" }
-          Switch(id: "event_rsvp_enabled", name: "event[rsvp_enabled]", checked: @event.rsvp_enabled?)
+          FormFieldLabel(for: "rsvp_page_enabled") { "Accept RSVPs Online" }
+          Switch(id: "rsvp_page_enabled", name: "rsvp_page[enabled]", checked: @rsvp_page.enabled?)
         end
         FormFieldHint { "Anyone with the link can search for a name on your guest list and reply for that guest. Only booked venues are shown." }
-        FormFieldError { @event.errors[:rsvp_enabled].first }
+        FormFieldError { @rsvp_page.errors[:enabled].first }
       end
 
       FormField do
-        FormFieldLabel(for: "event_rsvp_slug") { "Page Link" }
+        FormFieldLabel(for: "rsvp_page_slug") { "Page Link" }
         Input(
-          id: "event_rsvp_slug",
+          id: "rsvp_page_slug",
           type: :text,
-          name: "event[rsvp_slug]",
-          value: @event.rsvp_slug || @event.suggested_rsvp_slug,
-          maxlength: Event::MAXIMUM_RSVP_SLUG_LENGTH,
+          name: "rsvp_page[slug]",
+          value: @rsvp_page.slug || @rsvp_page.suggested_slug,
+          maxlength: RsvpPage::MAXIMUM_SLUG_LENGTH,
           autocapitalize: "none",
           autocomplete: "off",
           spellcheck: "false"
         )
         FormFieldHint { "Changing this breaks any link you have already shared. Leave it blank to use your hashtag or event name and date." }
-        FormFieldError { @event.errors[:rsvp_slug].first }
+        FormFieldError { @rsvp_page.errors[:slug].first }
       end
 
       Button(type: :submit, variant: :primary, class: "w-full") { "Save Changes" }
@@ -74,7 +74,7 @@ class Views::RsvpPages::Form < Views::Base
     end
   end
 
-  def shareable? = @event.rsvp_enabled? && @event.errors.empty?
+  def shareable? = @rsvp_page.enabled? && @rsvp_page.errors.empty?
 
-  def share_url = "#{@base_url}#{rsvp_path(@event.rsvp_slug)}"
+  def share_url = "#{@base_url}#{rsvp_path(@rsvp_page.slug)}"
 end

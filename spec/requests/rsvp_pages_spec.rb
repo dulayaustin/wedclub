@@ -16,31 +16,31 @@ RSpec.describe "RSVP page settings", type: :request do
     get rsvp_page_path
 
     document = Nokogiri::HTML(response.body)
-    expect(document.at_css("#event_rsvp_slug")["value"]).to eq("analovesmiguel-022027")
+    expect(document.at_css("#rsvp_page_slug")["value"]).to eq("analovesmiguel-022027")
     expect(document.at_css("input[aria-label='RSVP link']")).to be_nil
   end
 
   it "switches the page on and shows the link to share" do
-    patch rsvp_page_path, params: { event: { rsvp_enabled: "1", rsvp_slug: "" } }, as: :turbo_stream
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "" } }, as: :turbo_stream
 
-    expect(event.reload).to have_attributes(rsvp_enabled: true, rsvp_slug: "analovesmiguel-022027")
+    expect(event.reload.rsvp_page).to have_attributes(enabled: true, slug: "analovesmiguel-022027")
     expect(response.body).to include("http://www.example.com/rsvp/analovesmiguel-022027", 'action="toast"')
   end
 
   it "rejects a link another event uses" do
-    create(:event, rsvp_slug: "taken")
-    patch rsvp_page_path, params: { event: { rsvp_enabled: "1", rsvp_slug: "Taken" } }, as: :turbo_stream
+    create(:rsvp_page, slug: "taken")
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "Taken" } }, as: :turbo_stream
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(event.reload.rsvp_enabled).to be(false)
+    expect(event.reload.rsvp_page).to be_nil
   end
 
   it "redirects back to the settings page over html, or shows the errors there" do
-    patch rsvp_page_path, params: { event: { rsvp_enabled: "1", rsvp_slug: "ana" } }
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "ana" } }
     expect(response).to redirect_to(rsvp_page_path)
 
-    create(:event, rsvp_slug: "taken")
-    patch rsvp_page_path, params: { event: { rsvp_enabled: "1", rsvp_slug: "taken" } }
+    create(:rsvp_page, slug: "taken")
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "taken" } }
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("has already been taken", "RSVP Settings")
   end
@@ -63,7 +63,7 @@ RSpec.describe "RSVP page settings", type: :request do
     sign_in employee
     post account_session_path, params: { account_id: business.id }
 
-    patch rsvp_page_path, params: { event: { rsvp_enabled: "1" } }, as: :turbo_stream
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1" } }, as: :turbo_stream
     expect(response).to have_http_status(:forbidden)
 
     get guests_path
