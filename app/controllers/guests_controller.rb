@@ -5,7 +5,7 @@ class GuestsController < ApplicationController
   STALE_EDIT_ALERT = "This guest changed while you were editing. Check the latest details and save again."
   GUEST_ATTRIBUTES = %i[
     first_name last_name email phone age_group guest_of guest_category_id guest_group_id
-    allow_plus_one plus_one_first_name plus_one_last_name
+    allow_plus_one
   ].freeze
 
   sortable_table default: :position, direction: "asc", descending_first: [ :priority ] do
