@@ -1,11 +1,11 @@
 require "rails_helper"
 
 RSpec.describe "Public RSVP page", type: :system, js: true do
-  let(:event) { create(:event, title: "Ana & Miguel", event_date: Time.utc(2027, 2, 19, 16), rsvp_enabled: true) }
+  let(:event) { create(:event, :with_open_rsvp_page, title: "Ana & Miguel", event_date: 2.months.from_now) }
   let!(:guest) { create(:guest, event: event, first_name: "Josefina", last_name: "Reyes", allow_plus_one: true) }
 
   it "lets a guest find their name and reply with a plus-one" do
-    visit rsvp_path(event.rsvp_slug)
+    visit rsvp_path(event.rsvp_page.slug)
 
     fill_in "Search for your name", with: "josefina"
     click_link "Josefina Reyes"
@@ -35,7 +35,7 @@ RSpec.describe "Public RSVP page", type: :system, js: true do
   end
 
   it "hides the contact fields again when the guest declines, without blocking the reply" do
-    visit rsvp_path(event.rsvp_slug)
+    visit rsvp_path(event.rsvp_page.slug)
     fill_in "Search for your name", with: "josefina"
     click_link "Josefina Reyes"
 

@@ -3,9 +3,12 @@ require "rails_helper"
 RSpec.describe "Public RSVP page", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
+  before { travel_to(Time.utc(2026, 12, 1)) }
+  after { travel_back }
+
   let(:account) { create(:account, time_zone: "Asia/Manila") }
   let(:event) do
-    create(:event, account: account, title: "Ana & Miguel", event_date: Time.utc(2027, 2, 19, 16), rsvp_enabled: true)
+    create(:event, :with_open_rsvp_page, account: account, title: "Ana & Miguel", event_date: Time.utc(2027, 2, 19, 16))
   end
   let!(:guest) { create(:guest, event: event, first_name: "Josefina", last_name: "O'Keefe", email: "private@example.com") }
   let(:token) { guest.rsvp_token }
@@ -33,10 +36,42 @@ RSpec.describe "Public RSVP page", type: :request do
       expect(result_names).to be_empty
     end
 
+    it "shows each venue's start time earlier by the chosen lead, keeping the end time" do
+      create(:event_venue, :booked, event: event, role: :ceremony, name: "San Agustin Church",
+             start_at: Time.utc(2027, 2, 20, 7), end_at: Time.utc(2027, 2, 20, 9))
+      create(:event_venue, :booked, event: event, role: :reception, name: "Manila Hotel",
+             start_at: Time.utc(2027, 2, 20, 10), end_at: Time.utc(2027, 2, 20, 14))
+      event.rsvp_page.update!(ceremony_time_lead_minutes: 30, reception_time_lead_minutes: 60)
+
+      get rsvp_path(event.rsvp_page.slug)
+
+      expect(document.text).to include("2:30 PM – 5:00 PM", "5:00 PM – 10:00 PM")
+    end
+
+    it "asks guests to reply by the closing date, then closes after it" do
+      event.rsvp_page.update!(closes_on: Date.new(2027, 1, 20))
+
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 20, 12))
+      get rsvp_path(event.rsvp_page.slug)
+      expect(response).to have_http_status(:ok)
+      reply_by = document.at_css("section:has(turbo-frame#rsvp-panel) + p")
+      expect(reply_by.text.strip).to eq("Please reply on or before Wednesday, January 20, 2027")
+      expect(document.at_css("turbo-frame#rsvp-panel").text).not_to include("Please reply")
+      expect(document.at_css("header").text).not_to include("Please reply")
+
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 21, 0, 1))
+      get rsvp_path(event.rsvp_page.slug)
+      expect(response).to have_http_status(:not_found)
+
+      patch rsvp_guest_path(event.rsvp_page.slug, guest.rsvp_token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
+      expect(response).to have_http_status(:not_found)
+      expect(guest.reload).to be_rsvp_no_reply
+    end
+
     it "hides venues that are not booked yet" do
       create(:event_venue, event: event, name: "Undecided Garden")
 
-      get rsvp_path(event.rsvp_slug)
+      get rsvp_path(event.rsvp_page.slug)
 
       expect(document.text).not_to include("Undecided Garden")
     end
@@ -44,10 +79,10 @@ RSpec.describe "Public RSVP page", type: :request do
     it "opens on older phones, unlike the rest of the app" do
       older_iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 16_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1"
 
-      get rsvp_path(event.rsvp_slug), headers: { "User-Agent" => older_iphone }
+      get rsvp_path(event.rsvp_page.slug), headers: { "User-Agent" => older_iphone }
       expect(response).to have_http_status(:ok)
 
-      get edit_rsvp_guest_path(event.rsvp_slug, token), headers: { "User-Agent" => older_iphone }
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token), headers: { "User-Agent" => older_iphone }
       expect(response).to have_http_status(:ok)
 
       get new_user_session_path, headers: { "User-Agent" => older_iphone }
@@ -56,16 +91,16 @@ RSpec.describe "Public RSVP page", type: :request do
 
     it "redirects the bare domain to www" do
       host! "lvh.me"
-      get rsvp_path(event.rsvp_slug)
-      expect(response).to redirect_to("http://www.lvh.me/rsvp/#{event.rsvp_slug}")
+      get rsvp_path(event.rsvp_page.slug)
+      expect(response).to redirect_to("http://www.lvh.me/rsvp/#{event.rsvp_page.slug}")
     end
 
     it "is not found when unknown or switched off" do
       get rsvp_path("unknown")
       expect(response).to have_http_status(:not_found)
 
-      event.update!(rsvp_enabled: false)
-      get rsvp_path(event.rsvp_slug)
+      event.rsvp_page.update!(enabled: false)
+      get rsvp_path(event.rsvp_page.slug)
       expect(response).to have_http_status(:not_found)
       expect(document.text).not_to include(event.title)
     end
@@ -75,7 +110,7 @@ RSpec.describe "Public RSVP page", type: :request do
     it "finds only this event's guests and exposes no contact details" do
       create(:guest, first_name: "Josefina", last_name: "Elsewhere")
 
-      get rsvp_path(event.rsvp_slug), params: { q: "josefina" }
+      get rsvp_path(event.rsvp_page.slug), params: { q: "josefina" }
 
       expect(result_names).to eq([ "Josefina O'Keefe" ])
       expect(response.body).not_to include("private@example.com")
@@ -86,7 +121,7 @@ RSpec.describe "Public RSVP page", type: :request do
       create(:guest, event: event, first_name: "Jose", last_name: "PEÑA")
 
       { "ana reyes" => "Ana Marie Reyes", "marie reyes" => "Ana Marie Reyes", "jose pena" => "Jose PEÑA", "Peña José" => "Jose PEÑA" }.each do |query, name|
-        get rsvp_path(event.rsvp_slug), params: { q: query }
+        get rsvp_path(event.rsvp_page.slug), params: { q: query }
         expect(result_names).to eq([ name ])
       end
     end
@@ -98,7 +133,7 @@ RSpec.describe "Public RSVP page", type: :request do
       create(:guest, event: event, first_name: "maria", last_name: "Santos ", guest_group: friends)
       create(:guest, event: event, first_name: "Maria", last_name: "Zamora", guest_group: family)
 
-      get rsvp_path(event.rsvp_slug), params: { q: "maria" }
+      get rsvp_path(event.rsvp_page.slug), params: { q: "maria" }
 
       expect(result_names.map(&:downcase)).to contain_exactly("maria santosreyes family", "maria santos college friends", "maria zamora")
     end
@@ -106,18 +141,18 @@ RSpec.describe "Public RSVP page", type: :request do
     it "does not offer a plus-one as someone who can reply" do
       guest.update!(allow_plus_one: true, plus_one_first_name: "Leandro", plus_one_last_name: "Cruz")
 
-      get rsvp_path(event.rsvp_slug), params: { q: "leandro" }
+      get rsvp_path(event.rsvp_page.slug), params: { q: "leandro" }
       expect(result_names).to be_empty
 
-      get edit_rsvp_guest_path(event.rsvp_slug, guest.plus_one.rsvp_token)
-      expect(response).to redirect_to(rsvp_path(event.rsvp_slug))
+      get edit_rsvp_guest_path(event.rsvp_page.slug, guest.plus_one.rsvp_token)
+      expect(response).to redirect_to(rsvp_path(event.rsvp_page.slug))
     end
 
     it "counts every spelling of the link towards one rate limit" do
       keys = []
       allow(RsvpsController.cache_store).to receive(:increment) { |key, *| keys << key; 1 }
 
-      [ event.rsvp_slug, event.rsvp_slug.upcase, event.rsvp_slug.sub("-", "--") ].each do |slug|
+      [ event.rsvp_page.slug, event.rsvp_page.slug.upcase, event.rsvp_page.slug.sub("-", "--") ].each do |slug|
         get rsvp_path(slug), params: { q: "josefina" }
         expect(result_names).to be_present
       end
@@ -127,8 +162,8 @@ RSpec.describe "Public RSVP page", type: :request do
     end
 
     it "answers inside the results frame when the page is switched off" do
-      event.update!(rsvp_enabled: false)
-      get rsvp_path(event.rsvp_slug), params: { q: "josefina" }, headers: { "Turbo-Frame" => Views::Rsvps::Search.results_dom_id }
+      event.rsvp_page.update!(enabled: false)
+      get rsvp_path(event.rsvp_page.slug), params: { q: "josefina" }, headers: { "Turbo-Frame" => Views::Rsvps::Search.results_dom_id }
 
       expect(response).to have_http_status(:not_found)
       expect(document.at_css("turbo-frame##{Views::Rsvps::Search.results_dom_id}").text).to include("isn't available")
@@ -137,10 +172,10 @@ RSpec.describe "Public RSVP page", type: :request do
     it "needs three characters and caps the results" do
       create_list(:guest, 6, event: event, first_name: "Josefina")
 
-      get rsvp_path(event.rsvp_slug), params: { q: "jo" }
+      get rsvp_path(event.rsvp_page.slug), params: { q: "jo" }
       expect(result_names).to be_empty
 
-      get rsvp_path(event.rsvp_slug), params: { q: "jos" }
+      get rsvp_path(event.rsvp_page.slug), params: { q: "jos" }
       expect(result_names.size).to eq(Guests::RsvpSearch::MAXIMUM_RESULTS)
     end
   end
@@ -149,19 +184,28 @@ RSpec.describe "Public RSVP page", type: :request do
     it "does not reveal the stored details" do
       guest.update!(rsvp_status: :attending, phone: "+63 917 555 0000")
 
-      get edit_rsvp_guest_path(event.rsvp_slug, token)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
 
       expect(response).to have_http_status(:ok)
       expect(response.body).not_to include("private@example.com", "917 555 0000")
       expect(document.css("input[type='radio'][checked]")).to be_empty
     end
 
+    it "only asks for an email and phone when the page collects them" do
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.css("[name='rsvp_reply[email]'], [name='rsvp_reply[phone]']").size).to eq(2)
+
+      event.rsvp_page.update!(collects_contact_details: false)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.css("[name='rsvp_reply[email]'], [name='rsvp_reply[phone]']")).to be_empty
+    end
+
     it "only asks about a plus-one when allowed" do
-      get edit_rsvp_guest_path(event.rsvp_slug, token)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
       expect(response.body).not_to include("rsvp_reply[plus_one_answer]")
 
       guest.update!(allow_plus_one: true)
-      get edit_rsvp_guest_path(event.rsvp_slug, token)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
       expect(response.body).to include("rsvp_reply[plus_one_answer]")
     end
 
@@ -170,20 +214,19 @@ RSpec.describe "Public RSVP page", type: :request do
       other_token = create(:guest).rsvp_token
 
       [ guest.id, other_token ].each do |invalid_token|
-        get edit_rsvp_guest_path(event.rsvp_slug, invalid_token)
-        expect(response).to redirect_to(rsvp_path(event.rsvp_slug))
+        get edit_rsvp_guest_path(event.rsvp_page.slug, invalid_token)
+        expect(response).to redirect_to(rsvp_path(event.rsvp_page.slug))
       end
 
-      travel_to(2.days.from_now) do
-        get edit_rsvp_guest_path(event.rsvp_slug, expired_token)
-        expect(response).to redirect_to(rsvp_path(event.rsvp_slug))
-      end
+      travel_to(2.days.from_now)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, expired_token)
+      expect(response).to redirect_to(rsvp_path(event.rsvp_page.slug))
     end
   end
 
   describe "PATCH /rsvp/:slug/guests/:token" do
     it "saves the reply, confirms and toasts" do
-      patch rsvp_guest_path(event.rsvp_slug, token), params: { rsvp_reply: { rsvp_status: "attending", email: "new@example.com" } }, as: :turbo_stream
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "attending", email: "new@example.com" } }, as: :turbo_stream
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(%(target="#{Views::Rsvps::Panel.dom_id}"), 'action="toast"')
@@ -192,15 +235,15 @@ RSpec.describe "Public RSVP page", type: :request do
 
     it "lets the guest change their answer" do
       guest.update!(rsvp_status: :attending)
-      patch rsvp_guest_path(event.rsvp_slug, token), params: { rsvp_reply: { rsvp_status: "declined" } }
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "declined" } }
 
-      expect(response).to redirect_to(rsvp_path(event.rsvp_slug))
+      expect(response).to redirect_to(rsvp_path(event.rsvp_page.slug))
       expect(guest.reload).to be_rsvp_declined
     end
 
     it "re-renders the form with errors over turbo stream and html without leaking stored details" do
       [ :turbo_stream, :html ].each do |format|
-        patch rsvp_guest_path(event.rsvp_slug, token, format: format), params: { rsvp_reply: { rsvp_status: "", email: "" } }
+        patch rsvp_guest_path(event.rsvp_page.slug, token, format: format), params: { rsvp_reply: { rsvp_status: "", email: "" } }
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include("Please choose an answer")
@@ -209,7 +252,7 @@ RSpec.describe "Public RSVP page", type: :request do
     end
 
     it "cannot change anything else about the guest" do
-      patch rsvp_guest_path(event.rsvp_slug, token), params: { rsvp_reply: { rsvp_status: "attending", first_name: "Hacked", allow_plus_one: "1" } }
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "attending", first_name: "Hacked", allow_plus_one: "1" } }
 
       expect(guest.reload).to have_attributes(first_name: "Josefina", allow_plus_one: false)
     end
@@ -217,21 +260,20 @@ RSpec.describe "Public RSVP page", type: :request do
     it "explains an expired form instead of silently dropping the reply" do
       expired_token = token
 
-      travel_to(2.days.from_now) do
-        patch rsvp_guest_path(event.rsvp_slug, expired_token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
-        expect(response).to have_http_status(:not_found)
-        expect(response.body).to include(Rsvps::GuestsController::EXPIRED_ALERT, 'action="toast"', %(target="#{Views::Rsvps::Panel.dom_id}"))
+      travel_to(2.days.from_now)
+      patch rsvp_guest_path(event.rsvp_page.slug, expired_token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to include(Rsvps::GuestsController::EXPIRED_ALERT, 'action="toast"', %(target="#{Views::Rsvps::Panel.dom_id}"))
 
-        get edit_rsvp_guest_path(event.rsvp_slug, expired_token), headers: { "Turbo-Frame" => Views::Rsvps::Panel.dom_id }
-        expect(document.at_css("turbo-frame##{Views::Rsvps::Panel.dom_id}").text).to include(Rsvps::GuestsController::EXPIRED_ALERT)
-      end
+      get edit_rsvp_guest_path(event.rsvp_page.slug, expired_token), headers: { "Turbo-Frame" => Views::Rsvps::Panel.dom_id }
+      expect(document.at_css("turbo-frame##{Views::Rsvps::Panel.dom_id}").text).to include(Rsvps::GuestsController::EXPIRED_ALERT)
 
       expect(guest.reload).to be_rsvp_no_reply
     end
 
     it "replaces the open form once the page is switched off" do
-      event.update!(rsvp_enabled: false)
-      patch rsvp_guest_path(event.rsvp_slug, token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
+      event.rsvp_page.update!(enabled: false)
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
 
       expect(response).to have_http_status(:not_found)
       expect(response.media_type).to eq("text/vnd.turbo-stream.html")
@@ -239,8 +281,8 @@ RSpec.describe "Public RSVP page", type: :request do
     end
 
     it "rejects replies once the page is switched off" do
-      event.update!(rsvp_enabled: false)
-      patch rsvp_guest_path(event.rsvp_slug, token), params: { rsvp_reply: { rsvp_status: "attending" } }
+      event.rsvp_page.update!(enabled: false)
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "attending" } }
 
       expect(response).to have_http_status(:not_found)
       expect(guest.reload).to be_rsvp_no_reply

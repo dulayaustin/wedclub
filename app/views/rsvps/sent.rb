@@ -13,7 +13,7 @@ class Views::Rsvps::Sent < Views::Base
       end
       Heading(level: 2, class: "text-xl font-semibold break-words") { "Thank you, #{@reply.guest.first_name}!" }
       Text(class: "text-muted-foreground") { message }
-      Link(href: rsvp_path(@event.rsvp_slug), variant: :outline, class: "mt-2") { "Reply for another guest" }
+      Link(href: rsvp_path(@event.rsvp_page.slug), variant: :outline, class: "mt-2") { "Reply for another guest" }
       Text(class: "text-sm text-muted-foreground") { "Plans changed? Search your name again to update your answer." }
     end
   end

@@ -15,8 +15,11 @@ class Views::Rsvps::Show < Views::Base
     render Views::Rsvps::Page.new do
       render_heading
       render_venues if @venues.any?
-      section(class: "rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8") do
-        render Views::Rsvps::Panel.new(content: @content)
+      div(class: "space-y-3") do
+        section(class: "rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8") do
+          render Views::Rsvps::Panel.new(content: @content)
+        end
+        render_reply_by
       end
     end
   end
@@ -33,6 +36,13 @@ class Views::Rsvps::Show < Views::Base
     end
   end
 
+  def render_reply_by
+    closes_on = @event.rsvp_page.closes_on
+    return unless closes_on
+
+    p(class: "text-center text-sm text-muted-foreground") { "Please reply on or before #{closes_on.strftime(DATE_FORMAT)}" }
+  end
+
   def render_venues
     div(class: "grid gap-4 sm:auto-cols-fr sm:grid-flow-col") do
       @venues.each { |venue| render_venue(venue) }
@@ -46,7 +56,7 @@ class Views::Rsvps::Show < Views::Base
         Heading(level: 2, class: "text-lg font-semibold break-words") { venue.name }
       end
       if venue.start_at
-        venue_detail("calendar", format_event_date(venue.start_at, zone: @event.time_zone, format: DATE_FORMAT))
+        venue_detail("calendar", format_event_date(shown_start_at(venue), zone: @event.time_zone, format: DATE_FORMAT))
         venue_detail("clock", time_range(venue))
       end
       venue_detail("map-pin", address(venue)) if address(venue).present?
@@ -61,16 +71,18 @@ class Views::Rsvps::Show < Views::Base
   end
 
   def time_range(venue)
-    start_label = format_event_datetime(venue.start_at, zone: @event.time_zone, format: TIME_FORMAT)
+    start_label = format_event_datetime(shown_start_at(venue), zone: @event.time_zone, format: TIME_FORMAT)
     return start_label unless venue.end_at
 
     "#{start_label} – #{format_event_datetime(venue.end_at, zone: @event.time_zone, format: end_format(venue))}"
   end
 
   def end_format(venue)
-    same_day = [ venue.start_at, venue.end_at ].map { |time| time.in_time_zone(@event.time_zone).to_date }.uniq.one?
+    same_day = [ shown_start_at(venue), venue.end_at ].map { |time| time.in_time_zone(@event.time_zone).to_date }.uniq.one?
     same_day ? TIME_FORMAT : OVERNIGHT_END_FORMAT
   end
+
+  def shown_start_at(venue) = @event.rsvp_page.shown_start_at(venue)
 
   def address(venue)
     return "" unless venue.address

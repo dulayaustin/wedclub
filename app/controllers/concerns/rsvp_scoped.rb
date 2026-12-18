@@ -15,7 +15,8 @@ module RsvpScoped
   def open_to_every_browser? = true
 
   def set_rsvp_event
-    @event = Event.find_by_open_rsvp_slug(rsvp_slug)
+    rsvp_page = RsvpPage.open.includes(event: :account).find_by(slug: rsvp_slug)
+    @event = rsvp_page.event if rsvp_page&.accepting_replies?
     return respond_with_unavailable unless @event
 
     set_private_page_meta(title: "RSVP | #{@event.title}")

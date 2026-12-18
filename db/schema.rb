@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_000300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -280,10 +280,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000100) do
     t.datetime "updated_at", null: false
     t.string "hashtag"
     t.jsonb "theme_colors", default: [], null: false
-    t.boolean "rsvp_enabled", default: false, null: false
-    t.string "rsvp_slug"
     t.index ["account_id"], name: "index_events_on_account_id"
-    t.index ["rsvp_slug"], name: "index_events_on_rsvp_slug", unique: true
   end
 
   create_table "guest_categories", force: :cascade do |t|
@@ -390,6 +387,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000100) do
     t.index ["payment_term_id"], name: "index_remittances_on_payment_term_id"
   end
 
+  create_table "rsvp_pages", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.string "slug"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.boolean "collects_contact_details", default: true, null: false
+    t.integer "ceremony_time_lead_minutes", default: 0, null: false
+    t.integer "reception_time_lead_minutes", default: 0, null: false
+    t.date "closes_on"
+    t.index ["event_id"], name: "index_rsvp_pages_on_event_id", unique: true
+    t.index ["slug"], name: "index_rsvp_pages_on_slug", unique: true
+  end
+
   create_table "supplier_categories", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "event_id", null: false
@@ -456,5 +467,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000100) do
   add_foreign_key "notifications", "activities"
   add_foreign_key "notifications", "users"
   add_foreign_key "remittances", "payment_terms"
+  add_foreign_key "rsvp_pages", "events", on_delete: :cascade
   add_foreign_key "supplier_categories", "events"
 end
