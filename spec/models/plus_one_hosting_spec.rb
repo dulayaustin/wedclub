@@ -31,12 +31,50 @@ RSpec.describe PlusOneHosting do
     expect(guest.plus_one_full_name).to eq("Mia Cruz")
   end
 
-  it "gives the plus-one the same status as the guest" do
-    guest.update!(rsvp_status: :declined)
-    expect(guest.reload.plus_one).to be_rsvp_declined
+  describe "following the guest's answer" do
+    def plus_one_status = guest.reload.plus_one.rsvp_status
 
-    guest.update!(rsvp_status: :attending)
+    it "declines with the guest, whatever the plus-one had answered" do
+      guest.update!(rsvp_status: :declined)
+      expect(plus_one_status).to eq("declined")
+    end
+
+    it "stays declined when the guest comes back to attending" do
+      guest.update!(rsvp_status: :declined)
+      guest.update!(rsvp_status: :attending)
+      expect(plus_one_status).to eq("declined")
+    end
+
+    it "attends with the guest when the plus-one had not answered" do
+      guest.update!(rsvp_status: :no_reply)
+      expect(plus_one_status).to eq("no_reply")
+
+      guest.update!(rsvp_status: :attending)
+      expect(plus_one_status).to eq("attending")
+    end
+
+    it "keeps its own answer when the guest is edited otherwise" do
+      guest.update!(plus_one_rsvp_status: "declined")
+      guest.update!(email: "bea@example.com")
+      expect(plus_one_status).to eq("declined")
+    end
+  end
+
+  it "takes an answer for the plus-one alone" do
+    guest.update!(plus_one_rsvp_status: "declined")
+    expect(guest.reload).to be_rsvp_attending
+    expect(guest.plus_one).to be_rsvp_declined
+
+    guest.update!(plus_one_rsvp_status: "attending")
     expect(guest.reload.plus_one).to be_rsvp_attending
+  end
+
+  it "never lets the plus-one attend without the guest" do
+    guest.update!(rsvp_status: :declined)
+
+    expect(guest.update(plus_one_rsvp_status: "attending")).to be(false)
+    expect(guest.reload.plus_one).to be_rsvp_declined
+    expect(guest.plus_one.update(rsvp_status: :attending)).to be(false)
   end
 
   it "removes the row when the names are cleared or a plus-one is no longer allowed" do

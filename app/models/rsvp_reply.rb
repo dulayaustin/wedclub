@@ -49,10 +49,16 @@ class RsvpReply
 
   def plus_one_attributes
     return {} unless guest.allow_plus_one?
+    return declined_plus_one_attributes unless bringing_plus_one?
 
     {
-      plus_one_first_name: (plus_one_first_name if bringing_plus_one?),
-      plus_one_last_name: (plus_one_last_name if bringing_plus_one?)
+      plus_one_first_name: plus_one_first_name,
+      plus_one_last_name: plus_one_last_name,
+      plus_one_rsvp_status: "attending"
     }
+  end
+
+  def declined_plus_one_attributes
+    guest.plus_one ? { plus_one_rsvp_status: "declined" } : {}
   end
 end

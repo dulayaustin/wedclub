@@ -2,10 +2,11 @@ class GuestsController < ApplicationController
   include TableSortable
 
   RSVP_FILTERS = %w[all attending declined no_reply].freeze
+  PLUS_ONE_RSVP_STATUSES = %w[attending declined].freeze
   STALE_EDIT_ALERT = "This guest changed while you were editing. Check the latest details and save again."
   GUEST_ATTRIBUTES = %i[
     first_name last_name email phone age_group guest_of guest_category_id guest_group_id
-    allow_plus_one plus_one_first_name plus_one_last_name
+    allow_plus_one
   ].freeze
 
   sortable_table default: :position, direction: "asc", descending_first: [ :priority ] do
@@ -377,7 +378,7 @@ class GuestsController < ApplicationController
     @update_guest_params ||= scrub_priority_level(
       scrub_rsvp_status(
         scrub_guest_group(
-          scrub_category(params.expect(guest: [ *GUEST_ATTRIBUTES, :rsvp_status, :priority_level ]))
+          scrub_category(params.expect(guest: [ *GUEST_ATTRIBUTES, :rsvp_status, :plus_one_rsvp_status, :priority_level ]))
         )
       )
     )
@@ -403,6 +404,7 @@ class GuestsController < ApplicationController
   def scrub_rsvp_status(permitted)
     status = permitted[:rsvp_status]
     permitted.delete(:rsvp_status) if status.present? && !Guest.rsvp_statuses.key?(status)
+    permitted.delete(:plus_one_rsvp_status) unless PLUS_ONE_RSVP_STATUSES.include?(permitted[:plus_one_rsvp_status])
     permitted
   end
 
