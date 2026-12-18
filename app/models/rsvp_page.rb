@@ -37,9 +37,11 @@ class RsvpPage < ApplicationRecord
   validates :slug, uniqueness: true, length: { maximum: MAXIMUM_SLUG_LENGTH }, allow_nil: true
   validates :ceremony_time_lead_minutes, :reception_time_lead_minutes, inclusion: { in: TIME_LEAD_OPTIONS.keys }
   validate :closing_date_not_passed, if: :enabled?
+  validate :event_day_not_reached, if: :enabled?
 
   scope :open, -> { where(enabled: true) }
   scope :closing_by, ->(date) { open.where(closes_on: ..date) }
+  scope :with_event_by, ->(time) { open.joins(:event).where(events: { event_date: ..time }) }
 
   def suggested_slug
     name = event.hashtag.to_s.parameterize.presence || event.title.to_s.parameterize.presence || DEFAULT_SLUG_NAME
@@ -55,7 +57,11 @@ class RsvpPage < ApplicationRecord
 
   def closed? = closes_on.present? && today_in_event_zone > closes_on
 
-  def accepting_replies? = enabled? && !closed?
+  def event_day_reached?
+    event.event_date.present? && event.event_date.in_time_zone(event.time_zone).to_date <= today_in_event_zone
+  end
+
+  def accepting_replies? = enabled? && !closed? && !event_day_reached?
 
   def shown_start_at(event_venue)
     event_venue.start_at - time_lead_minutes(event_venue).minutes
@@ -76,6 +82,10 @@ class RsvpPage < ApplicationRecord
 
   def closing_date_not_passed
     errors.add(:closes_on, "has already passed. Choose a later date to keep accepting replies.") if closed?
+  end
+
+  def event_day_not_reached
+    errors.add(:enabled, "can't be switched on once the event day has come.") if event_day_reached?
   end
 
   def time_lead_minutes(event_venue)

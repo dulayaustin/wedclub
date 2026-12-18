@@ -19,6 +19,9 @@ production:
   close_expired_rsvp_pages:
     class: RsvpPages::CloseExpiredJob
     schedule: every hour at minute 5
+  close_rsvp_pages_on_event_day:
+    class: RsvpPages::CloseOnEventDayJob
+    schedule: "5 0 * * * Asia/Manila"
   monthly_event_reminder:
     class: Notifications::MonthlyEventReminderJob
     schedule: "0 9 1 * * Asia/Manila"

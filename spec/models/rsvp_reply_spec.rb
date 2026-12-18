@@ -41,12 +41,12 @@ RSpec.describe RsvpReply do
   it "asks for contact details by default, with or without a saved RSVP page" do
     expect(reply(rsvp_status: "attending").collects_contact_details?).to be(true)
 
-    guest.event.create_rsvp_page!(enabled: true)
+    guest.event.create_rsvp_page!(enabled: false)
     expect(reply(rsvp_status: "attending").collects_contact_details?).to be(true)
   end
 
   it "ignores contact details, even invalid ones, when the page does not collect them" do
-    guest.event.create_rsvp_page!(enabled: true, collects_contact_details: false)
+    guest.event.create_rsvp_page!(enabled: false, collects_contact_details: false)
 
     expect(reply(rsvp_status: "attending", email: "nope", phone: "1" * 50).save).to be(true)
     expect(guest.reload).to have_attributes(rsvp_status: "attending", email: "old@example.com", phone: "+63 917 000 0000")

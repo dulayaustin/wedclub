@@ -7,7 +7,7 @@ RSpec.describe RsvpPages::CloseExpiredJob do
   let(:los_angeles) { create(:account, time_zone: "America/Los_Angeles") }
 
   def rsvp_page_for(account, closes_on)
-    create(:event, account: account).create_rsvp_page!(enabled: true, closes_on: closes_on)
+    create(:event, account: account, event_date: Time.utc(2027, 6, 1)).create_rsvp_page!(enabled: true, closes_on: closes_on)
   end
 
   it "switches off pages whose closing day has ended in their own zone" do

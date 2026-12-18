@@ -93,6 +93,20 @@ RSpec.describe RsvpPage do
       end
     end
 
+    it "closes for good from the start of the event day in the event's zone" do
+      rsvp_page = travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 1)) { event.create_rsvp_page!(enabled: true, closes_on: nil) }
+
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 19, 23, 59)) { expect(rsvp_page).to be_accepting_replies }
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 20, 0, 0)) do
+        expect(rsvp_page).to be_event_day_reached
+        expect(rsvp_page).not_to be_accepting_replies
+
+        rsvp_page.update!(enabled: false)
+        expect(rsvp_page.update(enabled: true)).to be(false)
+        expect(rsvp_page.errors[:enabled]).to eq([ "can't be switched on once the event day has come." ])
+      end
+    end
+
     it "stays open without a closing date" do
       expect(event.create_rsvp_page!(enabled: true, closes_on: nil)).to be_accepting_replies
     end

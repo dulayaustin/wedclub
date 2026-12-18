@@ -32,11 +32,25 @@ class Views::RsvpPages::Form < Views::Base
     FormField do
       div(class: "flex items-center justify-between gap-4") do
         FormFieldLabel(for: "rsvp_page_enabled") { "Accept RSVPs Online" }
-        Switch(id: "rsvp_page_enabled", name: "rsvp_page[enabled]", checked: @rsvp_page.enabled?, data: { action: "change->inline-save#save" })
+        Switch(
+          id: "rsvp_page_enabled",
+          name: "rsvp_page[enabled]",
+          checked: @rsvp_page.enabled?,
+          disabled: event_day_reached?,
+          data: { action: "change->inline-save#save" }
+        )
       end
-      FormFieldHint { "Anyone with the link can search for a name on your guest list and reply for that guest. Only booked venues are shown." }
+      FormFieldHint { enabled_hint }
       FormFieldError { @rsvp_page.errors[:enabled].first }
     end
+  end
+
+  def event_day_reached? = @rsvp_page.event_day_reached?
+
+  def enabled_hint
+    return "Your event day has come, so online RSVPs are closed for good." if event_day_reached?
+
+    "Anyone with the link can search for a name on your guest list and reply for that guest. Only booked venues are shown."
   end
 
   def render_closes_on_field

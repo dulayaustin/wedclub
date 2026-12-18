@@ -24,6 +24,22 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(document.at_css("input[aria-label='RSVP link']")).to be_nil
   end
 
+  it "locks the switch off once the event day has come" do
+    event.create_rsvp_page!(enabled: false)
+
+    travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 20, 9)) do
+      get rsvp_page_path
+      switch = Nokogiri::HTML(response.body).at_css("#rsvp_page_enabled")
+      expect(switch.key?("disabled")).to be(true)
+      expect(switch.key?("checked")).to be(false)
+      expect(response.body).to include("Your event day has come, so online RSVPs are closed for good.")
+
+      patch rsvp_page_path, params: { rsvp_page: { enabled: "1" } }, as: :turbo_stream
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(event.reload.rsvp_page).not_to be_enabled
+    end
+  end
+
   it "saves each setting as soon as it changes, with the page link locked until unlocked" do
     event.create_rsvp_page!(enabled: true)
     get rsvp_page_path
