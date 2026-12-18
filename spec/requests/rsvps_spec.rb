@@ -3,6 +3,9 @@ require "rails_helper"
 RSpec.describe "Public RSVP page", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
+  before { travel_to(Time.utc(2026, 12, 1)) }
+  after { travel_back }
+
   let(:account) { create(:account, time_zone: "Asia/Manila") }
   let(:event) do
     create(:event, :with_open_rsvp_page, account: account, title: "Ana & Miguel", event_date: Time.utc(2027, 2, 19, 16))
@@ -48,23 +51,21 @@ RSpec.describe "Public RSVP page", type: :request do
     it "asks guests to reply by the closing date, then closes after it" do
       event.rsvp_page.update!(closes_on: Date.new(2027, 1, 20))
 
-      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 20, 12)) do
-        get rsvp_path(event.rsvp_page.slug)
-        expect(response).to have_http_status(:ok)
-        reply_by = document.at_css("section:has(turbo-frame#rsvp-panel) + p")
-        expect(reply_by.text.strip).to eq("Please reply on or before Wednesday, January 20, 2027")
-        expect(document.at_css("turbo-frame#rsvp-panel").text).not_to include("Please reply")
-        expect(document.at_css("header").text).not_to include("Please reply")
-      end
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 20, 12))
+      get rsvp_path(event.rsvp_page.slug)
+      expect(response).to have_http_status(:ok)
+      reply_by = document.at_css("section:has(turbo-frame#rsvp-panel) + p")
+      expect(reply_by.text.strip).to eq("Please reply on or before Wednesday, January 20, 2027")
+      expect(document.at_css("turbo-frame#rsvp-panel").text).not_to include("Please reply")
+      expect(document.at_css("header").text).not_to include("Please reply")
 
-      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 21, 0, 1)) do
-        get rsvp_path(event.rsvp_page.slug)
-        expect(response).to have_http_status(:not_found)
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 21, 0, 1))
+      get rsvp_path(event.rsvp_page.slug)
+      expect(response).to have_http_status(:not_found)
 
-        patch rsvp_guest_path(event.rsvp_page.slug, guest.rsvp_token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
-        expect(response).to have_http_status(:not_found)
-        expect(guest.reload).to be_rsvp_no_reply
-      end
+      patch rsvp_guest_path(event.rsvp_page.slug, guest.rsvp_token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
+      expect(response).to have_http_status(:not_found)
+      expect(guest.reload).to be_rsvp_no_reply
     end
 
     it "hides venues that are not booked yet" do
@@ -217,10 +218,9 @@ RSpec.describe "Public RSVP page", type: :request do
         expect(response).to redirect_to(rsvp_path(event.rsvp_page.slug))
       end
 
-      travel_to(2.days.from_now) do
-        get edit_rsvp_guest_path(event.rsvp_page.slug, expired_token)
-        expect(response).to redirect_to(rsvp_path(event.rsvp_page.slug))
-      end
+      travel_to(2.days.from_now)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, expired_token)
+      expect(response).to redirect_to(rsvp_path(event.rsvp_page.slug))
     end
   end
 
@@ -260,14 +260,13 @@ RSpec.describe "Public RSVP page", type: :request do
     it "explains an expired form instead of silently dropping the reply" do
       expired_token = token
 
-      travel_to(2.days.from_now) do
-        patch rsvp_guest_path(event.rsvp_page.slug, expired_token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
-        expect(response).to have_http_status(:not_found)
-        expect(response.body).to include(Rsvps::GuestsController::EXPIRED_ALERT, 'action="toast"', %(target="#{Views::Rsvps::Panel.dom_id}"))
+      travel_to(2.days.from_now)
+      patch rsvp_guest_path(event.rsvp_page.slug, expired_token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to include(Rsvps::GuestsController::EXPIRED_ALERT, 'action="toast"', %(target="#{Views::Rsvps::Panel.dom_id}"))
 
-        get edit_rsvp_guest_path(event.rsvp_page.slug, expired_token), headers: { "Turbo-Frame" => Views::Rsvps::Panel.dom_id }
-        expect(document.at_css("turbo-frame##{Views::Rsvps::Panel.dom_id}").text).to include(Rsvps::GuestsController::EXPIRED_ALERT)
-      end
+      get edit_rsvp_guest_path(event.rsvp_page.slug, expired_token), headers: { "Turbo-Frame" => Views::Rsvps::Panel.dom_id }
+      expect(document.at_css("turbo-frame##{Views::Rsvps::Panel.dom_id}").text).to include(Rsvps::GuestsController::EXPIRED_ALERT)
 
       expect(guest.reload).to be_rsvp_no_reply
     end

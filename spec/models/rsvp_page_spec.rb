@@ -1,6 +1,11 @@
 require "rails_helper"
 
 RSpec.describe RsvpPage do
+  include ActiveSupport::Testing::TimeHelpers
+
+  before { travel_to(Time.utc(2026, 12, 1)) }
+  after { travel_back }
+
   let(:account) { create(:account, time_zone: "Asia/Manila") }
   let(:event_date) { Time.utc(2027, 2, 19, 16) }
 
@@ -66,8 +71,6 @@ RSpec.describe RsvpPage do
   end
 
   describe "closing date" do
-    include ActiveSupport::Testing::TimeHelpers
-
     let(:event) { create(:event, account: account, event_date: event_date) }
 
     it "suggests a month before the event, in the event's zone" do
@@ -78,33 +81,34 @@ RSpec.describe RsvpPage do
     it "accepts replies through the end of the closing day in the event's zone" do
       rsvp_page = event.create_rsvp_page!(enabled: true, closes_on: Date.new(2027, 1, 20))
 
-      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 20, 23, 59)) { expect(rsvp_page).to be_accepting_replies }
-      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 21, 0, 0)) { expect(rsvp_page).not_to be_accepting_replies }
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 20, 23, 59))
+      expect(rsvp_page).to be_accepting_replies
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 21, 0, 0))
+      expect(rsvp_page).not_to be_accepting_replies
     end
 
     it "closes a month before the event when switched on, unless that day has passed" do
-      travel_to(Time.find_zone("Asia/Manila").local(2026, 12, 19)) do
-        expect(event.create_rsvp_page!(enabled: false).closes_on).to be_nil
-        expect(event.rsvp_page.tap { |rsvp_page| rsvp_page.update!(enabled: true) }.closes_on).to eq(Date.new(2027, 1, 20))
-      end
+      travel_to(Time.find_zone("Asia/Manila").local(2026, 12, 19))
+      expect(event.create_rsvp_page!(enabled: false).closes_on).to be_nil
+      expect(event.rsvp_page.tap { |rsvp_page| rsvp_page.update!(enabled: true) }.closes_on).to eq(Date.new(2027, 1, 20))
 
-      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 25)) do
-        expect(create(:event, account: account, event_date: event_date).create_rsvp_page!(enabled: true).closes_on).to be_nil
-      end
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 25))
+      expect(create(:event, account: account, event_date: event_date).create_rsvp_page!(enabled: true).closes_on).to be_nil
     end
 
     it "closes for good from the start of the event day in the event's zone" do
-      rsvp_page = travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 1)) { event.create_rsvp_page!(enabled: true, closes_on: nil) }
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 1))
+      rsvp_page = event.create_rsvp_page!(enabled: true, closes_on: nil)
 
-      travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 19, 23, 59)) { expect(rsvp_page).to be_accepting_replies }
-      travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 20, 0, 0)) do
-        expect(rsvp_page).to be_event_day_reached
-        expect(rsvp_page).not_to be_accepting_replies
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 19, 23, 59))
+      expect(rsvp_page).to be_accepting_replies
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 20, 0, 0))
+      expect(rsvp_page).to be_event_day_reached
+      expect(rsvp_page).not_to be_accepting_replies
 
-        rsvp_page.update!(enabled: false)
-        expect(rsvp_page.update(enabled: true)).to be(false)
-        expect(rsvp_page.errors[:enabled]).to eq([ "can't be switched on once the event day has come." ])
-      end
+      rsvp_page.update!(enabled: false)
+      expect(rsvp_page.update(enabled: true)).to be(false)
+      expect(rsvp_page.errors[:enabled]).to eq([ "can't be switched on once the event day has come." ])
     end
 
     it "stays open without a closing date" do

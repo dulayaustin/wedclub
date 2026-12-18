@@ -13,7 +13,7 @@ class RsvpPagesController < ApplicationController
   end
 
   def update
-    if @rsvp_page.update(rsvp_page_params)
+    if save_rsvp_page
       respond_with_updated(@rsvp_page)
     else
       respond_with_form_error(@rsvp_page, alert: "Could not update RSVP settings.")
@@ -24,6 +24,16 @@ class RsvpPagesController < ApplicationController
 
   def set_rsvp_page
     @rsvp_page = current_event.rsvp_page || current_event.build_rsvp_page
+  end
+
+  def save_rsvp_page
+    @rsvp_page.update(rsvp_page_params)
+  rescue ActiveRecord::RecordNotUnique
+    saved_by_another_request = current_event.reload_rsvp_page
+    raise if @rsvp_page.persisted? || saved_by_another_request.nil?
+
+    @rsvp_page = saved_by_another_request
+    @rsvp_page.update(rsvp_page_params)
   end
 
   def respond_with_updated(rsvp_page)

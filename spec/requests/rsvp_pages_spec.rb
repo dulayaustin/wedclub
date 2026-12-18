@@ -4,6 +4,9 @@ RSpec.describe "RSVP page settings", type: :request do
   include Devise::Test::IntegrationHelpers
   include ActiveSupport::Testing::TimeHelpers
 
+  before { travel_to(Time.utc(2026, 12, 1)) }
+  after { travel_back }
+
   let(:user) { create(:user) }
   let(:account) { create(:account).tap { |record| record.account_users.create!(user: user, owner: true) } }
   let!(:event) { create(:event, account: account, title: "Ana & Miguel", hashtag: "#AnaLovesMiguel", event_date: Time.utc(2027, 2, 19, 16)) }
@@ -27,17 +30,16 @@ RSpec.describe "RSVP page settings", type: :request do
   it "locks the switch off once the event day has come" do
     event.create_rsvp_page!(enabled: false)
 
-    travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 20, 9)) do
-      get rsvp_page_path
-      switch = Nokogiri::HTML(response.body).at_css("#rsvp_page_enabled")
-      expect(switch.key?("disabled")).to be(true)
-      expect(switch.key?("checked")).to be(false)
-      expect(response.body).to include("Your event day has come, so online RSVPs are closed for good.")
+    travel_to(Time.find_zone("Asia/Manila").local(2027, 2, 20, 9))
+    get rsvp_page_path
+    switch = Nokogiri::HTML(response.body).at_css("#rsvp_page_enabled")
+    expect(switch.key?("disabled")).to be(true)
+    expect(switch.key?("checked")).to be(false)
+    expect(response.body).to include("Your event day has come, so online RSVPs are closed for good.")
 
-      patch rsvp_page_path, params: { rsvp_page: { enabled: "1" } }, as: :turbo_stream
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(event.reload.rsvp_page).not_to be_enabled
-    end
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1" } }, as: :turbo_stream
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(event.reload.rsvp_page).not_to be_enabled
   end
 
   it "saves each setting as soon as it changes, with the page link locked until unlocked" do
@@ -67,6 +69,18 @@ RSpec.describe "RSVP page settings", type: :request do
 
     expect(event.reload.rsvp_page).to have_attributes(enabled: true, slug: "analovesmiguel-022027")
     expect(response.body).to include("http://www.example.com/rsvp/analovesmiguel-022027", 'action="toast"')
+  end
+
+  it "saves onto the page another request created first, instead of failing" do
+    allow_any_instance_of(RsvpPagesController).to receive(:rsvp_page_params).and_wrap_original do |original_method|
+      RsvpPage.create!(event: event) unless RsvpPage.exists?(event: event)
+      original_method.call
+    end
+
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1" } }, as: :turbo_stream
+
+    expect(response).to have_http_status(:ok)
+    expect(RsvpPage.where(event: event).pluck(:enabled)).to eq([ true ])
   end
 
   it "asks guests for contact details unless switched off, explaining why" do
@@ -107,9 +121,8 @@ RSpec.describe "RSVP page settings", type: :request do
   end
 
   it "closes a month before the event once switched on, and saves the chosen date" do
-    travel_to(Time.utc(2026, 12, 19)) do
-      patch rsvp_page_path, params: { rsvp_page: { enabled: "1" } }, as: :turbo_stream
-    end
+    travel_to(Time.utc(2026, 12, 19))
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1" } }, as: :turbo_stream
     expect(event.reload.rsvp_page.closes_on).to eq(Date.new(2027, 1, 20))
     expect(Nokogiri::HTML(Nokogiri::HTML(response.body).at_css("template").inner_html).at_css("#rsvp_page_closes_on")["value"]).to eq("2027-01-20")
 
