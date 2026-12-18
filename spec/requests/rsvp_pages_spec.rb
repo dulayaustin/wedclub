@@ -35,10 +35,11 @@ RSpec.describe "RSVP page settings", type: :request do
 
     slug = document.at_css("#rsvp_page_slug")
     expect(slug.key?("disabled")).to be(true)
-    expect(slug["data-action"]).to include("change->inline-save#save keydown.enter->inline-save#save:prevent")
+    expect(slug["data-action"]).to include("change->inline-save#save keydown.enter->inline-save#commit:prevent")
     expect(document.at_css("[data-controller='field-lock'] button[aria-label='Unlock page link']")).to be_present
 
-    patch rsvp_page_path, params: { rsvp_page: { slug: "-" } }, as: :turbo_stream
+    create(:rsvp_page, slug: "taken")
+    patch rsvp_page_path, params: { rsvp_page: { slug: "taken" } }, as: :turbo_stream
     expect(response).to have_http_status(:unprocessable_content)
     rejected = Nokogiri::HTML(response.body).at_css("template").inner_html
     expect(Nokogiri::HTML(rejected).at_css("#rsvp_page_slug").key?("disabled")).to be(false)

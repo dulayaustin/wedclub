@@ -51,7 +51,10 @@ RSpec.describe "Public RSVP page", type: :request do
       travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 20, 12)) do
         get rsvp_path(event.rsvp_page.slug)
         expect(response).to have_http_status(:ok)
-        expect(document.text).to include("Please reply on or before Wednesday, January 20, 2027")
+        reply_by = document.at_css("section:has(turbo-frame#rsvp-panel) + p")
+        expect(reply_by.text.strip).to eq("Please reply on or before Wednesday, January 20, 2027")
+        expect(document.at_css("turbo-frame#rsvp-panel").text).not_to include("Please reply")
+        expect(document.at_css("header").text).not_to include("Please reply")
       end
 
       travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 21, 0, 1)) do

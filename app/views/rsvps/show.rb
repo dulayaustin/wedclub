@@ -15,8 +15,11 @@ class Views::Rsvps::Show < Views::Base
     render Views::Rsvps::Page.new do
       render_heading
       render_venues if @venues.any?
-      section(class: "rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8") do
-        render Views::Rsvps::Panel.new(content: @content)
+      div(class: "space-y-3") do
+        section(class: "rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8") do
+          render Views::Rsvps::Panel.new(content: @content)
+        end
+        render_reply_by
       end
     end
   end
@@ -30,10 +33,14 @@ class Views::Rsvps::Show < Views::Base
       if @event.event_date
         p(class: "text-lg text-muted-foreground") { format_event_date(@event.event_date, zone: @event.time_zone, format: DATE_FORMAT) }
       end
-      if @event.rsvp_page.closes_on
-        p(class: "text-sm text-muted-foreground") { "Please reply on or before #{@event.rsvp_page.closes_on.strftime(DATE_FORMAT)}" }
-      end
     end
+  end
+
+  def render_reply_by
+    closes_on = @event.rsvp_page.closes_on
+    return unless closes_on
+
+    p(class: "text-center text-sm text-muted-foreground") { "Please reply on or before #{closes_on.strftime(DATE_FORMAT)}" }
   end
 
   def render_venues

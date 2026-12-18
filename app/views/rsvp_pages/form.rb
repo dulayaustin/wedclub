@@ -47,7 +47,7 @@ class Views::RsvpPages::Form < Views::Base
         type: :date,
         name: "rsvp_page[closes_on]",
         value: @rsvp_page.closes_on&.iso8601,
-        data: { action: "change->inline-save#saveLater blur->inline-save#savePending keydown.enter->inline-save#save:prevent" }
+        data: { action: "change->inline-save#saveLater blur->inline-save#savePending keydown.enter->inline-save#commit:prevent" }
       )
       FormFieldHint do
         "Guests can reply until the end of this day, then the RSVP page switches off on its own. " \
@@ -104,7 +104,7 @@ class Views::RsvpPages::Form < Views::Base
           autocomplete: "off",
           spellcheck: "false",
           class: "pr-10",
-          data: { field_lock_target: "input", action: "change->inline-save#save keydown.enter->inline-save#save:prevent" }
+          data: { field_lock_target: "input", action: "change->inline-save#save keydown.enter->inline-save#commit:prevent" }
         )
         render_slug_lock_toggle(slug_unlocked)
       end

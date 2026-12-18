@@ -19,6 +19,10 @@ export default class extends Controller {
     this.timer = setTimeout(() => this.save(), this.delayValue)
   }
 
+  commit(event) {
+    event.target.blur()
+  }
+
   savePending() {
     if (this.timer) this.save()
   }
