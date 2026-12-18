@@ -4,6 +4,7 @@
 #
 #  id                          :bigint           not null, primary key
 #  ceremony_time_lead_minutes  :integer          default(0), not null
+#  closes_on                   :date
 #  collects_contact_details    :boolean          default(TRUE), not null
 #  enabled                     :boolean          default(FALSE), not null
 #  reception_time_lead_minutes :integer          default(0), not null
@@ -34,8 +35,10 @@ class RsvpPage < ApplicationRecord
 
   validates :slug, uniqueness: true, length: { maximum: MAXIMUM_SLUG_LENGTH }, allow_nil: true
   validates :ceremony_time_lead_minutes, :reception_time_lead_minutes, inclusion: { in: TIME_LEAD_OPTIONS.keys }
+  validate :closing_date_not_passed, if: :enabled?
 
   scope :open, -> { where(enabled: true) }
+  scope :closing_by, ->(date) { open.where(closes_on: ..date) }
 
   def suggested_slug
     name = event.hashtag.to_s.parameterize.presence || event.title.to_s.parameterize.presence || DEFAULT_SLUG_NAME
@@ -45,11 +48,25 @@ class RsvpPage < ApplicationRecord
     [ base ].chain((2..).lazy.map { |number| "#{base}-#{number}" }).find { |slug| slug_available?(slug) }
   end
 
+  def suggested_closes_on
+    event.event_date&.in_time_zone(event.time_zone)&.to_date&.prev_month
+  end
+
+  def closed? = closes_on.present? && today_in_event_zone > closes_on
+
+  def accepting_replies? = enabled? && !closed?
+
   def shown_start_at(event_venue)
     event_venue.start_at - time_lead_minutes(event_venue).minutes
   end
 
   private
+
+  def today_in_event_zone = Time.current.in_time_zone(event.time_zone).to_date
+
+  def closing_date_not_passed
+    errors.add(:closes_on, "has already passed. Choose a later date to keep accepting replies.") if closed?
+  end
 
   def time_lead_minutes(event_venue)
     event_venue.role_ceremony? ? ceremony_time_lead_minutes : reception_time_lead_minutes

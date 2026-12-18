@@ -45,6 +45,25 @@ RSpec.describe "Public RSVP page", type: :request do
       expect(document.text).to include("2:30 PM – 5:00 PM", "5:00 PM – 10:00 PM")
     end
 
+    it "asks guests to reply by the closing date, then closes after it" do
+      event.rsvp_page.update!(closes_on: Date.new(2027, 1, 20))
+
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 20, 12)) do
+        get rsvp_path(event.rsvp_page.slug)
+        expect(response).to have_http_status(:ok)
+        expect(document.text).to include("Please reply on or before Wednesday, January 20, 2027")
+      end
+
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 21, 0, 1)) do
+        get rsvp_path(event.rsvp_page.slug)
+        expect(response).to have_http_status(:not_found)
+
+        patch rsvp_guest_path(event.rsvp_page.slug, guest.rsvp_token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
+        expect(response).to have_http_status(:not_found)
+        expect(guest.reload).to be_rsvp_no_reply
+      end
+    end
+
     it "hides venues that are not booked yet" do
       create(:event_venue, event: event, name: "Undecided Garden")
 

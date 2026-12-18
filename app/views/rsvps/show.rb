@@ -30,6 +30,9 @@ class Views::Rsvps::Show < Views::Base
       if @event.event_date
         p(class: "text-lg text-muted-foreground") { format_event_date(@event.event_date, zone: @event.time_zone, format: DATE_FORMAT) }
       end
+      if @event.rsvp_page.closes_on
+        p(class: "text-sm text-muted-foreground") { "Please reply on or before #{@event.rsvp_page.closes_on.strftime(DATE_FORMAT)}" }
+      end
     end
   end
 

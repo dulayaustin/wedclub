@@ -32,6 +32,16 @@ class Views::RsvpPages::Form < Views::Base
       end
 
       FormField do
+        FormFieldLabel(for: "rsvp_page_closes_on") { "Closing Date" }
+        Input(id: "rsvp_page_closes_on", type: :date, name: "rsvp_page[closes_on]", value: closes_on_value)
+        FormFieldHint do
+          "Guests can reply until the end of this day, then the RSVP page switches off on its own. " \
+            "Leave it blank to keep the page open until you switch it off."
+        end
+        FormFieldError { @rsvp_page.errors[:closes_on].first }
+      end
+
+      FormField do
         div(class: "flex items-center justify-between gap-4") do
           FormFieldLabel(for: "rsvp_page_collects_contact_details") { "Ask for Email and Phone" }
           Switch(
@@ -119,6 +129,12 @@ class Views::RsvpPages::Form < Views::Base
       end
     end
     FormFieldError { @rsvp_page.errors[attribute].first }
+  end
+
+  def closes_on_value
+    return @rsvp_page.suggested_closes_on&.iso8601 if @rsvp_page.new_record? && @rsvp_page.closes_on.nil?
+
+    @rsvp_page.closes_on&.iso8601
   end
 
   def shareable? = @rsvp_page.enabled? && @rsvp_page.errors.empty?

@@ -57,7 +57,7 @@ class RsvpPagesController < ApplicationController
   end
 
   def rsvp_page_params
-    permitted = params.expect(rsvp_page: [ :enabled, :collects_contact_details, :slug, *TIME_LEAD_ATTRIBUTES ])
+    permitted = params.expect(rsvp_page: [ :enabled, :closes_on, :collects_contact_details, :slug, *TIME_LEAD_ATTRIBUTES ])
     TIME_LEAD_ATTRIBUTES.each { |attribute| permitted.delete(attribute) if permitted[attribute].blank? }
     permitted
   end

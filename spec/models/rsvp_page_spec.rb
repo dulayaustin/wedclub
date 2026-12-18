@@ -65,6 +65,36 @@ RSpec.describe RsvpPage do
     end
   end
 
+  describe "closing date" do
+    include ActiveSupport::Testing::TimeHelpers
+
+    let(:event) { create(:event, account: account, event_date: event_date) }
+
+    it "suggests a month before the event, in the event's zone" do
+      expect(described_class.new(event: event).suggested_closes_on).to eq(Date.new(2027, 1, 20))
+      expect(described_class.new(event: build(:event, event_date: nil)).suggested_closes_on).to be_nil
+    end
+
+    it "accepts replies through the end of the closing day in the event's zone" do
+      rsvp_page = event.create_rsvp_page!(enabled: true, closes_on: Date.new(2027, 1, 20))
+
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 20, 23, 59)) { expect(rsvp_page).to be_accepting_replies }
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 21, 0, 0)) { expect(rsvp_page).not_to be_accepting_replies }
+    end
+
+    it "stays open without a closing date" do
+      expect(event.create_rsvp_page!(enabled: true, closes_on: nil)).to be_accepting_replies
+    end
+
+    it "cannot be switched on with a closing date that has passed" do
+      rsvp_page = event.create_rsvp_page!(enabled: false, closes_on: Date.yesterday.prev_day)
+
+      expect(rsvp_page.update(enabled: true)).to be(false)
+      expect(rsvp_page.errors[:closes_on].first).to start_with("has already passed")
+      expect(rsvp_page.update(enabled: true, closes_on: 1.week.from_now.to_date)).to be(true)
+    end
+  end
+
   it "finds only switched-on pages as open" do
     open_page = create(:rsvp_page, enabled: true)
     create(:rsvp_page, enabled: false)

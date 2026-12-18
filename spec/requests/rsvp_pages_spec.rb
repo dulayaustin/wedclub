@@ -62,6 +62,19 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(event.reload.rsvp_page.ceremony_time_lead_minutes).to eq(30)
   end
 
+  it "suggests closing a month before the event and saves the chosen date" do
+    get rsvp_page_path
+    expect(Nokogiri::HTML(response.body).at_css("#rsvp_page_closes_on")["value"]).to eq("2027-01-20")
+
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1", closes_on: "2027-02-01" } }, as: :turbo_stream
+    expect(event.reload.rsvp_page.closes_on).to eq(Date.new(2027, 2, 1))
+
+    patch rsvp_page_path, params: { rsvp_page: { closes_on: "" } }, as: :turbo_stream
+    expect(event.reload.rsvp_page.closes_on).to be_nil
+    get rsvp_page_path
+    expect(Nokogiri::HTML(response.body).at_css("#rsvp_page_closes_on")["value"]).to be_nil
+  end
+
   it "rejects a link another event uses" do
     create(:rsvp_page, slug: "taken")
     patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "Taken" } }, as: :turbo_stream
