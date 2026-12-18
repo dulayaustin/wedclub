@@ -75,6 +75,36 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(Nokogiri::HTML(response.body).at_css("#rsvp_page_closes_on")["value"]).to be_nil
   end
 
+  it "shows the share link in its own card beside the settings, refreshed after each save" do
+    event.create_rsvp_page!(enabled: true, slug: "ana")
+
+    get rsvp_page_path
+
+    document = Nokogiri::HTML(response.body)
+    share_card = document.at_css("##{Views::RsvpPages::ShareCard.dom_id}")
+    expect(share_card.text).to include("Share this link with your guests")
+    expect(share_card.at_css("input[aria-label='RSVP link']")["value"]).to eq("http://www.example.com/rsvp/ana")
+    expect(document.at_css("##{Views::RsvpPages::Form.dom_id} input[aria-label='RSVP link']")).to be_nil
+
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "ana-miguel" } }, as: :turbo_stream
+    expect(response.body).to include(%(target="#{Views::RsvpPages::ShareCard.dom_id}"), "http://www.example.com/rsvp/ana-miguel")
+
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "0" } }, as: :turbo_stream
+    share_card_stream = Nokogiri::HTML(response.body).at_css("turbo-stream[target='#{Views::RsvpPages::ShareCard.dom_id}'] template")
+    expect(Nokogiri::HTML(share_card_stream.inner_html).at_css("input[aria-label='RSVP link']")).to be_nil
+  end
+
+  it "keeps sharing the saved link while a change is rejected" do
+    event.create_rsvp_page!(enabled: true, slug: "ana")
+    create(:rsvp_page, slug: "taken")
+
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "taken" } }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    share_card = Nokogiri::HTML(response.body).at_css("##{Views::RsvpPages::ShareCard.dom_id}")
+    expect(share_card.at_css("input[aria-label='RSVP link']")["value"]).to eq("http://www.example.com/rsvp/ana")
+  end
+
   it "rejects a link another event uses" do
     create(:rsvp_page, slug: "taken")
     patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "Taken" } }, as: :turbo_stream

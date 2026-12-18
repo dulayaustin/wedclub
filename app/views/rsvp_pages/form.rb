@@ -3,16 +3,12 @@
 class Views::RsvpPages::Form < Views::Base
   def self.dom_id = "rsvp-page-form"
 
-  def initialize(rsvp_page:, base_url:)
+  def initialize(rsvp_page:)
     @rsvp_page = rsvp_page
-    @base_url = base_url
   end
 
   def view_template
-    div(id: self.class.dom_id, class: "space-y-6") do
-      render_form
-      render_share_link if shareable?
-    end
+    div(id: self.class.dom_id) { render_form }
   end
 
   private
@@ -86,29 +82,6 @@ class Views::RsvpPages::Form < Views::Base
     end
   end
 
-  def render_share_link
-    div(class: "space-y-3 rounded-lg border border-border p-4") do
-      p(class: "text-sm font-medium") { "Share this link with your guests" }
-      Clipboard(success: "Copied!", error: "Copy failed!", class: "relative") do
-        div(class: "flex gap-2") do
-          ClipboardSource(class: "min-w-0 flex-1") do
-            Input(type: :text, value: share_url, readonly: true, aria: { label: "RSVP link" })
-          end
-          ClipboardTrigger do
-            Button(type: :button, variant: :outline, class: "gap-1.5") do
-              heroicon "clipboard-document", variant: :outline, options: { class: "size-4" }
-              plain "Copy"
-            end
-          end
-        end
-      end
-      Link(href: share_url, variant: :outline, target: "_blank", rel: "noopener", class: "w-full gap-1.5") do
-        heroicon "arrow-top-right-on-square", variant: :outline, options: { class: "size-4" }
-        plain "Open RSVP Page"
-      end
-    end
-  end
-
   def time_lead_choice(attribute, label)
     label_id = "rsvp_page_#{attribute}_label"
 
@@ -136,8 +109,4 @@ class Views::RsvpPages::Form < Views::Base
 
     @rsvp_page.closes_on&.iso8601
   end
-
-  def shareable? = @rsvp_page.enabled? && @rsvp_page.errors.empty?
-
-  def share_url = "#{@base_url}#{rsvp_path(@rsvp_page.slug)}"
 end

@@ -9,7 +9,7 @@ class RsvpPagesController < ApplicationController
   before_action :set_rsvp_page
 
   def show
-    render Views::RsvpPages::Show.new(form: form_view(@rsvp_page))
+    render show_view(@rsvp_page)
   end
 
   def update
@@ -31,7 +31,11 @@ class RsvpPagesController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [ replace_view(Views::RsvpPages::Form.dom_id, form_view(rsvp_page)), toast_stream(notice) ]
+        render turbo_stream: [
+          replace_view(Views::RsvpPages::Form.dom_id, form_view(rsvp_page)),
+          replace_view(Views::RsvpPages::ShareCard.dom_id, share_card_view(rsvp_page)),
+          toast_stream(notice)
+        ]
       end
       format.html { redirect_to rsvp_page_path, notice: notice }
     end
@@ -47,13 +51,21 @@ class RsvpPagesController < ApplicationController
       end
       format.html do
         flash.now[:alert] = alert
-        render Views::RsvpPages::Show.new(form: form_view(rsvp_page)), status: :unprocessable_content
+        render show_view(rsvp_page), status: :unprocessable_content
       end
     end
   end
 
+  def show_view(rsvp_page)
+    Views::RsvpPages::Show.new(form: form_view(rsvp_page), share_card: share_card_view(rsvp_page))
+  end
+
   def form_view(rsvp_page)
-    Views::RsvpPages::Form.new(rsvp_page: rsvp_page, base_url: canonical_base_url)
+    Views::RsvpPages::Form.new(rsvp_page: rsvp_page)
+  end
+
+  def share_card_view(rsvp_page)
+    Views::RsvpPages::ShareCard.new(rsvp_page: rsvp_page, base_url: canonical_base_url)
   end
 
   def rsvp_page_params
