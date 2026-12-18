@@ -32,6 +32,7 @@ class RsvpPage < ApplicationRecord
   normalizes :slug, with: ->(slug) { slug.parameterize.presence }
 
   before_validation :assign_slug, if: -> { enabled? && slug.blank? }
+  before_validation :assign_suggested_closes_on, if: :switching_on_without_closing_date?
 
   validates :slug, uniqueness: true, length: { maximum: MAXIMUM_SLUG_LENGTH }, allow_nil: true
   validates :ceremony_time_lead_minutes, :reception_time_lead_minutes, inclusion: { in: TIME_LEAD_OPTIONS.keys }
@@ -61,6 +62,15 @@ class RsvpPage < ApplicationRecord
   end
 
   private
+
+  def switching_on_without_closing_date?
+    enabled? && closes_on.nil? && (new_record? || will_save_change_to_enabled?)
+  end
+
+  def assign_suggested_closes_on
+    suggested = suggested_closes_on
+    self.closes_on = suggested if suggested && suggested >= today_in_event_zone
+  end
 
   def today_in_event_zone = Time.current.in_time_zone(event.time_zone).to_date
 

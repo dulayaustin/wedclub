@@ -82,6 +82,17 @@ RSpec.describe RsvpPage do
       travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 21, 0, 0)) { expect(rsvp_page).not_to be_accepting_replies }
     end
 
+    it "closes a month before the event when switched on, unless that day has passed" do
+      travel_to(Time.find_zone("Asia/Manila").local(2026, 12, 19)) do
+        expect(event.create_rsvp_page!(enabled: false).closes_on).to be_nil
+        expect(event.rsvp_page.tap { |rsvp_page| rsvp_page.update!(enabled: true) }.closes_on).to eq(Date.new(2027, 1, 20))
+      end
+
+      travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 25)) do
+        expect(create(:event, account: account, event_date: event_date).create_rsvp_page!(enabled: true).closes_on).to be_nil
+      end
+    end
+
     it "stays open without a closing date" do
       expect(event.create_rsvp_page!(enabled: true, closes_on: nil)).to be_accepting_replies
     end

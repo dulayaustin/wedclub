@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "RSVP page settings", type: :request do
   include Devise::Test::IntegrationHelpers
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { create(:user) }
   let(:account) { create(:account).tap { |record| record.account_users.create!(user: user, owner: true) } }
@@ -12,12 +13,36 @@ RSpec.describe "RSVP page settings", type: :request do
     post account_session_path, params: { account_id: account.id }
   end
 
-  it "suggests a link before the page is switched on, without offering it for sharing" do
+  it "shows only the switch while the page is off, saving it as soon as it changes" do
     get rsvp_page_path
 
     document = Nokogiri::HTML(response.body)
-    expect(document.at_css("#rsvp_page_slug")["value"]).to eq("analovesmiguel-022027")
+    expect(document.at_css("#rsvp-page-form form")["data-controller"].split).to include("inline-save")
+    expect(document.at_css("#rsvp_page_enabled")["data-action"]).to eq("change->inline-save#save")
+    expect(document.css("#rsvp-page-form input:not([type=hidden])").map { |input| input["id"] }).to eq([ "rsvp_page_enabled" ])
+    expect(document.at_css("#rsvp-page-form button[type=submit]")).to be_nil
     expect(document.at_css("input[aria-label='RSVP link']")).to be_nil
+  end
+
+  it "saves each setting as soon as it changes, with the page link locked until unlocked" do
+    event.create_rsvp_page!(enabled: true)
+    get rsvp_page_path
+
+    document = Nokogiri::HTML(response.body)
+    expect(document.at_css("#rsvp_page_closes_on")["data-action"]).to include("change->inline-save#saveLater", "blur->inline-save#savePending")
+    expect(document.at_css("#rsvp_page_collects_contact_details")["data-action"]).to eq("change->inline-save#save")
+    expect(document.css("[data-controller='ruby-ui--toggle-group']").map { |group| group["data-action"] }).to all(eq("click->inline-save#save"))
+
+    slug = document.at_css("#rsvp_page_slug")
+    expect(slug.key?("disabled")).to be(true)
+    expect(slug["data-action"]).to include("change->inline-save#save keydown.enter->inline-save#save:prevent")
+    expect(document.at_css("[data-controller='field-lock'] button[aria-label='Unlock page link']")).to be_present
+
+    patch rsvp_page_path, params: { rsvp_page: { slug: "-" } }, as: :turbo_stream
+    expect(response).to have_http_status(:unprocessable_content)
+    rejected = Nokogiri::HTML(response.body).at_css("template").inner_html
+    expect(Nokogiri::HTML(rejected).at_css("#rsvp_page_slug").key?("disabled")).to be(false)
+    expect(Nokogiri::HTML(rejected).at_css("button[aria-label='Lock page link']")).to be_present
   end
 
   it "switches the page on and shows the link to share" do
@@ -28,6 +53,7 @@ RSpec.describe "RSVP page settings", type: :request do
   end
 
   it "asks guests for contact details unless switched off, explaining why" do
+    event.create_rsvp_page!(enabled: true)
     get rsvp_page_path
 
     document = Nokogiri::HTML(response.body)
@@ -42,6 +68,7 @@ RSpec.describe "RSVP page settings", type: :request do
   end
 
   it "chooses the ceremony and reception times shown to guests" do
+    event.create_rsvp_page!(enabled: true)
     get rsvp_page_path
 
     document = Nokogiri::HTML(response.body)
@@ -62,11 +89,14 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(event.reload.rsvp_page.ceremony_time_lead_minutes).to eq(30)
   end
 
-  it "suggests closing a month before the event and saves the chosen date" do
-    get rsvp_page_path
-    expect(Nokogiri::HTML(response.body).at_css("#rsvp_page_closes_on")["value"]).to eq("2027-01-20")
+  it "closes a month before the event once switched on, and saves the chosen date" do
+    travel_to(Time.utc(2026, 12, 19)) do
+      patch rsvp_page_path, params: { rsvp_page: { enabled: "1" } }, as: :turbo_stream
+    end
+    expect(event.reload.rsvp_page.closes_on).to eq(Date.new(2027, 1, 20))
+    expect(Nokogiri::HTML(Nokogiri::HTML(response.body).at_css("template").inner_html).at_css("#rsvp_page_closes_on")["value"]).to eq("2027-01-20")
 
-    patch rsvp_page_path, params: { rsvp_page: { enabled: "1", closes_on: "2027-02-01" } }, as: :turbo_stream
+    patch rsvp_page_path, params: { rsvp_page: { closes_on: "2027-02-01" } }, as: :turbo_stream
     expect(event.reload.rsvp_page.closes_on).to eq(Date.new(2027, 2, 1))
 
     patch rsvp_page_path, params: { rsvp_page: { closes_on: "" } }, as: :turbo_stream

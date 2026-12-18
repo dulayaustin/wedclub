@@ -8,7 +8,7 @@ class Views::RsvpPages::Show < Views::Base
 
   def view_template
     render Views::Layouts::Sidebar::Event.new(title: "RSVP Settings") do
-      div(class: "grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:has-[#rsvp-page-share-card:empty]:grid-cols-1") do
+      div(class: "grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]") do
         Card do
           CardHeader do
             CardTitle { "RSVP Page" }
