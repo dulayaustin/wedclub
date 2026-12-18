@@ -127,7 +127,7 @@ GEM
     connection_pool (3.0.3)
     countries (8.1.0)
       unaccent (~> 0.3)
-    crass (1.0.8)
+    crass (1.0.10)
     csv (3.3.7)
     cuprite (1.0)
       capybara (~> 3.0)
@@ -146,7 +146,7 @@ GEM
     dotenv (3.2.0)
     drb (2.2.3)
     ed25519 (1.4.0)
-    erb (6.1.0)
+    erb (6.0.7)
     erubi (1.13.1)
     et-orbi (1.4.2)
       tzinfo
@@ -190,7 +190,7 @@ GEM
       actionpack (>= 6.0.0)
       activesupport (>= 6.0.0)
       railties (>= 6.0.0)
-    io-console (0.9.6)
+    io-console (0.9.5)
     irb (1.19.0)
       pp (>= 0.6.0)
       prism (>= 1.3.0)
@@ -292,15 +292,7 @@ GEM
     pp (0.6.4)
       prettyprint
     prettyprint (0.2.1)
-    prism (2.3.0)
-    prism (2.3.0-aarch64-linux-gnu)
-    prism (2.3.0-aarch64-linux-musl)
-    prism (2.3.0-arm-linux-gnu)
-    prism (2.3.0-arm-linux-musl)
-    prism (2.3.0-arm64-darwin)
-    prism (2.3.0-x86_64-darwin)
-    prism (2.3.0-x86_64-linux-gnu)
-    prism (2.3.0-x86_64-linux-musl)
+    prism (1.9.0)
     propshaft (1.3.2)
       actionpack (>= 7.0.0)
       activesupport (>= 7.0.0)
@@ -356,7 +348,7 @@ GEM
       zeitwerk (~> 2.6)
     rainbow (3.1.1)
     rake (13.4.2)
-    rbs (4.3.0)
+    rbs (4.2.0)
       logger
       prism (>= 1.6.0)
       tsort
@@ -369,8 +361,8 @@ GEM
       prism
       zeitwerk
     regexp_parser (2.13.4)
-    reline (0.8.0)
-      io-console (~> 0.9)
+    reline (0.7.0)
+      io-console (~> 0.5)
     resend (1.24.0)
       base64
       httparty (>= 0.22.0)
@@ -408,11 +400,9 @@ GEM
       rubocop-ast (>= 1.49.0, < 2.0)
       ruby-progressbar (~> 1.7)
       unicode-display_width (>= 2.4.0, < 4.0)
-    rubocop-ast (1.54.0)
-      ast (~> 2.4)
+    rubocop-ast (1.49.0)
       parser (>= 3.3.7.2)
-      prism (>= 1.7)
-      racc
+      prism (~> 1.7)
     rubocop-performance (1.26.1)
       lint_roller (~> 1.1)
       rubocop (>= 1.75.0, < 2.0)
