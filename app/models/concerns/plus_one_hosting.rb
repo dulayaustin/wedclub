@@ -14,6 +14,7 @@ module PlusOneHosting
     delegate :first_name, :last_name, to: :plus_one, prefix: true, allow_nil: true
 
     before_validation :prepare_plus_one, unless: :plus_one_of_id?
+    validate :attends_only_with_guest, if: :plus_one_of
     after_save :forget_removed_plus_one
   end
 
@@ -23,6 +24,10 @@ module PlusOneHosting
 
   def plus_one_last_name=(name)
     assign_plus_one_name(:last_name, name)
+  end
+
+  def plus_one_rsvp_status=(status)
+    @plus_one_rsvp_status = status.presence
   end
 
   def plus_one_full_name = plus_one&.full_name.to_s.squish
@@ -42,10 +47,21 @@ module PlusOneHosting
     return plus_one.mark_for_destruction if !allow_plus_one? || plus_one_full_name.blank?
 
     plus_one.event = event
-    plus_one.rsvp_status = rsvp_status
+    plus_one.rsvp_status = @plus_one_rsvp_status || plus_one_rsvp_status_following_guest
+  end
+
+  def plus_one_rsvp_status_following_guest
+    return rsvp_status if plus_one.new_record? || !rsvp_attending? || plus_one.rsvp_no_reply?
+
+    plus_one.rsvp_status
+  end
+
+  def attends_only_with_guest
+    errors.add(:rsvp_status, "can't be attending without their guest") if rsvp_attending? && !plus_one_of.rsvp_attending?
   end
 
   def forget_removed_plus_one
+    @plus_one_rsvp_status = nil
     association(:plus_one).reset if plus_one&.destroyed?
   end
 end

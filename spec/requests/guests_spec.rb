@@ -203,8 +203,8 @@ RSpec.describe "Guests", type: :request do
       plus_one_row = document.at_css("##{Views::Guests::Row.plus_one_dom_id(with_plus_one)}")
       expect(guest_row.at_css("[aria-label='Has a plus one']").text).to eq("+1")
       expect(guest_row.text).to include("Plus one: No reply yet")
-      expect(plus_one_row.text.squish).to be_empty
-      expect(plus_one_row.at_css("[role='img']")).to be_nil
+      expect(plus_one_row.css("[role='img']").map { |icon| icon["aria-label"] }).to eq([ "Plus one" ])
+      expect(plus_one_row.css("td").map { |cell| cell.text.squish }.reject(&:empty?)).to eq([ "Plus one of #{with_plus_one.full_name}" ])
       expect(document.at_css("##{Views::Guests::Row.dom_id(without_plus_one)} [aria-label='Has a plus one']")).to be_nil
     end
 
@@ -260,7 +260,7 @@ RSpec.describe "Guests", type: :request do
 
       plus_one_row = Nokogiri::HTML(response.body).at_css("##{Views::Guests::Row.plus_one_dom_id(with_plus_one)}")
       expect(plus_one_row.text).to include("Leo Cruz")
-      expect(plus_one_row.at_css("[role='img']")["aria-label"]).to eq("Attending")
+      expect(plus_one_row.at_css("button[aria-pressed='true']")["aria-label"]).to eq("Attending")
     end
 
     it "does not overwrite a reply that arrived while the form was open" do

@@ -25,6 +25,8 @@ class Views::Guests::Row < Views::Base
       active_classes: "bg-muted text-muted-foreground hover:bg-muted hover:text-muted-foreground")
   ].freeze
 
+  PLUS_ONE_RSVP_OPTIONS = RSVP_OPTIONS.reject { |option| option.status == "no_reply" }.freeze
+
   def initialize(guest:, reorderable: false)
     @guest = guest
     @reorderable = reorderable
@@ -73,17 +75,29 @@ class Views::Guests::Row < Views::Base
   def render_plus_one_row
     TableRow(
       id: self.class.plus_one_dom_id(@guest),
-      data: { sortable_companion_of: @guest.id },
-      class: "hover:bg-transparent"
+      data: { sortable_companion_of: @guest.id }
     ) do
       TableCell(class: "w-px")
       TableCell(class: "w-px align-middle") do
-        div(class: "flex justify-end") { render_plus_one_rsvp_icon }
+        div(class: [ "flex", limited_access? ? "justify-end" : "justify-start" ]) { render_plus_one_rsvp }
       end
       TableCell { render_plus_one_first_name }
       TableCell(class: "hidden lg:table-cell") { render_plus_one_last_name }
       5.times { TableCell(class: "hidden lg:table-cell") }
       TableCell
+    end
+  end
+
+  def plus_one_marker
+    Tooltip do
+      TooltipTrigger do
+        span(
+          role: "img",
+          aria: { label: "Plus one" },
+          class: "inline-flex size-6 shrink-0 items-center justify-center text-muted-foreground"
+        ) { heroicon "user-plus", variant: :outline, options: { class: "size-4" } }
+      end
+      TooltipContent { "Plus one of #{@guest.full_name}" }
     end
   end
 
@@ -101,6 +115,30 @@ class Views::Guests::Row < Views::Base
       plain @guest.plus_one_last_name
     elsif @guest.rsvp_no_reply?
       Skeleton(class: "h-4 w-28", aria: { hidden: "true" })
+    end
+  end
+
+  def render_plus_one_rsvp
+    if limited_access?
+      div(class: "flex items-center gap-0.5") do
+        render_plus_one_rsvp_icon
+        plus_one_marker
+      end
+    else
+      div(class: "flex items-center") do
+        @guest.plus_one_full_name.present? ? render_plus_one_rsvp_control : render_plus_one_rsvp_slots
+        plus_one_marker
+      end
+    end
+  end
+
+  def render_plus_one_rsvp_slots
+    div(class: "inline-flex items-center gap-0.5 rounded-md border border-transparent p-0.5") do
+      PLUS_ONE_RSVP_OPTIONS.each do |option|
+        span(class: "inline-flex size-6 items-center justify-center") do
+          render_plus_one_rsvp_icon if plus_one_rsvp_option == option
+        end
+      end
     end
   end
 
@@ -247,7 +285,24 @@ class Views::Guests::Row < Views::Base
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch")
 
-      RSVP_OPTIONS.each { |option| render_rsvp_button(option) }
+      RSVP_OPTIONS.each { |option| render_rsvp_button(option, guest: @guest, field: "rsvp_status") }
+    end
+  end
+
+  def render_plus_one_rsvp_control
+    Form(action: guest_path(@guest), method: :post,
+         class: "inline-flex items-center gap-0.5 rounded-md border border-input p-0.5") do
+      input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
+      input(type: :hidden, name: "_method", value: "patch")
+
+      PLUS_ONE_RSVP_OPTIONS.each do |option|
+        render_rsvp_button(
+          option,
+          guest: @guest.plus_one,
+          field: "plus_one_rsvp_status",
+          disabled: option.status == "attending" && !@guest.rsvp_attending?
+        )
+      end
     end
   end
 
@@ -262,12 +317,12 @@ class Views::Guests::Row < Views::Base
           class: [ "inline-flex size-8 items-center justify-center rounded-md border border-input", option.active_classes ]
         ) { heroicon option.icon, variant: :outline, options: { class: "size-4" } }
       end
-      render_rsvp_tooltip(option, active: true)
+      render_rsvp_tooltip(option, guest: @guest, active: true)
     end
   end
 
-  def render_rsvp_button(option)
-    active = @guest.rsvp_status == option.status
+  def render_rsvp_button(option, guest:, field:, disabled: false)
+    active = guest.rsvp_status == option.status
 
     Tooltip do
       TooltipTrigger do
@@ -276,8 +331,9 @@ class Views::Guests::Row < Views::Base
           variant: :ghost,
           size: :sm,
           icon: true,
-          name: "guest[rsvp_status]",
+          name: "guest[#{field}]",
           value: option.status,
+          disabled: disabled,
           aria: { label: option.label, pressed: active.to_s },
           class: [
             "rounded",
@@ -285,16 +341,16 @@ class Views::Guests::Row < Views::Base
           ]
         ) { heroicon option.icon, variant: :outline, options: { class: "size-4" } }
       end
-      render_rsvp_tooltip(option, active: active)
+      render_rsvp_tooltip(option, guest: guest, active: active)
     end
   end
 
-  def render_rsvp_tooltip(option, active:)
+  def render_rsvp_tooltip(option, guest:, active:)
     TooltipContent(class: "px-2.5 py-1.5") do
       div(class: "text-xs font-medium") { active ? option.state : option.action }
-      if active && @guest.rsvp_at
+      if active && guest.rsvp_at
         div(class: "text-xs text-muted-foreground") do
-          "Replied #{format_event_datetime(@guest.rsvp_at, zone: @guest.time_zone)}"
+          "Replied #{format_event_datetime(guest.rsvp_at, zone: @guest.time_zone)}"
         end
       end
     end

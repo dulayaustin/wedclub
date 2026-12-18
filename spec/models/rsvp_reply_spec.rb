@@ -59,12 +59,27 @@ RSpec.describe RsvpReply do
       expect(incomplete_reply.errors.attribute_names).to eq([ :plus_one_last_name ])
     end
 
-    it "saves the plus-one, then clears them when the guest later declines" do
-      reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
-      expect(guest.reload).to have_attributes(plus_one_full_name: "Leo Cruz")
+    it "keeps a plus-one as declined when the guest declines or comes alone" do
+      %w[declined attending].each do |answer|
+        reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
 
-      reply(rsvp_status: "declined", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
-      expect(guest.reload).to have_attributes(plus_one_full_name: "")
+        reply(rsvp_status: answer, plus_one_answer: "declined").save
+        expect(guest.reload).to have_attributes(rsvp_status: answer, plus_one_full_name: "Leo Cruz")
+        expect(guest.plus_one).to be_rsvp_declined
+      end
+    end
+
+    it "does not create a plus-one for a guest who comes alone" do
+      expect(reply(rsvp_status: "attending", plus_one_answer: "declined").save).to be(true)
+      expect(guest.reload.plus_one).to be_nil
+    end
+
+    it "brings a declined plus-one back when the guest replies again with them" do
+      reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
+      guest.update!(plus_one_rsvp_status: "declined")
+
+      reply(rsvp_status: "attending", plus_one_answer: "attending", plus_one_first_name: "Leo", plus_one_last_name: "Cruz").save
+      expect(guest.reload.plus_one).to be_rsvp_attending
     end
   end
 end
