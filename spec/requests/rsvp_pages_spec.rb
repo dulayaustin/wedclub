@@ -42,6 +42,34 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(event.reload.rsvp_page).not_to be_enabled
   end
 
+  it "gives each setting its own form and refreshes only the setting that was saved" do
+    event.create_rsvp_page!(enabled: true)
+    get rsvp_page_path
+
+    forms = Nokogiri::HTML(response.body).css("#rsvp-page-form form")
+    expect(forms.map { |form| form["id"] }).to eq(Views::RsvpPages::Setting::ATTRIBUTES.map { |attribute| Views::RsvpPages::Setting.dom_id(attribute) })
+    expect(forms.map { |form| form.css("[name^='rsvp_page[']").map { |input| input["name"] }.uniq.size }).to all(eq(1))
+
+    stream_targets = -> { Nokogiri::HTML(response.body).css("turbo-stream[action=replace]").map { |stream| stream["target"] } }
+
+    patch rsvp_page_path, params: { rsvp_page: { closes_on: "2027-01-15" } }, as: :turbo_stream
+    expect(stream_targets.call).to eq([ Views::RsvpPages::Setting.dom_id(:closes_on), Views::RsvpPages::ShareCard.dom_id ])
+
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "0" } }, as: :turbo_stream
+    expect(stream_targets.call).to eq([ Views::RsvpPages::Form.dom_id, Views::RsvpPages::ShareCard.dom_id ])
+  end
+
+  it "refreshes the whole form when a save fails on another setting, so its error shows" do
+    event.create_rsvp_page!(enabled: true, closes_on: Date.new(2027, 1, 20))
+    travel_to(Time.find_zone("Asia/Manila").local(2027, 1, 21, 9))
+
+    patch rsvp_page_path, params: { rsvp_page: { collects_contact_details: "0" } }, as: :turbo_stream
+
+    expect(response).to have_http_status(:unprocessable_content)
+    rendered = Nokogiri::HTML(Nokogiri::HTML(response.body).at_css("turbo-stream[action=replace][target='#{Views::RsvpPages::Form.dom_id}'] template").inner_html)
+    expect(rendered.at_css("#rsvp_page_closes_on").ancestors("[data-controller~='ruby-ui--form-field']").first.text).to include("has already passed")
+  end
+
   it "saves each setting as soon as it changes, with the page link locked until unlocked" do
     event.create_rsvp_page!(enabled: true)
     get rsvp_page_path

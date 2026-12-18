@@ -14,9 +14,9 @@ class RsvpPagesController < ApplicationController
 
   def update
     if save_rsvp_page
-      respond_with_updated(@rsvp_page)
+      respond_with_updated(@rsvp_page, attribute: submitted_attribute)
     else
-      respond_with_form_error(@rsvp_page, alert: "Could not update RSVP settings.")
+      respond_with_form_error(@rsvp_page, attribute: submitted_attribute, alert: "Could not update RSVP settings.")
     end
   end
 
@@ -36,13 +36,13 @@ class RsvpPagesController < ApplicationController
     @rsvp_page.update(rsvp_page_params)
   end
 
-  def respond_with_updated(rsvp_page)
+  def respond_with_updated(rsvp_page, attribute:)
     notice = "RSVP settings updated."
 
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
-          replace_view(Views::RsvpPages::Form.dom_id, form_view(rsvp_page)),
+          settings_stream(rsvp_page, attribute),
           replace_view(Views::RsvpPages::ShareCard.dom_id, share_card_view(rsvp_page)),
           toast_stream(notice)
         ]
@@ -51,11 +51,11 @@ class RsvpPagesController < ApplicationController
     end
   end
 
-  def respond_with_form_error(rsvp_page, alert:)
+  def respond_with_form_error(rsvp_page, attribute:, alert:)
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
-          replace_view(Views::RsvpPages::Form.dom_id, form_view(rsvp_page)),
+          settings_stream(rsvp_page, attribute),
           toast_stream(alert, variant: :error)
         ], status: :unprocessable_content
       end
@@ -63,6 +63,14 @@ class RsvpPagesController < ApplicationController
         flash.now[:alert] = alert
         render show_view(rsvp_page), status: :unprocessable_content
       end
+    end
+  end
+
+  def settings_stream(rsvp_page, attribute)
+    if attribute.nil? || attribute == :enabled || (rsvp_page.errors.attribute_names - [ attribute ]).any?
+      replace_view(Views::RsvpPages::Form.dom_id, form_view(rsvp_page))
+    else
+      replace_view(Views::RsvpPages::Setting.dom_id(attribute), Views::RsvpPages::Setting.new(rsvp_page: rsvp_page, attribute: attribute))
     end
   end
 
@@ -78,9 +86,18 @@ class RsvpPagesController < ApplicationController
     Views::RsvpPages::ShareCard.new(rsvp_page: rsvp_page, base_url: canonical_base_url)
   end
 
+  def submitted_attribute
+    submitted = setting_params.keys.map(&:to_sym)
+    submitted.first if submitted.one?
+  end
+
+  def setting_params
+    params.expect(rsvp_page: [ :enabled, :closes_on, :collects_contact_details, :slug, *TIME_LEAD_ATTRIBUTES ])
+  end
+
   def rsvp_page_params
-    permitted = params.expect(rsvp_page: [ :enabled, :closes_on, :collects_contact_details, :slug, *TIME_LEAD_ATTRIBUTES ])
-    TIME_LEAD_ATTRIBUTES.each { |attribute| permitted.delete(attribute) if permitted[attribute].blank? }
-    permitted
+    setting_params.tap do |permitted|
+      TIME_LEAD_ATTRIBUTES.each { |attribute| permitted.delete(attribute) if permitted[attribute].blank? }
+    end
   end
 end
