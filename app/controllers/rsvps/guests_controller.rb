@@ -8,12 +8,12 @@ class Rsvps::GuestsController < ApplicationController
   ALREADY_REPLIED_ALERT = "We already have your RSVP."
 
   before_action :set_guest
-  before_action :require_no_reply
+  before_action :require_no_reply, only: :update
 
   rate_limit to: 30, within: 10.minutes, by: -> { rate_limit_key }, only: :update, with: -> { respond_with_rate_limited }
 
   def edit
-    render show_view(form_view(RsvpReply.new(guest: @guest)))
+    render show_view(@guest.replied? ? already_replied_view : form_view(RsvpReply.new(guest: @guest)))
   end
 
   def update
@@ -87,16 +87,14 @@ class Rsvps::GuestsController < ApplicationController
   end
 
   def respond_with_already_replied
-    status = request.get? ? :ok : :conflict
-
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           replace_view(Views::Rsvps::Panel.dom_id, Views::Rsvps::Panel.new(content: already_replied_view)),
           toast_stream(ALREADY_REPLIED_ALERT, variant: :error)
-        ], status: status
+        ], status: :conflict
       end
-      format.html { render show_view(already_replied_view), status: status }
+      format.html { render show_view(already_replied_view), status: :conflict }
     end
   end
 
