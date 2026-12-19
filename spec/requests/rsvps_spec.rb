@@ -17,7 +17,13 @@ RSpec.describe "Public RSVP page", type: :request do
 
   def document = Nokogiri::HTML(response.body)
 
-  def result_names = document.css("##{Views::Rsvps::Search.results_dom_id} li").map { |item| item.text.squish }
+  def result_names = document.css("##{Views::Rsvps::Search.results_dom_id} li [data-guest-name]").map { |item| item.text.squish }
+
+  def result_lines
+    document.css("##{Views::Rsvps::Search.results_dom_id} li").map do |item|
+      item.css("span.block").map { |line| line.text.squish.downcase }
+    end
+  end
 
   describe "GET /rsvp/:slug" do
     it "shows the event and its venues without signing in" do
@@ -113,6 +119,7 @@ RSpec.describe "Public RSVP page", type: :request do
       get rsvp_path(event.rsvp_page.slug), params: { q: "josefina" }
 
       expect(result_names).to eq([ "Josefina O'Keefe" ])
+      expect(result_lines).to eq([ [ "josefina o'keefe", "1 seat" ] ])
       expect(response.body).not_to include("private@example.com")
     end
 
@@ -135,7 +142,9 @@ RSpec.describe "Public RSVP page", type: :request do
 
       get rsvp_path(event.rsvp_page.slug), params: { q: "maria" }
 
-      expect(result_names.map(&:downcase)).to contain_exactly("maria santosreyes family", "maria santos college friends", "maria zamora")
+      expect(result_lines).to contain_exactly(
+        [ "maria santos", "1 seat", "reyes family" ], [ "maria santos", "1 seat", "college friends" ], [ "maria zamora", "1 seat" ]
+      )
     end
 
     it "does not offer a plus-one as someone who can reply" do
@@ -181,8 +190,32 @@ RSpec.describe "Public RSVP page", type: :request do
   end
 
   describe "GET /rsvp/:slug/guests/:token/edit" do
+    it "shows how many seats are reserved, counting an allowed plus-one" do
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.at_css("##{Views::Rsvps::Form.dom_id}").text).to include("We reserve 1 seat for you")
+
+      guest.update!(allow_plus_one: true)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.at_css("##{Views::Rsvps::Form.dom_id}").text).to include("We reserve 2 seats for you")
+    end
+
+    it "asks for attendance with Attending and Not Attending buttons" do
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+
+      answers = document.css("label:has(input[name='rsvp_reply[rsvp_status]'])").map { |answer_label| answer_label.text.strip }
+      expect(answers).to eq([ "Attending", "Not Attending" ])
+      expect(document.at_css("#rsvp-reply-rsvp-status-question").text).to eq("See you on February 20, 2027?")
+      expect(document.at_css("#rsvp-reply-rsvp-status-invitation").text)
+        .to eq("Please let us know if you'll be celebrating with us on our special day.")
+
+      event.update!(event_date: nil)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.at_css("#rsvp-reply-rsvp-status-question").text).to eq("Will you celebrate with us?")
+      expect(document.at_css("button[data-action='rsvp-answer#change']").text.strip).to eq("Change answer")
+    end
+
     it "does not reveal the stored details" do
-      guest.update!(rsvp_status: :attending, phone: "+63 917 555 0000")
+      guest.update!(phone: "+63 917 555 0000")
 
       get edit_rsvp_guest_path(event.rsvp_page.slug, token)
 
@@ -191,9 +224,21 @@ RSpec.describe "Public RSVP page", type: :request do
       expect(document.css("input[type='radio'][checked]")).to be_empty
     end
 
-    it "only asks for an email and phone when the page collects them" do
+    it "shows a thank-you instead of the form once the guest has replied, without revealing the answer" do
+      guest.update!(rsvp_status: :declined)
+
       get edit_rsvp_guest_path(event.rsvp_page.slug, token)
-      expect(document.css("[name='rsvp_reply[email]'], [name='rsvp_reply[phone]']").size).to eq(2)
+
+      expect(response).to have_http_status(:ok)
+      expect(document.at_css("##{Views::Rsvps::Form.dom_id}")).to be_nil
+      expect(document.text).to include("Thank you, Josefina!", "We already have your RSVP.", "please let the couple know directly")
+      expect(document.text).not_to include("not attending", "can't make it", "Reply for another guest")
+    end
+
+    it "only asks for an email when the page collects it, and never for a phone" do
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.css("[name='rsvp_reply[email]']").size).to eq(1)
+      expect(document.css("[name='rsvp_reply[phone]']")).to be_empty
 
       event.rsvp_page.update!(collects_contact_details: false)
       get edit_rsvp_guest_path(event.rsvp_page.slug, token)
@@ -230,14 +275,31 @@ RSpec.describe "Public RSVP page", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(%(target="#{Views::Rsvps::Panel.dom_id}"), 'action="toast"')
+      expect(response.body).not_to include("Reply for another guest")
       expect(guest.reload).to have_attributes(rsvp_status: "attending", email: "new@example.com")
     end
 
-    it "lets the guest change their answer" do
+    it "refuses a second reply for the same guest" do
       guest.update!(rsvp_status: :attending)
-      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "declined" } }
 
-      expect(response).to redirect_to(rsvp_path(event.rsvp_page.slug))
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "declined" } }, as: :turbo_stream
+      expect(response).to have_http_status(:conflict)
+      expect(response.body).to include(%(target="#{Views::Rsvps::Panel.dom_id}"), "We already have your RSVP.", 'action="toast"')
+
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "declined" } }
+      expect(response).to have_http_status(:conflict)
+      expect(guest.reload).to be_rsvp_attending
+    end
+
+    it "refuses a reply when another one lands first" do
+      allow_any_instance_of(RsvpReply).to receive(:valid?).and_wrap_original do |original_method, *arguments|
+        guest.update_column(:rsvp_status, Guest.rsvp_statuses[:declined]) if guest.reload.rsvp_no_reply?
+        original_method.call(*arguments)
+      end
+
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:conflict)
       expect(guest.reload).to be_rsvp_declined
     end
 

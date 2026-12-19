@@ -72,7 +72,8 @@ class Views::Rsvps::Search < Views::Base
             data: { turbo_frame: Views::Rsvps::Panel.dom_id, turbo_prefetch: "false" }
           ) do
             span(class: "min-w-0 break-words") do
-              span(class: "block font-medium") { guest.full_name }
+              span(class: "block font-medium", data: { guest_name: "" }) { guest.full_name }
+              span(class: "block text-sm text-muted-foreground") { guest.reserved_seats_label }
               if (group_name = @search.group_name_for(guest))
                 span(class: "block text-sm text-muted-foreground") { group_name }
               end

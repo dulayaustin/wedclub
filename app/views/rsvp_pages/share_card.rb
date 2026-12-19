@@ -15,6 +15,10 @@ class Views::RsvpPages::ShareCard < Views::Base
       Card do
         CardHeader do
           CardTitle { "Share this link with your guests" }
+          CardDescription do
+            "Add it as a button or link on your invitations, such as your Canva designs or a personalized website, " \
+              "so guests can reply in one tap."
+          end
         end
         CardContent(class: "space-y-3") do
           render_copy_field

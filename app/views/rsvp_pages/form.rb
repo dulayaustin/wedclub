@@ -9,13 +9,13 @@ class Views::RsvpPages::Form < Views::Base
 
   def view_template
     div(id: self.class.dom_id, class: "space-y-4") do
+      render_setting(:slug)
       render_setting(:enabled)
       next unless @rsvp_page.enabled?
 
       render_setting(:closes_on)
       render_setting(:collects_contact_details)
       render_time_lead_settings
-      render_setting(:slug)
     end
   end
 
