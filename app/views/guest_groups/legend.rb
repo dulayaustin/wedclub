@@ -24,8 +24,28 @@ class Views::GuestGroups::Legend < Views::Base
 
   def render_actions
     div(class: "flex shrink-0 items-center gap-0.5 bg-background px-1") do
+      add_guest_sheet
       edit_sheet
       delete_dialog
+    end
+  end
+
+  def add_guest_sheet
+    render Views::Shared::SheetFrame.new(
+      frame_id: Views::GuestGroups::AddGuestPanel.frame_id(@guest_group),
+      src:      guest_group_guests_path(@guest_group),
+      title:    "Add Guest to #{@guest_group.name}"
+    ) do
+      SheetTrigger do
+        Tooltip do
+          TooltipTrigger do
+            Button(variant: :ghost, size: :sm, icon: true, class: "size-7", aria: { label: "Add guest to group #{@guest_group.name}" }) do
+              heroicon "plus", variant: :outline, options: { class: "size-4" }
+            end
+          end
+          TooltipContent { "Add guest" }
+        end
+      end
     end
   end
 

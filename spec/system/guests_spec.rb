@@ -377,6 +377,33 @@ RSpec.describe "Guests", type: :system do
       expect(page).to have_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)} ##{Views::Guests::Row.dom_id(guest)}")
       expect(page).to have_no_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)} tr[data-sortable-placeholder]", visible: true)
     end
+
+    it "adds an existing guest to a group from the group's add guest sheet" do
+      guest_group = create(:guest_group, event: event, name: "Santos Family")
+      visit guests_path
+
+      click_button "Add guest to group Santos Family"
+      fill_in Views::GuestGroups::AddGuestPanel.search_input_dom_id(guest_group), with: "Santos"
+      within("##{Views::GuestGroups::GuestSearchResults.row_dom_id(guest)}") { click_button "Add Ana Santos to Santos Family" }
+
+      wait_until { guest.reload.guest_group == guest_group }
+      expect(page).to have_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)} ##{Views::Guests::Row.dom_id(guest)}")
+    end
+
+    it "adds a new guest to a group with the group already picked" do
+      guest_group = create(:guest_group, event: event, name: "Santos Family")
+      visit guests_path
+
+      click_button "Add guest to group Santos Family"
+      click_button "New guest"
+      fill_in "guest_first_name", with: "Bea"
+      fill_in "guest_last_name", with: "Reyes"
+      within("form##{Views::Guests::Form.dom_id(Guest.new)}") { click_button "Add Guest" }
+
+      new_guest = wait_until { event.guests.find_by(first_name: "Bea", last_name: "Reyes") }
+      expect(new_guest.guest_group).to eq(guest_group)
+      expect(page).to have_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)} ##{Views::Guests::Row.dom_id(new_guest)}")
+    end
   end
 
   describe "reordering by drag and drop", js: true do

@@ -74,7 +74,9 @@ Rails.application.routes.draw do
     resource :entourage_tags, only: [ :show, :edit, :update ], module: :guests
   end
   resource :rsvp_page, only: [ :show, :update ]
-  resources :guest_groups, only: [ :new, :edit, :create, :update, :destroy ]
+  resources :guest_groups, only: [ :new, :edit, :create, :update, :destroy ] do
+    resources :guests, only: [ :index, :update ], module: :guest_groups
+  end
   resources :guest_categories, only: [ :new, :edit, :create, :update, :destroy ]
   resources :entourage_tags, only: [ :new, :edit, :create, :update, :destroy ] do
     resource :color, only: [ :edit, :update ], module: :entourage_tags
