@@ -45,6 +45,18 @@ RSpec.describe RsvpPage do
     expect(build(:rsvp_page, slug: "x" * (described_class::MAXIMUM_SLUG_LENGTH + 1))).to be_invalid
   end
 
+  it "keeps the link fixed while open, and lets it change while switched off" do
+    event = create(:event, account: account, event_date: event_date)
+    rsvp_page = event.create_rsvp_page!(slug: "ana")
+
+    expect(rsvp_page.update(slug: "ana-miguel")).to be(true)
+    expect(rsvp_page.update(enabled: true, slug: "ana-miguel-2")).to be(true)
+    expect(rsvp_page.update(slug: "ana-miguel-3")).to be(false)
+    expect(rsvp_page.errors[:slug]).to include("can't be changed while online RSVPs are on. Switch them off first.")
+    expect(rsvp_page.reload.slug).to eq("ana-miguel-2")
+    expect(rsvp_page.update(enabled: false, slug: "ana-miguel-3")).to be(true)
+  end
+
   it "goes away with its event" do
     event = create(:event, :with_open_rsvp_page)
 

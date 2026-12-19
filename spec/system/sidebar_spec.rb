@@ -54,7 +54,7 @@ RSpec.describe "Event sidebar", type: :system do
       button_for("Guests").click
 
       expect(page).to have_css("[role=menuitem]", text: "List")
-      expect(page).to have_css("[role=menuitem]", text: "RSVP Settings")
+      expect(page).to have_css("[role=menuitem]", text: "RSVP", exact_text: true)
       expect(page).to have_current_path(event_path(event))
 
       find("[role=menuitem]", text: "List").click
@@ -65,7 +65,7 @@ RSpec.describe "Event sidebar", type: :system do
       button_for("Guests").click
       expect(page).to have_css("[role=menuitem][aria-current=page]", text: "List")
 
-      find("[role=menuitem]", text: "RSVP Settings").click
+      find("[role=menuitem]", text: "RSVP", exact_text: true).click
       expect(page).to have_current_path(rsvp_page_path)
     end
 
@@ -188,7 +188,7 @@ RSpec.describe "Event sidebar", type: :system do
 
       click_button "Guests"
       expect(page).to have_link("List", exact: true)
-      expect(page).to have_link("RSVP Settings")
+      expect(page).to have_link("RSVP", exact: true)
       expect(page).to have_current_path(event_path(event))
 
       click_button "Guests"

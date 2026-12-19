@@ -12,17 +12,15 @@ class RsvpReply
 
   attribute :rsvp_status, :string
   attribute :email, :string
-  attribute :phone, :string
   attribute :plus_one_answer, :string
   attribute :plus_one_first_name, :string
   attribute :plus_one_last_name, :string
 
   normalizes :email, with: ->(email) { email.strip.downcase.presence }
-  normalizes :phone, :plus_one_first_name, :plus_one_last_name, with: ->(value) { value.squish.presence }
+  normalizes :plus_one_first_name, :plus_one_last_name, with: ->(value) { value.squish.presence }
 
   validates :rsvp_status, inclusion: { in: ANSWERS, message: "Please choose an answer" }
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true, if: :contact_details_requested?
-  validates :phone, length: { maximum: Guest::MAXIMUM_PHONE_LENGTH }, if: :contact_details_requested?
   validates :plus_one_answer, inclusion: { in: ANSWERS, message: "Please choose an answer" }, if: :plus_one_offered?
   validates :plus_one_first_name, :plus_one_last_name,
             presence: true, length: { maximum: MAXIMUM_NAME_LENGTH }, if: :bringing_plus_one?
@@ -51,7 +49,7 @@ class RsvpReply
   end
 
   def contact_attributes
-    contact_details_requested? ? { email: email, phone: phone }.compact : {}
+    contact_details_requested? ? { email: email }.compact : {}
   end
 
   def plus_one_attributes

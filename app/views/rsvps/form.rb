@@ -53,13 +53,12 @@ class Views::Rsvps::Form < Views::Base
   end
 
   def render_contact_fields
-    div(class: "hidden space-y-4 supports-[not_selector(:has(*))]:block group-has-[#rsvp-status-attending:checked]/reply:block") do
+    div(class: "hidden supports-[not_selector(:has(*))]:block group-has-[#rsvp-status-attending:checked]/reply:block") do
       FormField do
         FormFieldLabel(for: "rsvp_reply_email") { "Email Address" }
         Input(id: "rsvp_reply_email", type: :text, inputmode: "email", autocapitalize: "none", name: "rsvp_reply[email]", value: @reply.email.to_s, autocomplete: "email")
         FormFieldError { @reply.errors[:email].first }
       end
-      render Views::Shared::PhoneField.new(record: @reply, parent_param: "rsvp_reply", label: "Phone")
     end
   end
 

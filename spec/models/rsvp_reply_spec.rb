@@ -5,21 +5,21 @@ RSpec.describe RsvpReply do
 
   def reply(**attributes) = described_class.new(guest: guest, **attributes)
 
-  it "saves the answer and contact details on the guest" do
-    expect(reply(rsvp_status: "attending", email: " ANA@Example.com ", phone: "+63 917 123 4567").save).to be(true)
+  it "saves the answer and email on the guest, leaving the phone alone" do
+    expect(reply(rsvp_status: "attending", email: " ANA@Example.com ").save).to be(true)
 
-    expect(guest.reload).to have_attributes(rsvp_status: "attending", email: "ana@example.com", phone: "+63 917 123 4567")
+    expect(guest.reload).to have_attributes(rsvp_status: "attending", email: "ana@example.com", phone: "+63 917 000 0000")
     expect(guest.rsvp_at).to be_present
   end
 
   it "keeps the stored contact details when they are left blank" do
-    reply(rsvp_status: "declined", email: "", phone: "").save
+    reply(rsvp_status: "declined", email: "").save
 
     expect(guest.reload).to have_attributes(rsvp_status: "declined", email: "old@example.com", phone: "+63 917 000 0000")
   end
 
   it "ignores contact details when declining, even invalid ones" do
-    expect(reply(rsvp_status: "declined", email: "nope", phone: "1" * 50).save).to be(true)
+    expect(reply(rsvp_status: "declined", email: "nope").save).to be(true)
 
     expect(guest.reload).to have_attributes(rsvp_status: "declined", email: "old@example.com", phone: "+63 917 000 0000")
   end
@@ -45,10 +45,10 @@ RSpec.describe RsvpReply do
     expect(reply(rsvp_status: "attending").collects_contact_details?).to be(true)
   end
 
-  it "ignores contact details, even invalid ones, when the page does not collect them" do
+  it "ignores the email, even an invalid one, when the page does not collect it" do
     guest.event.create_rsvp_page!(enabled: false, collects_contact_details: false)
 
-    expect(reply(rsvp_status: "attending", email: "nope", phone: "1" * 50).save).to be(true)
+    expect(reply(rsvp_status: "attending", email: "nope").save).to be(true)
     expect(guest.reload).to have_attributes(rsvp_status: "attending", email: "old@example.com", phone: "+63 917 000 0000")
   end
 

@@ -17,7 +17,6 @@ RSpec.describe "Public RSVP page", type: :system, js: true do
 
     choose "Yes, joyfully accept"
     fill_in "Email Address", with: "josefina@example.com"
-    fill_in "Phone", with: "917 123 4567"
     choose "Yes, I'm bringing a plus-one"
     fill_in "Plus-One First Name", with: "Leo"
     click_button "Send RSVP"
@@ -29,7 +28,7 @@ RSpec.describe "Public RSVP page", type: :system, js: true do
 
     expect(page).to have_content("We can't wait to celebrate with you and Leo Cruz.")
     expect(guest.reload).to have_attributes(
-      rsvp_status: "attending", email: "josefina@example.com", phone: "+63 917 123 4567",
+      rsvp_status: "attending", email: "josefina@example.com",
       plus_one_full_name: "Leo Cruz"
     )
   end
@@ -44,7 +43,6 @@ RSpec.describe "Public RSVP page", type: :system, js: true do
     choose "No, regretfully decline"
 
     expect(page).to have_no_field("Email Address")
-    expect(page).to have_no_field("Phone")
 
     click_button "Send RSVP"
 

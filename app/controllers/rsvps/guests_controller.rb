@@ -89,7 +89,7 @@ class Rsvps::GuestsController < ApplicationController
   def rsvp_slug = params[:rsvp_slug]
 
   def reply_params
-    params.expect(rsvp_reply: [ :rsvp_status, :email, :phone, :plus_one_answer, :plus_one_first_name, :plus_one_last_name ])
+    params.expect(rsvp_reply: [ :rsvp_status, :email, :plus_one_answer, :plus_one_first_name, :plus_one_last_name ])
           .to_h.symbolize_keys
   end
 end

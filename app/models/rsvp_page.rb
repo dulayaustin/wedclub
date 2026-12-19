@@ -38,6 +38,7 @@ class RsvpPage < ApplicationRecord
   validates :ceremony_time_lead_minutes, :reception_time_lead_minutes, inclusion: { in: TIME_LEAD_OPTIONS.keys }
   validate :closing_date_not_passed, if: :enabled?
   validate :event_day_not_reached, if: :enabled?
+  validate :slug_kept_while_open, if: -> { enabled? && enabled_in_database && will_save_change_to_slug? }
 
   scope :open, -> { where(enabled: true) }
   scope :closing_by, ->(date) { open.where(closes_on: ..date) }
@@ -63,6 +64,10 @@ class RsvpPage < ApplicationRecord
 
   def accepting_replies? = enabled? && !closed? && !event_day_reached?
 
+  def booked_venue(role)
+    event.event_venues.status_booked.find_by(role: role)
+  end
+
   def shown_start_at(event_venue)
     event_venue.start_at - time_lead_minutes(event_venue).minutes
   end
@@ -86,6 +91,10 @@ class RsvpPage < ApplicationRecord
 
   def event_day_not_reached
     errors.add(:enabled, "can't be switched on once the event day has come.") if event_day_reached?
+  end
+
+  def slug_kept_while_open
+    errors.add(:slug, "can't be changed while online RSVPs are on. Switch them off first.")
   end
 
   def time_lead_minutes(event_venue)

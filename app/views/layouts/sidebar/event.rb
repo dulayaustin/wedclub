@@ -166,7 +166,7 @@ class Views::Layouts::Sidebar::Event < Views::Base
 
   def guests_submenu_items
     items = [ SubmenuItem.new(label: "List", href: guests_path) ]
-    items << SubmenuItem.new(label: "RSVP Settings", href: rsvp_page_path) unless limited_access?
+    items << SubmenuItem.new(label: "RSVP", href: rsvp_page_path) unless limited_access?
     items
   end
 
