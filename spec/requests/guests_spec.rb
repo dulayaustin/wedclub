@@ -1010,19 +1010,32 @@ RSpec.describe "Guests", type: :request do
       expect(response.body).to include(%(action="toast"))
     end
 
-    it "moves an edited guest into its new group and refreshes the list" do
+    def moved_row_streams
+      document = Nokogiri::HTML(response.body)
+      yield document
+      expect(response.body).not_to include(%(<turbo-stream action="refresh"))
+      expect(response.body).to include(%(action="toast"))
+    end
+
+    it "moves an edited guest's row into its new group without refreshing the page" do
       patch guest_path(ungrouped_guest), params: { guest: { guest_group_id: guest_group.id } }, headers: turbo_stream_headers
 
       expect(ungrouped_guest.reload.guest_group).to eq(guest_group)
-      expect(response.body).to include(%(<turbo-stream action="refresh"))
-      expect(flash[:notice]).to eq("Guest updated.")
+      moved_row_streams do |document|
+        expect(document.at_css("turbo-stream[action='remove'][target='#{Views::Guests::Row.dom_id(ungrouped_guest)}']")).to be_present
+        prepend = document.at_css("turbo-stream[action='prepend'][target='#{Views::GuestGroups::Section.body_dom_id(guest_group)}']")
+        expect(prepend.inner_html).to include(%(id="#{Views::Guests::Row.dom_id(ungrouped_guest)}"))
+      end
     end
 
-    it "takes an edited guest out of its group" do
+    it "moves an edited guest's row out of its group without refreshing the page" do
       patch guest_path(grouped_guest), params: { guest: { guest_group_id: "" } }, headers: turbo_stream_headers
 
       expect(grouped_guest.reload.guest_group).to be_nil
-      expect(response.body).to include(%(<turbo-stream action="refresh"))
+      moved_row_streams do |document|
+        prepend = document.at_css("turbo-stream[action='prepend'][target='#{Views::Guests::Index.table_body_dom_id}']")
+        expect(prepend.inner_html).to include(%(id="#{Views::Guests::Row.dom_id(grouped_guest)}"))
+      end
     end
 
     it "replaces the row in place when the group does not change" do

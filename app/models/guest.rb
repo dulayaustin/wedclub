@@ -68,6 +68,7 @@ class Guest < ApplicationRecord
   validates :priority_level, inclusion: { in: PRIORITY_LEVEL_LABELS.keys }, allow_nil: true
 
   before_create :set_position_to_first, unless: :plus_one_of_id?
+  before_update :set_position_to_first, if: :will_save_change_to_guest_group_id?, unless: :plus_one_of_id?
   before_save :stamp_rsvp_at, if: :rsvp_status_changed?
 
   def self.search_by_name(query)
@@ -119,17 +120,11 @@ class Guest < ApplicationRecord
 
   def priority_level_label = PRIORITY_LEVEL_LABELS.fetch(priority_level, "Not set")
 
-  def move_to_top_of(guest_group)
-    update(guest_group: guest_group, position: first_position)
-  end
-
   private
 
   def set_position_to_first
-    self.position = first_position
+    self.position = (event.invited_guests.minimum(:position) || 1) - 1
   end
-
-  def first_position = (event.invited_guests.minimum(:position) || 1) - 1
 
   # rsvp_at tracks when the guest last gave an answer, so changing the answer
   # re-stamps it and going back to "no reply" clears it.

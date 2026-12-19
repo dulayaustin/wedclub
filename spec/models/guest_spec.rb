@@ -101,6 +101,23 @@ RSpec.describe Guest, type: :model do
       expect(newer.position).to be < older.position
       expect(other_event_guest.position).to eq(0)
     end
+
+    it 'moves a guest above the others when the guest changes group' do
+      event = create(:event)
+      guest_group = create(:guest_group, event: event)
+      moved = create(:guest, event: event)
+      newer = create(:guest, event: event)
+
+      moved.update!(guest_group: guest_group)
+
+      expect(moved.position).to be < newer.position
+    end
+
+    it 'keeps the position when the group does not change' do
+      guest = create(:guest)
+
+      expect { guest.update!(first_name: "Renamed") }.not_to change(guest, :position)
+    end
   end
 
   describe '.search_by_name' do

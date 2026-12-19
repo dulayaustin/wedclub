@@ -16,7 +16,7 @@ class GuestGroups::GuestsController < ApplicationController
   end
 
   def update
-    if @guest.move_to_top_of(@guest_group)
+    if @guest.update(guest_group: @guest_group)
       respond_with_added(@guest, @guest_group)
     else
       respond_with_add_error(alert: "Could not add guest to group.")
