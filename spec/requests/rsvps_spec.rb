@@ -232,7 +232,7 @@ RSpec.describe "Public RSVP page", type: :request do
       expect(response).to have_http_status(:ok)
       expect(document.at_css("##{Views::Rsvps::Form.dom_id}")).to be_nil
       expect(document.text).to include("Thank you, Josefina!", "We already have your RSVP.", "please let the couple know directly")
-      expect(document.text).not_to include("not attending", "can't make it")
+      expect(document.text).not_to include("not attending", "can't make it", "Reply for another guest")
     end
 
     it "only asks for an email when the page collects it, and never for a phone" do
@@ -275,6 +275,7 @@ RSpec.describe "Public RSVP page", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(%(target="#{Views::Rsvps::Panel.dom_id}"), 'action="toast"')
+      expect(response.body).not_to include("Reply for another guest")
       expect(guest.reload).to have_attributes(rsvp_status: "attending", email: "new@example.com")
     end
 

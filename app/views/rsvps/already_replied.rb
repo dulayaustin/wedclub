@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 class Views::Rsvps::AlreadyReplied < Views::Base
-  def initialize(event:, guest:)
-    @event = event
+  def initialize(guest:)
     @guest = guest
   end
 
@@ -13,7 +12,6 @@ class Views::Rsvps::AlreadyReplied < Views::Base
       end
       Heading(level: 2, class: "text-xl font-semibold break-words") { "Thank you, #{@guest.first_name}!" }
       Text(class: "text-muted-foreground") { "We already have your RSVP. If your plans change, please let the couple know directly." }
-      Link(href: rsvp_path(@event.rsvp_page.slug), variant: :outline, class: "mt-2") { "Reply for another guest" }
     end
   end
 end

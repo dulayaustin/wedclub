@@ -63,7 +63,7 @@ class Rsvps::GuestsController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
-          replace_view(Views::Rsvps::Panel.dom_id, Views::Rsvps::Panel.new(content: Views::Rsvps::Sent.new(event: @event, reply: reply))),
+          replace_view(Views::Rsvps::Panel.dom_id, Views::Rsvps::Panel.new(content: Views::Rsvps::Sent.new(reply: reply))),
           toast_stream(notice)
         ]
       end
@@ -105,7 +105,7 @@ class Rsvps::GuestsController < ApplicationController
   end
 
   def already_replied_view
-    Views::Rsvps::AlreadyReplied.new(event: @event, guest: @guest)
+    Views::Rsvps::AlreadyReplied.new(guest: @guest)
   end
 
   def form_view(reply)
