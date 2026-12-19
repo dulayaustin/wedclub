@@ -35,14 +35,18 @@ class Views::RsvpPages::Setting < Views::Base
 
   def render_enabled_field
     FormField do
-      div(class: "flex items-center justify-between gap-4") do
+      div(
+        class: "flex items-center justify-between gap-4",
+        data: { controller: "carry-field", carry_field_source_id_value: "rsvp_page_slug" }
+      ) do
+        input(type: :hidden, name: "rsvp_page[slug]", disabled: true, data: { carry_field_target: "carried" })
         FormFieldLabel(for: "rsvp_page_enabled") { "Accept RSVPs Online" }
         Switch(
           id: "rsvp_page_enabled",
           name: "rsvp_page[enabled]",
           checked: @rsvp_page.enabled?,
           disabled: @rsvp_page.event_day_reached?,
-          data: { action: "change->inline-save#save" }
+          data: { action: "change->carry-field#carry change->inline-save#save" }
         )
       end
       FormFieldHint { enabled_hint }
@@ -145,7 +149,7 @@ class Views::RsvpPages::Setting < Views::Base
           id: "rsvp_page_slug",
           type: :text,
           name: "rsvp_page[slug]",
-          value: @rsvp_page.slug,
+          value: slug_locked_while_open ? @rsvp_page.slug_in_database : @rsvp_page.slug,
           placeholder: (@rsvp_page.suggested_slug if @rsvp_page.slug.blank?),
           disabled: !slug_unlocked,
           maxlength: RsvpPage::MAXIMUM_SLUG_LENGTH,

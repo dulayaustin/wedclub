@@ -21,7 +21,7 @@ RSpec.describe "RSVP page settings", type: :request do
 
     document = Nokogiri::HTML(response.body)
     expect(document.at_css("#rsvp-page-form form")["data-controller"].split).to include("inline-save")
-    expect(document.at_css("#rsvp_page_enabled")["data-action"]).to eq("change->inline-save#save")
+    expect(document.at_css("#rsvp_page_enabled")["data-action"]).to end_with("change->inline-save#save")
     expect(document.css("#rsvp-page-form input:not([type=hidden])").map { |input| input["id"] }).to eq([ "rsvp_page_slug", "rsvp_page_enabled" ])
     expect(document.at_css("#rsvp-page-form button[type=submit]")).to be_nil
     expect(document.at_css("input[aria-label='RSVP link']")).to be_nil
@@ -48,7 +48,7 @@ RSpec.describe "RSVP page settings", type: :request do
 
     forms = Nokogiri::HTML(response.body).css("#rsvp-page-form form")
     expect(forms.map { |form| form["id"] }).to eq(Views::RsvpPages::Setting::ATTRIBUTES.map { |attribute| Views::RsvpPages::Setting.dom_id(attribute) })
-    expect(forms.map { |form| form.css("[name^='rsvp_page[']").map { |input| input["name"] }.uniq.size }).to all(eq(1))
+    expect(forms.map { |form| form.css("[name^='rsvp_page[']:not([data-carry-field-target])").map { |input| input["name"] }.uniq.size }).to all(eq(1))
 
     stream_targets = -> { Nokogiri::HTML(response.body).css("turbo-stream[action=replace]").map { |stream| stream["target"] } }
 
@@ -104,6 +104,23 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(rejected.at_css("button[aria-label='Lock page link']")).to be_present
   end
 
+  it "sends an unlocked page link along with the switch, so switching on right after typing keeps it" do
+    event.create_rsvp_page!
+    get rsvp_page_path
+
+    switch_area = Nokogiri::HTML(response.body).at_css("[data-controller='carry-field']")
+    expect(switch_area["data-carry-field-source-id-value"]).to eq("rsvp_page_slug")
+    carried = switch_area.at_css("input[type=hidden][name='rsvp_page[slug]']")
+    expect(carried.key?("disabled")).to be(true)
+    expect(switch_area.at_css("#rsvp_page_enabled")["data-action"]).to eq("change->carry-field#carry change->inline-save#save")
+
+    patch rsvp_page_path, params: { rsvp_page: { enabled: "1", slug: "ana-miguel" } }, as: :turbo_stream
+    expect(response).to have_http_status(:ok)
+    patch rsvp_page_path, params: { rsvp_page: { slug: "ana-miguel" } }, as: :turbo_stream
+    expect(response).to have_http_status(:ok)
+    expect(event.reload.rsvp_page).to have_attributes(enabled: true, slug: "ana-miguel")
+  end
+
   it "suggests the page link before one is saved" do
     get rsvp_page_path
 
@@ -125,6 +142,9 @@ RSpec.describe "RSVP page settings", type: :request do
     expect(response).to have_http_status(:unprocessable_content)
     expect(event.reload.rsvp_page.slug).to eq("ana")
     expect(response.body).to include("can&#39;t be changed while online RSVPs are on")
+    rejected = Nokogiri::HTML(Nokogiri::HTML(response.body).at_css("template").inner_html).at_css("#rsvp_page_slug")
+    expect(rejected).to have_attributes(attributes: include("disabled"))
+    expect(rejected["value"]).to eq("ana")
 
     patch rsvp_page_path, params: { rsvp_page: { enabled: "0" } }, as: :turbo_stream
     rendered = Nokogiri::HTML(Nokogiri::HTML(response.body).at_css("turbo-stream[target='#{Views::RsvpPages::Form.dom_id}'] template").inner_html)
