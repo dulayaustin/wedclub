@@ -5,8 +5,10 @@ class Rsvps::GuestsController < ApplicationController
 
   RATE_LIMITED_ALERT = "Too many replies sent. Please try again in a few minutes."
   EXPIRED_ALERT = "This form has expired. Please search for your name again to send your RSVP."
+  ALREADY_REPLIED_ALERT = "We already have your RSVP."
 
   before_action :set_guest
+  before_action :require_no_reply
 
   rate_limit to: 30, within: 10.minutes, by: -> { rate_limit_key }, only: :update, with: -> { respond_with_rate_limited }
 
@@ -19,6 +21,8 @@ class Rsvps::GuestsController < ApplicationController
 
     if reply.save
       respond_with_updated(reply)
+    elsif reply.already_replied?
+      respond_with_already_replied
     else
       respond_with_form_error(reply, alert: "Could not send your RSVP.")
     end
@@ -29,6 +33,10 @@ class Rsvps::GuestsController < ApplicationController
   def set_guest
     @guest = @event.invited_guests.find_by_rsvp_token(params[:token])
     respond_with_expired unless @guest
+  end
+
+  def require_no_reply
+    respond_with_already_replied if @guest.replied?
   end
 
   def respond_with_expired
@@ -78,8 +86,26 @@ class Rsvps::GuestsController < ApplicationController
     end
   end
 
+  def respond_with_already_replied
+    status = request.get? ? :ok : :conflict
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          replace_view(Views::Rsvps::Panel.dom_id, Views::Rsvps::Panel.new(content: already_replied_view)),
+          toast_stream(ALREADY_REPLIED_ALERT, variant: :error)
+        ], status: status
+      end
+      format.html { render show_view(already_replied_view), status: status }
+    end
+  end
+
   def respond_with_rate_limited
     respond_with_form_error(RsvpReply.new(guest: @guest, **reply_params), alert: RATE_LIMITED_ALERT, status: :too_many_requests)
+  end
+
+  def already_replied_view
+    Views::Rsvps::AlreadyReplied.new(event: @event, guest: @guest)
   end
 
   def form_view(reply)

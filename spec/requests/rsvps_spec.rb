@@ -215,13 +215,24 @@ RSpec.describe "Public RSVP page", type: :request do
     end
 
     it "does not reveal the stored details" do
-      guest.update!(rsvp_status: :attending, phone: "+63 917 555 0000")
+      guest.update!(phone: "+63 917 555 0000")
 
       get edit_rsvp_guest_path(event.rsvp_page.slug, token)
 
       expect(response).to have_http_status(:ok)
       expect(response.body).not_to include("private@example.com", "917 555 0000")
       expect(document.css("input[type='radio'][checked]")).to be_empty
+    end
+
+    it "shows a thank-you instead of the form once the guest has replied, without revealing the answer" do
+      guest.update!(rsvp_status: :declined)
+
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+
+      expect(response).to have_http_status(:ok)
+      expect(document.at_css("##{Views::Rsvps::Form.dom_id}")).to be_nil
+      expect(document.text).to include("Thank you, Josefina!", "We already have your RSVP.", "please let the couple know directly")
+      expect(document.text).not_to include("not attending", "can't make it")
     end
 
     it "only asks for an email when the page collects it, and never for a phone" do
@@ -267,11 +278,27 @@ RSpec.describe "Public RSVP page", type: :request do
       expect(guest.reload).to have_attributes(rsvp_status: "attending", email: "new@example.com")
     end
 
-    it "lets the guest change their answer" do
+    it "refuses a second reply for the same guest" do
       guest.update!(rsvp_status: :attending)
-      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "declined" } }
 
-      expect(response).to redirect_to(rsvp_path(event.rsvp_page.slug))
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "declined" } }, as: :turbo_stream
+      expect(response).to have_http_status(:conflict)
+      expect(response.body).to include(%(target="#{Views::Rsvps::Panel.dom_id}"), "We already have your RSVP.", 'action="toast"')
+
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "declined" } }
+      expect(response).to have_http_status(:conflict)
+      expect(guest.reload).to be_rsvp_attending
+    end
+
+    it "refuses a reply when another one lands first" do
+      allow_any_instance_of(RsvpReply).to receive(:valid?).and_wrap_original do |original_method, *arguments|
+        guest.update_column(:rsvp_status, Guest.rsvp_statuses[:declined]) if guest.reload.rsvp_no_reply?
+        original_method.call(*arguments)
+      end
+
+      patch rsvp_guest_path(event.rsvp_page.slug, token), params: { rsvp_reply: { rsvp_status: "attending" } }, as: :turbo_stream
+
+      expect(response).to have_http_status(:conflict)
       expect(guest.reload).to be_rsvp_declined
     end
 

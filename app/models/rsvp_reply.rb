@@ -7,6 +7,7 @@ class RsvpReply
 
   ANSWERS = %w[attending declined].freeze
   MAXIMUM_NAME_LENGTH = 100
+  ALREADY_REPLIED_MESSAGE = "We already have this guest's reply."
 
   attr_accessor :guest
 
@@ -35,10 +36,19 @@ class RsvpReply
   end
 
   def save
-    valid? && guest.with_lock { guest.update(guest_attributes) }
+    valid? && guest.with_lock { not_replied_yet? && guest.update(guest_attributes) }
   end
 
+  def already_replied? = errors.of_kind?(:base, :already_replied)
+
   private
+
+  def not_replied_yet?
+    return true unless guest.replied?
+
+    errors.add(:base, :already_replied, message: ALREADY_REPLIED_MESSAGE)
+    false
+  end
 
   def plus_one_offered? = attending? && guest.allow_plus_one?
 

@@ -21,7 +21,7 @@ class Views::Rsvps::Form < Views::Base
                           "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
 
   PLUS_ONE_LABELS = {
-    "attending" => "Yes, I'm bringing a plus-one",
+    "attending" => "Yes, I'll bring a companion",
     "declined"  => "No, it's just me"
   }.freeze
 
@@ -61,9 +61,6 @@ class Views::Rsvps::Form < Views::Base
     div(class: "space-y-1") do
       Heading(level: 2, class: "text-xl font-semibold break-words") { "Hi, #{@guest.full_name}!" }
       Text(class: "text-sm font-medium") { "We reserve #{@guest.reserved_seats_label} for you" }
-      if @guest.replied?
-        Text(class: "text-sm text-muted-foreground") { "We already have your reply. Sending this again will replace it." }
-      end
       a(href: rsvp_path(@event.rsvp_page.slug), class: "text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground") do
         "Not you? Search again"
       end
@@ -72,7 +69,6 @@ class Views::Rsvps::Form < Views::Base
 
   def render_attendance_step
     question_id = "rsvp-reply-rsvp-status-question"
-
     invitation_id = "rsvp-reply-rsvp-status-invitation"
 
     FormField(role: "radiogroup", aria: { labelledby: question_id, describedby: invitation_id }, class: UNANSWERED) do
@@ -134,10 +130,15 @@ class Views::Rsvps::Form < Views::Base
 
   def render_plus_one_fields
     div(class: "hidden space-y-4 supports-[not_selector(:has(*))]:block group-has-[#rsvp-status-attending:checked]/reply:block") do
-      answer_field(:plus_one_answer, "Will you bring a plus-one?", PLUS_ONE_LABELS)
+      answer_field(
+        :plus_one_answer,
+        "Will you be bringing someone?",
+        PLUS_ONE_LABELS,
+        description: "Your invitation includes a plus-one, so you're welcome to bring a companion."
+      )
       div(class: "hidden gap-4 sm:grid-cols-2 supports-[not_selector(:has(*))]:grid group-has-[#plus-one-answer-attending:checked]/reply:grid") do
-        plus_one_name_field(:plus_one_first_name, "Plus-One First Name")
-        plus_one_name_field(:plus_one_last_name, "Plus-One Last Name")
+        plus_one_name_field(:plus_one_first_name, "Companion's First Name")
+        plus_one_name_field(:plus_one_last_name, "Companion's Last Name")
       end
     end
   end
@@ -156,11 +157,15 @@ class Views::Rsvps::Form < Views::Base
     end
   end
 
-  def answer_field(attribute, question, labels, required: false)
+  def answer_field(attribute, question, labels, description:)
     question_id = "rsvp-reply-#{attribute.to_s.dasherize}-question"
+    description_id = "rsvp-reply-#{attribute.to_s.dasherize}-description"
 
-    FormField(role: "radiogroup", aria: { labelledby: question_id }) do
-      p(id: question_id, class: "text-sm font-medium") { question }
+    FormField(role: "radiogroup", aria: { labelledby: question_id, describedby: description_id }) do
+      div(class: "space-y-1") do
+        p(id: question_id, class: "text-sm font-medium") { question }
+        p(id: description_id, class: "text-sm text-muted-foreground") { description }
+      end
       labels.each do |value, label|
         label(
           class: "flex cursor-pointer items-center gap-3 rounded-md border border-border p-4 text-sm " \
@@ -170,8 +175,7 @@ class Views::Rsvps::Form < Views::Base
             id: "#{attribute.to_s.dasherize}-#{value}",
             name: "rsvp_reply[#{attribute}]",
             value: value,
-            checked: @reply.public_send(attribute) == value,
-            required: required
+            checked: @reply.public_send(attribute) == value
           )
           span { label }
         end

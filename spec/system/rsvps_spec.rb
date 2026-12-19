@@ -16,7 +16,7 @@ RSpec.describe "Public RSVP page", type: :system, js: true do
 
     expect(page).to have_content("Hi, Josefina Reyes!")
     expect(page).to have_content("We reserve 2 seats for you")
-    expect(page).to have_no_content("Will you bring a plus-one?")
+    expect(page).to have_no_content("Will you be bringing someone?")
 
     expect(page).to have_no_field("Email Address")
     expect(page).to have_no_button("Send RSVP")
@@ -25,13 +25,14 @@ RSpec.describe "Public RSVP page", type: :system, js: true do
     expect(page).to have_content("You're attending.")
     expect(page).to have_no_content("Please let us know if you'll be celebrating with us")
     fill_in "Email Address", with: "josefina@example.com"
-    choose "Yes, I'm bringing a plus-one"
-    fill_in "Plus-One First Name", with: "Leo"
+    expect(page).to have_content("Your invitation includes a plus-one, so you're welcome to bring a companion.")
+    choose "Yes, I'll bring a companion"
+    fill_in "Companion's First Name", with: "Leo"
     click_button "Send RSVP"
 
     expect(page).to have_content("can't be blank")
 
-    fill_in "Plus-One Last Name", with: "Cruz"
+    fill_in "Companion's Last Name", with: "Cruz"
     click_button "Send RSVP"
 
     expect(page).to have_content("We can't wait to celebrate with you and Leo Cruz.")
