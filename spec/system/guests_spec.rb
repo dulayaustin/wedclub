@@ -121,14 +121,13 @@ RSpec.describe "Guests", type: :system do
       within(picker) do
         expect(page).to have_css("button[aria-label='High'][aria-pressed='true']")
         click_button "Low"
-        expect(page).to have_text("Low")
         expect(page).to have_css("button[aria-label='Low'][aria-pressed='true']")
       end
       expect(guest.reload.priority_level).to eq(1)
 
       within(picker) do
         click_button "Low"
-        expect(page).to have_text("Not set")
+        expect(page).to have_no_css("button[aria-pressed='true']")
       end
       expect(guest.reload.priority_level).to be_nil
       expect(page).to have_no_text("Guest updated.")

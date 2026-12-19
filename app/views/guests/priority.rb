@@ -3,7 +3,8 @@
 class Views::Guests::Priority < Views::Base
   PLACEMENTS = %w[desktop mobile].freeze
 
-  LEVEL_FILL_CLASSES = { 1 => "bg-primary/40", 2 => "bg-primary/70", 3 => "bg-primary" }.freeze
+  LEVEL_FILL_CLASSES = { 1 => "bg-amber-500", 2 => "bg-blue-500", 3 => "bg-green-500" }.freeze
+  LEVEL_HOVER_CLASSES = { 1 => "group-hover:bg-amber-500/60", 2 => "group-hover:bg-blue-500/60", 3 => "group-hover:bg-green-500/60" }.freeze
   BAR_HEIGHT_CLASSES = { 1 => "h-2", 2 => "h-3", 3 => "h-4" }.freeze
   EMPTY_BAR_CLASS = "bg-muted-foreground/20"
 
@@ -17,9 +18,6 @@ class Views::Guests::Priority < Views::Base
   def view_template
     div(id: self.class.dom_id(@guest, @placement), class: "inline-flex items-center gap-2") do
       limited_access? ? render_meter : render_picker
-      span(class: [ "text-xs whitespace-nowrap", @guest.priority_level ? "font-medium" : "text-muted-foreground" ]) do
-        @guest.priority_level_label
-      end
     end
   end
 
@@ -61,12 +59,18 @@ class Views::Guests::Priority < Views::Base
   end
 
   def render_meter
-    span(
-      role: "img",
-      aria: { label: "Priority: #{@guest.priority_level_label}" },
-      class: "inline-flex h-6 items-end"
-    ) do
-      levels.each { |level| span(class: "flex w-2.5 justify-center") { render_bar(level) } }
+    Tooltip do
+      TooltipTrigger do
+        span(
+          role: "img",
+          tabindex: 0,
+          aria: { label: "Priority: #{@guest.priority_level_label}" },
+          class: "inline-flex h-6 items-end rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        ) do
+          levels.each { |level| span(class: "flex w-2.5 justify-center") { render_bar(level) } }
+        end
+      end
+      TooltipContent(class: "px-2.5 py-1.5 text-xs") { "Priority: #{@guest.priority_level_label}" }
     end
   end
 
@@ -77,7 +81,7 @@ class Views::Guests::Priority < Views::Base
         "w-1.5 rounded-sm transition-colors",
         BAR_HEIGHT_CLASSES.fetch(level),
         filled?(level) ? LEVEL_FILL_CLASSES.fetch(@guest.priority_level) : EMPTY_BAR_CLASS,
-        ("group-hover:bg-primary/60" if hover && !filled?(level))
+        (LEVEL_HOVER_CLASSES.fetch(level) if hover && !filled?(level))
       ]
     )
   end

@@ -112,7 +112,16 @@ RSpec.describe "Guests", type: :request do
       buttons = picker.css("button[name='guest[priority_level]']")
       expect(buttons.map { |button| [ button["aria-label"], button["aria-pressed"], button["value"] ] })
         .to eq([ [ "Low", "false", "1" ], [ "Mid", "true", "" ], [ "High", "false", "3" ] ])
-      expect(picker.text).to include("Mid")
+    end
+
+    it "colours the filled bars by level" do
+      Views::Guests::Priority::LEVEL_FILL_CLASSES.each do |level, fill_class|
+        guest.update!(priority_level: level)
+        get guests_path
+        picker = Nokogiri::HTML(response.body).at_css("##{Views::Guests::Priority.dom_id(guest, "desktop")}")
+
+        expect(picker.css("button > span").select { |bar| bar["class"].split.include?(fill_class) }.size).to eq(level)
+      end
     end
 
     it "shows a read-only meter to limited-access members" do
@@ -127,6 +136,7 @@ RSpec.describe "Guests", type: :request do
 
       expect(picker.css("button")).to be_empty
       expect(picker.at_css("[role=img]")["aria-label"]).to eq("Priority: High")
+      expect(picker.text).to include("Priority: High")
     end
   end
 
