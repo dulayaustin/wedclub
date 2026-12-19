@@ -999,12 +999,15 @@ RSpec.describe "Guests", type: :request do
       expect(response.body).to include("Santos Family")
     end
 
-    it "adds a new guest straight into the chosen group and refreshes the list" do
+    it "adds a new guest straight into the chosen group without refreshing the page" do
       post guests_path, params: { guest: { first_name: "Ana", last_name: "Santos", guest_group_id: guest_group.id } }, headers: turbo_stream_headers
 
-      expect(event.guests.find_by(first_name: "Ana").guest_group).to eq(guest_group)
-      expect(response.body).to include(%(<turbo-stream action="refresh"))
-      expect(flash[:notice]).to eq("Guest added.")
+      new_guest = event.guests.find_by(first_name: "Ana")
+      expect(new_guest.guest_group).to eq(guest_group)
+      expect(response.body).not_to include(%(<turbo-stream action="refresh"))
+      stream = Nokogiri::HTML(response.body).at_css("turbo-stream[action='prepend'][target='#{Views::GuestGroups::Section.body_dom_id(guest_group)}']")
+      expect(stream.inner_html).to include(%(id="#{Views::Guests::Row.dom_id(new_guest)}"))
+      expect(response.body).to include(%(action="toast"))
     end
 
     it "moves an edited guest into its new group and refreshes the list" do

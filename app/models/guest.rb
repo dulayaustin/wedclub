@@ -119,11 +119,17 @@ class Guest < ApplicationRecord
 
   def priority_level_label = PRIORITY_LEVEL_LABELS.fetch(priority_level, "Not set")
 
+  def move_to_top_of(guest_group)
+    update(guest_group: guest_group, position: first_position)
+  end
+
   private
 
   def set_position_to_first
-    self.position = (event.invited_guests.minimum(:position) || 1) - 1
+    self.position = first_position
   end
+
+  def first_position = (event.invited_guests.minimum(:position) || 1) - 1
 
   # rsvp_at tracks when the guest last gave an answer, so changing the answer
   # re-stamps it and going back to "no reply" clears it.

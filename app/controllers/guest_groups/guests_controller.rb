@@ -16,7 +16,7 @@ class GuestGroups::GuestsController < ApplicationController
   end
 
   def update
-    if @guest.update(guest_group: @guest_group)
+    if @guest.move_to_top_of(@guest_group)
       respond_with_added(@guest, @guest_group)
     else
       respond_with_add_error(alert: "Could not add guest to group.")
@@ -52,8 +52,12 @@ class GuestGroups::GuestsController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        flash[:notice] = notice
-        render turbo_stream: turbo_stream.refresh(request_id: nil)
+        render turbo_stream: [
+          turbo_stream.remove(Views::Guests::Row.dom_id(guest)),
+          turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest)),
+          prepend_view(Views::GuestGroups::Section.body_dom_id(guest_group), Views::Guests::Row.new(guest: guest, reorderable: true)),
+          toast_stream(notice)
+        ]
       end
       format.html { redirect_to guests_path, notice: notice }
     end

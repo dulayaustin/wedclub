@@ -104,13 +104,12 @@ class GuestsController < ApplicationController
 
   def respond_with_created(guest)
     notice = "Guest added."
-    return respond_with_refresh(notice) if guest.guest_group
 
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::Guests::EmptyRow.dom_id),
-          prepend_view(Views::Guests::Index.table_body_dom_id, row_view(guest)),
+          prepend_view(continued_body_dom_id(guest.guest_group), row_view(guest)),
           *rsvp_count_streams,
           toast_stream(notice)
         ]

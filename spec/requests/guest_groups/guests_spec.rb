@@ -59,12 +59,24 @@ RSpec.describe "Guest group guests", type: :request do
   describe "PATCH /guest_groups/:guest_group_id/guests/:id" do
     let!(:guest) { create(:guest, event: event, first_name: "Ana", last_name: "Reyes") }
 
-    it "moves the guest into the group and refreshes the list with a toast" do
+    it "moves the guest's row into the group in place, without refreshing the page" do
       patch guest_group_guest_path(guest_group, guest), headers: turbo_stream_headers
 
       expect(guest.reload.guest_group).to eq(guest_group)
-      expect(response.body).to include(%(action="refresh"))
-      expect(flash[:notice]).to eq("Ana Reyes added to Santos Family.")
+      document = Nokogiri::HTML(response.body)
+      expect(document.at_css("turbo-stream[action='remove'][target='#{Views::Guests::Row.dom_id(guest)}']")).to be_present
+      prepend = document.at_css("turbo-stream[action='prepend'][target='#{Views::GuestGroups::Section.body_dom_id(guest_group)}']")
+      expect(prepend.inner_html).to include(%(id="#{Views::Guests::Row.dom_id(guest)}"))
+      expect(response.body).not_to include(%(action="refresh"))
+      expect(response.body).to include("Ana Reyes added to Santos Family.")
+    end
+
+    it "puts the guest first in the group" do
+      create(:guest, event: event, guest_group: guest_group)
+
+      patch guest_group_guest_path(guest_group, guest), headers: turbo_stream_headers
+
+      expect(event.invited_guests.where(guest_group: guest_group).order(:position, id: :desc).first).to eq(guest)
     end
 
     it "moves a guest out of another group" do
