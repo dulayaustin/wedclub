@@ -113,6 +113,10 @@ class Guest < ApplicationRecord
 
   def replied? = !rsvp_no_reply?
 
+  def reserved_seats = allow_plus_one? ? 2 : 1
+
+  def reserved_seats_label = "#{reserved_seats} #{"seat".pluralize(reserved_seats)}"
+
   def priority_level_label = PRIORITY_LEVEL_LABELS.fetch(priority_level, "Not set")
 
   private

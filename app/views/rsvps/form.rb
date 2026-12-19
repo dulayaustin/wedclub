@@ -2,9 +2,23 @@
 
 class Views::Rsvps::Form < Views::Base
   ANSWER_LABELS = {
-    "attending" => "Yes, joyfully accept",
-    "declined"  => "No, regretfully decline"
+    "attending" => "Attending",
+    "declined"  => "Not Attending"
   }.freeze
+
+  ANSWER_SUMMARIES = {
+    "You're attending."     => "hidden font-medium group-has-[#rsvp-status-attending:checked]/reply:inline",
+    "You're not attending." => "hidden font-medium group-has-[#rsvp-status-declined:checked]/reply:inline"
+  }.freeze
+
+  ATTENDANCE_DATE_FORMAT = "%B %-d, %Y"
+
+  ANSWERED = "group-has-[#rsvp-status-attending:checked]/reply:block group-has-[#rsvp-status-declined:checked]/reply:block"
+  UNANSWERED = "group-has-[#rsvp-status-attending:checked]/reply:hidden group-has-[#rsvp-status-declined:checked]/reply:hidden"
+  ANSWER_BUTTON_CLASSES = "flex h-11 cursor-pointer items-center justify-center rounded-md border border-input bg-background px-4 " \
+                          "text-sm font-medium shadow-xs hover:bg-accent hover:text-accent-foreground " \
+                          "has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground " \
+                          "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
 
   PLUS_ONE_LABELS = {
     "attending" => "Yes, I'm bringing a plus-one",
@@ -30,11 +44,14 @@ class Views::Rsvps::Form < Views::Base
       input(type: :hidden, name: "_method", value: "patch")
 
       render_heading
-      answer_field(:rsvp_status, "Will you attend our wedding?", ANSWER_LABELS, required: true)
-      render_contact_fields if @reply.collects_contact_details?
-      render_plus_one_fields if @guest.allow_plus_one?
+      render_attendance_step
+      div(class: "hidden space-y-6 supports-[not_selector(:has(*))]:block #{ANSWERED}") do
+        render_answer_summary
+        render_contact_fields if @reply.collects_contact_details?
+        render_plus_one_fields if @guest.allow_plus_one?
 
-      Button(type: :submit, variant: :primary, class: "w-full") { "Send RSVP" }
+        Button(type: :submit, variant: :primary, class: "w-full") { "Send RSVP" }
+      end
     end
   end
 
@@ -43,12 +60,65 @@ class Views::Rsvps::Form < Views::Base
   def render_heading
     div(class: "space-y-1") do
       Heading(level: 2, class: "text-xl font-semibold break-words") { "Hi, #{@guest.full_name}!" }
+      Text(class: "text-sm font-medium") { "We reserve #{@guest.reserved_seats_label} for you" }
       if @guest.replied?
         Text(class: "text-sm text-muted-foreground") { "We already have your reply. Sending this again will replace it." }
       end
       a(href: rsvp_path(@event.rsvp_page.slug), class: "text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground") do
         "Not you? Search again"
       end
+    end
+  end
+
+  def render_attendance_step
+    question_id = "rsvp-reply-rsvp-status-question"
+
+    invitation_id = "rsvp-reply-rsvp-status-invitation"
+
+    FormField(role: "radiogroup", aria: { labelledby: question_id, describedby: invitation_id }, class: UNANSWERED) do
+      div(class: "space-y-1") do
+        p(id: question_id, class: "text-base font-medium") { attendance_question }
+        p(id: invitation_id, class: "text-sm text-muted-foreground") do
+          "Please let us know if you'll be celebrating with us on our special day."
+        end
+      end
+      div(class: "grid grid-cols-2 gap-3") do
+        ANSWER_LABELS.each do |value, answer_label|
+          label(class: ANSWER_BUTTON_CLASSES) do
+            input(
+              type: :radio,
+              id: "rsvp-status-#{value}",
+              name: "rsvp_reply[rsvp_status]",
+              value: value,
+              checked: @reply.rsvp_status == value,
+              required: true,
+              class: "sr-only"
+            )
+            span { answer_label }
+          end
+        end
+      end
+      FormFieldError { @reply.errors[:rsvp_status].first }
+    end
+  end
+
+  def attendance_question
+    return "Will you celebrate with us?" unless @event.event_date
+
+    "See you on #{format_event_date(@event.event_date, zone: @event.time_zone, format: ATTENDANCE_DATE_FORMAT)}?"
+  end
+
+  def render_answer_summary
+    div(
+      class: "flex items-center justify-between gap-3 rounded-md bg-muted px-4 py-3 text-sm supports-[not_selector(:has(*))]:hidden",
+      data: { controller: "rsvp-answer" }
+    ) do
+      ANSWER_SUMMARIES.each { |summary, summary_classes| span(class: summary_classes) { summary } }
+      button(
+        type: :button,
+        class: "cursor-pointer text-muted-foreground underline underline-offset-4 hover:text-foreground",
+        data: { action: "rsvp-answer#change" }
+      ) { "Change answer" }
     end
   end
 

@@ -17,7 +17,13 @@ RSpec.describe "Public RSVP page", type: :request do
 
   def document = Nokogiri::HTML(response.body)
 
-  def result_names = document.css("##{Views::Rsvps::Search.results_dom_id} li").map { |item| item.text.squish }
+  def result_names = document.css("##{Views::Rsvps::Search.results_dom_id} li [data-guest-name]").map { |item| item.text.squish }
+
+  def result_lines
+    document.css("##{Views::Rsvps::Search.results_dom_id} li").map do |item|
+      item.css("span.block").map { |line| line.text.squish.downcase }
+    end
+  end
 
   describe "GET /rsvp/:slug" do
     it "shows the event and its venues without signing in" do
@@ -113,6 +119,7 @@ RSpec.describe "Public RSVP page", type: :request do
       get rsvp_path(event.rsvp_page.slug), params: { q: "josefina" }
 
       expect(result_names).to eq([ "Josefina O'Keefe" ])
+      expect(result_lines).to eq([ [ "josefina o'keefe", "1 seat" ] ])
       expect(response.body).not_to include("private@example.com")
     end
 
@@ -135,7 +142,9 @@ RSpec.describe "Public RSVP page", type: :request do
 
       get rsvp_path(event.rsvp_page.slug), params: { q: "maria" }
 
-      expect(result_names.map(&:downcase)).to contain_exactly("maria santosreyes family", "maria santos college friends", "maria zamora")
+      expect(result_lines).to contain_exactly(
+        [ "maria santos", "1 seat", "reyes family" ], [ "maria santos", "1 seat", "college friends" ], [ "maria zamora", "1 seat" ]
+      )
     end
 
     it "does not offer a plus-one as someone who can reply" do
@@ -181,6 +190,30 @@ RSpec.describe "Public RSVP page", type: :request do
   end
 
   describe "GET /rsvp/:slug/guests/:token/edit" do
+    it "shows how many seats are reserved, counting an allowed plus-one" do
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.at_css("##{Views::Rsvps::Form.dom_id}").text).to include("We reserve 1 seat for you")
+
+      guest.update!(allow_plus_one: true)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.at_css("##{Views::Rsvps::Form.dom_id}").text).to include("We reserve 2 seats for you")
+    end
+
+    it "asks for attendance with Attending and Not Attending buttons" do
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+
+      answers = document.css("label:has(input[name='rsvp_reply[rsvp_status]'])").map { |answer_label| answer_label.text.strip }
+      expect(answers).to eq([ "Attending", "Not Attending" ])
+      expect(document.at_css("#rsvp-reply-rsvp-status-question").text).to eq("See you on February 20, 2027?")
+      expect(document.at_css("#rsvp-reply-rsvp-status-invitation").text)
+        .to eq("Please let us know if you'll be celebrating with us on our special day.")
+
+      event.update!(event_date: nil)
+      get edit_rsvp_guest_path(event.rsvp_page.slug, token)
+      expect(document.at_css("#rsvp-reply-rsvp-status-question").text).to eq("Will you celebrate with us?")
+      expect(document.at_css("button[data-action='rsvp-answer#change']").text.strip).to eq("Change answer")
+    end
+
     it "does not reveal the stored details" do
       guest.update!(rsvp_status: :attending, phone: "+63 917 555 0000")
 
