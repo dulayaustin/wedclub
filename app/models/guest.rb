@@ -68,6 +68,7 @@ class Guest < ApplicationRecord
   validates :priority_level, inclusion: { in: PRIORITY_LEVEL_LABELS.keys }, allow_nil: true
 
   before_create :set_position_to_first, unless: :plus_one_of_id?
+  before_update :set_position_to_first, if: :will_save_change_to_guest_group_id?, unless: :plus_one_of_id?
   before_save :stamp_rsvp_at, if: :rsvp_status_changed?
 
   def self.search_by_name(query)

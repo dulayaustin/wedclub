@@ -104,13 +104,12 @@ class GuestsController < ApplicationController
 
   def respond_with_created(guest)
     notice = "Guest added."
-    return respond_with_refresh(notice) if guest.guest_group
 
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::Guests::EmptyRow.dom_id),
-          prepend_view(Views::Guests::Index.table_body_dom_id, row_view(guest)),
+          prepend_view(continued_body_dom_id(guest.guest_group), row_view(guest)),
           *rsvp_count_streams,
           toast_stream(notice)
         ]
@@ -122,13 +121,28 @@ class GuestsController < ApplicationController
   def respond_with_updated(guest)
     notice = "Guest updated."
     return respond_with_priority_updated(guest) if priority_change?
-    return respond_with_refresh(notice) if guest.saved_change_to_guest_group_id?
+    return respond_with_regrouped(guest, notice) if guest.saved_change_to_guest_group_id?
 
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest)),
           replace_view(Views::Guests::Row.dom_id(guest), row_view(guest)),
+          *rsvp_count_streams,
+          toast_stream(notice)
+        ]
+      end
+      format.html { redirect_to index_path, notice: notice }
+    end
+  end
+
+  def respond_with_regrouped(guest, notice)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.remove(Views::Guests::Row.dom_id(guest)),
+          turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest)),
+          prepend_view(continued_body_dom_id(guest.guest_group), row_view(guest)),
           *rsvp_count_streams,
           toast_stream(notice)
         ]
@@ -161,16 +175,6 @@ class GuestsController < ApplicationController
     respond_to do |format|
       format.turbo_stream { render turbo_stream: priority_streams(guest) }
       format.html { redirect_to index_path }
-    end
-  end
-
-  def respond_with_refresh(notice)
-    respond_to do |format|
-      format.turbo_stream do
-        flash[:notice] = notice
-        render turbo_stream: turbo_stream.refresh(request_id: nil)
-      end
-      format.html { redirect_to index_path, notice: notice }
     end
   end
 

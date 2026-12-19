@@ -44,6 +44,7 @@ RSpec.describe "Sheet frame panels", type: :request do
       "guest tags display"      => [ guest_entourage_tags_path(guest, placement: "desktop"), Views::Guests::EntourageTagsForm.frame_id(guest, "desktop") ],
       "guest group new"         => [ new_guest_group_path, Views::GuestGroups::Form.frame_id(GuestGroup.new) ],
       "guest group edit"        => [ edit_guest_group_path(guest_group), Views::GuestGroups::Form.frame_id(guest_group) ],
+      "guest group add guest"   => [ guest_group_guests_path(guest_group), Views::GuestGroups::AddGuestPanel.frame_id(guest_group) ],
       "guest category new"      => [ new_guest_category_path, Views::GuestCategories::Form.frame_id(GuestCategory.new) ],
       "guest category edit"     => [ edit_guest_category_path(guest_category), Views::GuestCategories::Form.frame_id(guest_category) ],
       "entourage tag new"       => [ new_entourage_tag_path, Views::EntourageTags::Form.frame_id(EntourageTag.new) ],
