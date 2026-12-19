@@ -49,8 +49,6 @@ class Views::Guests::Row < Views::Base
           category_badge
           render Views::Guests::EntourageTagsFrame.new(guest: @guest, placement: "mobile")
         end
-
-        div(class: "lg:hidden mt-1") { render Views::Guests::Priority.new(guest: @guest, placement: "mobile") }
       end
       TableCell(class: "hidden lg:table-cell") { @guest.last_name }
       TableCell(class: "hidden lg:table-cell") { age_group_badge }
@@ -61,9 +59,10 @@ class Views::Guests::Row < Views::Base
       end
       TableCell(class: "hidden lg:table-cell") { render Views::Guests::Priority.new(guest: @guest, placement: "desktop") }
       TableCell(class: "text-right align-top lg:align-middle") do
-        next if limited_access?
-
-        render_actions
+        div(class: "flex items-center justify-end gap-1") do
+          div(class: "lg:hidden") { render Views::Guests::Priority.new(guest: @guest, placement: "mobile") }
+          render_actions unless limited_access?
+        end
       end
     end
 
