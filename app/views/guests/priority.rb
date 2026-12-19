@@ -3,8 +3,8 @@
 class Views::Guests::Priority < Views::Base
   PLACEMENTS = %w[desktop mobile].freeze
 
-  LEVEL_FILL_CLASSES = { 1 => "bg-yellow-400", 2 => "bg-blue-500", 3 => "bg-green-500" }.freeze
-  LEVEL_HOVER_CLASSES = { 1 => "group-hover:bg-yellow-400/60", 2 => "group-hover:bg-blue-500/60", 3 => "group-hover:bg-green-500/60" }.freeze
+  LEVEL_FILL_CLASSES = { 1 => "bg-amber-500", 2 => "bg-blue-500", 3 => "bg-green-500" }.freeze
+  LEVEL_HOVER_CLASSES = { 1 => "group-hover:bg-amber-500/60", 2 => "group-hover:bg-blue-500/60", 3 => "group-hover:bg-green-500/60" }.freeze
   BAR_HEIGHT_CLASSES = { 1 => "h-2", 2 => "h-3", 3 => "h-4" }.freeze
   EMPTY_BAR_CLASS = "bg-muted-foreground/20"
 
@@ -59,12 +59,18 @@ class Views::Guests::Priority < Views::Base
   end
 
   def render_meter
-    span(
-      role: "img",
-      aria: { label: "Priority: #{@guest.priority_level_label}" },
-      class: "inline-flex h-6 items-end"
-    ) do
-      levels.each { |level| span(class: "flex w-2.5 justify-center") { render_bar(level) } }
+    Tooltip do
+      TooltipTrigger do
+        span(
+          role: "img",
+          tabindex: 0,
+          aria: { label: "Priority: #{@guest.priority_level_label}" },
+          class: "inline-flex h-6 items-end rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        ) do
+          levels.each { |level| span(class: "flex w-2.5 justify-center") { render_bar(level) } }
+        end
+      end
+      TooltipContent(class: "px-2.5 py-1.5 text-xs") { "Priority: #{@guest.priority_level_label}" }
     end
   end
 

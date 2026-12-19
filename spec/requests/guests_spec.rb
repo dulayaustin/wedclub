@@ -136,6 +136,7 @@ RSpec.describe "Guests", type: :request do
 
       expect(picker.css("button")).to be_empty
       expect(picker.at_css("[role=img]")["aria-label"]).to eq("Priority: High")
+      expect(picker.text).to include("Priority: High")
     end
   end
 
