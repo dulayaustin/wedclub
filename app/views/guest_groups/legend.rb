@@ -25,6 +25,7 @@ class Views::GuestGroups::Legend < Views::Base
   def render_actions
     div(class: "flex shrink-0 items-center gap-0.5 bg-background px-1") do
       add_guest_sheet
+      leader_dialog
       edit_sheet
       delete_dialog
     end
@@ -44,6 +45,26 @@ class Views::GuestGroups::Legend < Views::Base
             end
           end
           TooltipContent { "Add guest" }
+        end
+      end
+    end
+  end
+
+  def leader_dialog
+    render Views::Shared::DialogFrame.new(
+      frame_id:    Views::GuestGroups::LeaderForm.frame_id(@guest_group),
+      src:         edit_guest_group_leader_path(@guest_group),
+      title:       "Assign Leader",
+      description: "The group leader handles the RSVPs of all members within #{@guest_group.name}."
+    ) do
+      DialogTrigger do
+        Tooltip do
+          TooltipTrigger do
+            Button(variant: :ghost, size: :sm, icon: true, class: "size-7", aria: { label: "Assign leader to group #{@guest_group.name}" }) do
+              heroicon "user-circle", variant: :outline, options: { class: "size-4" }
+            end
+          end
+          TooltipContent { "Assign leader" }
         end
       end
     end

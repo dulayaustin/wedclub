@@ -133,7 +133,10 @@ class Views::Guests::Form < Views::Base
 
       FormField do
         div(class: "flex items-center gap-3") do
-          FormFieldLabel(for: "guest_allow_plus_one") { "Allow Plus One" }
+          div(class: "flex items-center gap-1.5") do
+            FormFieldLabel(for: "guest_allow_plus_one") { "Allow Plus One" }
+            plus_one_info_tooltip
+          end
           Switch(
             id: "guest_allow_plus_one",
             name: "guest[allow_plus_one]",
@@ -179,4 +182,19 @@ class Views::Guests::Form < Views::Base
 
   def form_url     = @guest.persisted? ? guest_path(@guest) : guests_path
   def submit_label = @guest.persisted? ? "Update Guest" : "Add Guest"
+
+  def plus_one_info_tooltip
+    explanation = "Lets this guest bring a companion. An extra seat is reserved for them, " \
+                  "and they're asked for their companion's name when they RSVP."
+
+    Tooltip do
+      TooltipTrigger do
+        button(type: :button, class: "flex cursor-help text-muted-foreground hover:text-foreground",
+               aria: { label: "About plus ones: #{explanation}" }) do
+          heroicon "information-circle", variant: :outline, options: { class: "size-4" }
+        end
+      end
+      TooltipContent(class: "max-w-xs whitespace-normal text-xs") { explanation }
+    end
+  end
 end

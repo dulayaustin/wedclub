@@ -1072,6 +1072,27 @@ RSpec.describe "Guests", type: :request do
       expect(ungrouped_guest.reload.guest_group).to eq(guest_group)
     end
 
+    it "clears the leader marker when a group's leader is dragged out of it" do
+      guest_group.update!(leader: grouped_guest)
+
+      patch reorder_guests_path, params: { guest_group_id: "", moved_guest_id: grouped_guest.id, guest_ids: [ grouped_guest.id, ungrouped_guest.id ] },
+                                 headers: turbo_stream_headers
+
+      expect(guest_group.reload.leader).to be_nil
+      expect(response.body).to include(%(<turbo-stream action="replace" target="#{Views::Guests::LeaderMarker.dom_id(grouped_guest)}">))
+      expect(response.body).to include('action="toast"')
+    end
+
+    it "shows a leader marker on the group leader's row" do
+      guest_group.update!(leader: grouped_guest)
+
+      get guests_path
+
+      document = Nokogiri::HTML(response.body)
+      expect(document.at_css("##{Views::Guests::LeaderMarker.dom_id(grouped_guest)} [aria-label='Group leader']")).to be_present
+      expect(document.at_css("##{Views::Guests::LeaderMarker.dom_id(ungrouped_guest)} [aria-label='Group leader']")).to be_nil
+    end
+
     it "leaves groups alone when a reorder moves nobody between lists" do
       patch reorder_guests_path, params: { guest_group_id: "", guest_ids: [ grouped_guest.id, ungrouped_guest.id ] }
 

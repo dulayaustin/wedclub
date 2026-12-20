@@ -102,5 +102,27 @@ RSpec.describe Guests::Reorder do
         expect(manual_order).to eq(%w[Fourth Third Second First])
       end
     end
+
+    it 'releases the leadership of a leader moved out of their group' do
+      guest_group = create(:guest_group, event: event)
+      first.update!(guest_group: guest_group)
+      guest_group.update!(leader: first)
+
+      result = described_class.new(event: event, guest_ids: [ first.id ], moved_guest_id: first.id, guest_group_id: "").call
+
+      expect(result.released_leader).to eq(first)
+      expect(guest_group.reload.leader).to be_nil
+    end
+
+    it 'keeps the leadership when a leader is reordered within their group' do
+      guest_group = create(:guest_group, event: event)
+      first.update!(guest_group: guest_group)
+      guest_group.update!(leader: first)
+
+      result = described_class.new(event: event, guest_ids: [ first.id ], moved_guest_id: first.id, guest_group_id: guest_group.id).call
+
+      expect(result.released_leader).to be_nil
+      expect(guest_group.reload.leader).to eq(first)
+    end
   end
 end

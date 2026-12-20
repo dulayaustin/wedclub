@@ -1,6 +1,6 @@
 module Guests
   class Reorder
-    Result = Data.define(:success) do
+    Result = Data.define(:success, :released_leader) do
       def success? = success
     end
 
@@ -12,14 +12,18 @@ module Guests
     end
 
     def call
-      return Result.new(success: false) if moved_guests.empty? || target_group_id == :invalid
+      return Result.new(success: false, released_leader: nil) if moved_guests.empty? || target_group_id == :invalid
 
+      released_leader = nil
       Guest.transaction do
-        move_into_target_group if regrouped_guest
+        if regrouped_guest
+          move_into_target_group
+          released_leader = regrouped_guest if release_leadership.positive?
+        end
         write_positions if changed_positions.any?
       end
 
-      Result.new(success: true)
+      Result.new(success: true, released_leader: released_leader)
     end
 
     private
@@ -40,6 +44,10 @@ module Guests
 
     def move_into_target_group
       @event.invited_guests.where(id: regrouped_guest.id).update_all(guest_group_id: target_group_id)
+    end
+
+    def release_leadership
+      @event.guest_groups.where(leader_id: regrouped_guest.id).where.not(id: target_group_id).update_all(leader_id: nil)
     end
 
     def changed_positions

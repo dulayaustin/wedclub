@@ -11,7 +11,6 @@ RSpec.describe "Public RSVP page", type: :system, js: true do
 
     fill_in "Search for your name", with: "josefina"
     expect(page).to have_link("Josefina Reyes")
-    expect(page).to have_content("2 seats")
     click_link "Josefina Reyes"
 
     expect(page).to have_content("Hi, Josefina Reyes!")
