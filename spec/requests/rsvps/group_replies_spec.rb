@@ -48,6 +48,15 @@ RSpec.describe "Group leader RSVP", type: :request do
       expect(document.text).to include("Already replied")
     end
 
+    it "lists the plus-one accompanying a member who already replied" do
+      member.update!(rsvp_status: :attending, plus_one_first_name: "Ivy", plus_one_last_name: "Cruz", plus_one_rsvp_status: "attending")
+
+      get edit_rsvp_guest_path(slug, leader.rsvp_token)
+
+      replied_rows = document.css("##{Views::Rsvps::GroupForm.dom_id} li").map { |row| row.css("span").map(&:text) }
+      expect(replied_rows).to include([ "Milo Santos", "Attending", "Ivy Cruz", "Companion" ])
+    end
+
     it "keeps the single form for a member" do
       get edit_rsvp_guest_path(slug, member.rsvp_token)
 

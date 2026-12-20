@@ -158,12 +158,24 @@ class Views::Rsvps::GroupForm < Views::Base
       p(class: "text-sm font-medium") { "Already replied" }
       ul(class: "divide-y divide-border rounded-md border border-border text-sm") do
         @reply.replied_members.each do |member|
-          li(class: "flex items-center justify-between gap-3 px-4 py-2") do
-            span(class: "break-words") { member.full_name }
-            span(class: "text-muted-foreground") { member.rsvp_attending? ? "Attending" : "Not attending" }
+          li(class: "space-y-1 px-4 py-2") do
+            div(class: "flex items-center justify-between gap-3") do
+              span(class: "break-words") { member.full_name }
+              span(class: "text-muted-foreground") { member.rsvp_attending? ? "Attending" : "Not attending" }
+            end
+            render_accompanying_plus_one(member)
           end
         end
       end
+    end
+  end
+
+  def render_accompanying_plus_one(member)
+    return unless member.plus_one&.rsvp_attending?
+
+    div(class: "flex items-center justify-between gap-3 pl-4 text-muted-foreground") do
+      span(class: "break-words") { member.plus_one_full_name }
+      span { "Companion" }
     end
   end
 
