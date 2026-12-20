@@ -38,6 +38,7 @@ Rails.application.routes.draw do
 
   resources :rsvps, only: [ :show ], path: "rsvp", param: :slug do
     resources :guests, only: [ :edit, :update ], param: :token, module: :rsvps
+    resources :group_replies, only: [ :update ], param: :token, module: :rsvps
   end
 
   # Cascading address dropdown data (Country -> State -> City). See

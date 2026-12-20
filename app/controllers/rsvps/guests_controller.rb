@@ -13,7 +13,7 @@ class Rsvps::GuestsController < ApplicationController
   rate_limit to: 30, within: 10.minutes, by: -> { rate_limit_key }, only: :update, with: -> { respond_with_rate_limited }
 
   def edit
-    render show_view(@guest.replied? ? already_replied_view : form_view(RsvpReply.new(guest: @guest)))
+    render show_view(edit_view)
   end
 
   def update
@@ -100,6 +100,12 @@ class Rsvps::GuestsController < ApplicationController
 
   def respond_with_rate_limited
     respond_with_form_error(RsvpReply.new(guest: @guest, **reply_params), alert: RATE_LIMITED_ALERT, status: :too_many_requests)
+  end
+
+  def edit_view
+    return Views::Rsvps::GroupForm.new(event: @event, reply: GroupRsvpReply.new(leader: @guest)) if GroupRsvpReply.offered_to?(@guest)
+
+    @guest.replied? ? already_replied_view : form_view(RsvpReply.new(guest: @guest))
   end
 
   def already_replied_view

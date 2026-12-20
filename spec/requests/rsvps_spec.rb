@@ -119,7 +119,7 @@ RSpec.describe "Public RSVP page", type: :request do
       get rsvp_path(event.rsvp_page.slug), params: { q: "josefina" }
 
       expect(result_names).to eq([ "Josefina O'Keefe" ])
-      expect(result_lines).to eq([ [ "josefina o'keefe", "1 seat" ] ])
+      expect(result_lines).to eq([ [ "josefina o'keefe" ] ])
       expect(response.body).not_to include("private@example.com")
     end
 
@@ -143,7 +143,7 @@ RSpec.describe "Public RSVP page", type: :request do
       get rsvp_path(event.rsvp_page.slug), params: { q: "maria" }
 
       expect(result_lines).to contain_exactly(
-        [ "maria santos", "1 seat", "reyes family" ], [ "maria santos", "1 seat", "college friends" ], [ "maria zamora", "1 seat" ]
+        [ "maria santos", "reyes family" ], [ "maria santos", "college friends" ], [ "maria zamora" ]
       )
     end
 
