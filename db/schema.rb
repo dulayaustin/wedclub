@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_000300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -306,8 +306,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000300) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "leader_id"
     t.index ["event_id", "name"], name: "index_guest_groups_on_event_id_and_name", unique: true
     t.index ["event_id"], name: "index_guest_groups_on_event_id"
+    t.index ["leader_id"], name: "index_guest_groups_on_leader_id"
   end
 
   create_table "guests", force: :cascade do |t|
@@ -460,6 +462,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000300) do
   add_foreign_key "guest_entourage_tags", "entourage_tags"
   add_foreign_key "guest_entourage_tags", "guests"
   add_foreign_key "guest_groups", "events"
+  add_foreign_key "guest_groups", "guests", column: "leader_id", on_delete: :nullify
   add_foreign_key "guests", "events"
   add_foreign_key "guests", "guest_groups", on_delete: :nullify
   add_foreign_key "guests", "guests", column: "plus_one_of_id", on_delete: :cascade

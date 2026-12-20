@@ -89,7 +89,7 @@ class GuestsController < ApplicationController
     ).call
 
     if result.success?
-      respond_with_reordered
+      respond_with_reordered(released_leader: result.released_leader)
     else
       respond_with_reorder_error
     end
@@ -192,7 +192,21 @@ class GuestsController < ApplicationController
     end
   end
 
-  def respond_with_reordered = head(:no_content)
+  def respond_with_reordered(released_leader:)
+    return head(:no_content) unless released_leader
+
+    notice = "#{released_leader.full_name} is no longer a group leader."
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          replace_view(Views::Guests::LeaderMarker.dom_id(released_leader), Views::Guests::LeaderMarker.new(guest: released_leader.reload)),
+          toast_stream(notice)
+        ]
+      end
+      format.html { redirect_to index_path, notice: notice }
+    end
+  end
 
   def respond_with_reorder_error = head(:unprocessable_content)
 
@@ -281,7 +295,7 @@ class GuestsController < ApplicationController
   def listed_guests
     filtered_guests
       .left_joins(:guest_category, :guest_group)
-      .preload(:guest_category, :entourage_tags, :plus_one)
+      .preload(:guest_category, :guest_group, :entourage_tags, :plus_one)
   end
 
   def guest_ordering

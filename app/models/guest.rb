@@ -70,6 +70,7 @@ class Guest < ApplicationRecord
   before_create :set_position_to_first, unless: :plus_one_of_id?
   before_update :set_position_to_first, if: :will_save_change_to_guest_group_id?, unless: :plus_one_of_id?
   before_save :stamp_rsvp_at, if: :rsvp_status_changed?
+  after_update :release_group_leadership, if: :saved_change_to_guest_group_id?
 
   def self.search_by_name(query)
     full_name = Arel::Nodes::NamedFunction.new(
@@ -112,6 +113,8 @@ class Guest < ApplicationRecord
 
   def full_name = "#{first_name} #{last_name}"
 
+  def group_leader? = guest_group_id.present? && guest_group&.leader_id == id
+
   def replied? = !rsvp_no_reply?
 
   def reserved_seats = allow_plus_one? ? 2 : 1
@@ -124,6 +127,10 @@ class Guest < ApplicationRecord
 
   def set_position_to_first
     self.position = (event.invited_guests.minimum(:position) || 1) - 1
+  end
+
+  def release_group_leadership
+    GuestGroup.where(leader_id: id).update_all(leader_id: nil)
   end
 
   # rsvp_at tracks when the guest last gave an answer, so changing the answer

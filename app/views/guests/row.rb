@@ -40,6 +40,7 @@ class Views::Guests::Row < Views::Base
         div(class: "font-medium lg:font-normal") do
           plain @guest.first_name
           span(class: "lg:hidden") { " #{@guest.last_name}" }
+          render Views::Guests::LeaderMarker.new(guest: @guest)
           plus_one_badge
         end
 
