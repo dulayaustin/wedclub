@@ -88,11 +88,12 @@ env:
     # until you outgrow a single server.
     SOLID_QUEUE_IN_PUMA: true
 
-    # --- Connection budget for the 1 GB managed Postgres (~22 connection cap) ---
-    # One Puma worker, 3 threads per pool, one job worker keeps us comfortably
-    # under the cap across all four Solid databases (primary/cache/queue/cable).
-    # Raise these once you resize the DB cluster up.
-    WEB_CONCURRENCY: 1
+    # --- Connection budget for the 2 GB managed Postgres (~47 connection cap) ---
+    # Each Puma worker holds up to 9 connections (primary/cache/cable at 3 each)
+    # and Solid Queue adds 6, so two workers peak around 24 — and around 48 for
+    # the brief window during a deploy when old and new containers overlap.
+    # Resize the DB cluster before raising these further.
+    WEB_CONCURRENCY: 2
     RAILS_MAX_THREADS: 3
     JOB_CONCURRENCY: 1
 
