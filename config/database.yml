@@ -112,8 +112,9 @@ production:
     # for each worker thread PLUS the dispatcher and supervisor heartbeat — more
     # than the default RAILS_MAX_THREADS(=3) pool provides. With only 3 it aborts
     # on boot ("configured to use 5 threads but the pool is 3") and takes Puma
-    # down with it. Give the queue DB its own larger pool; the 1 GB cluster's
-    # ~22-connection budget easily covers primary(3)+cache(3)+queue(6)+cable(3).
+    # down with it. Give the queue DB its own larger pool; the 2 GB cluster's
+    # ~47-connection budget covers queue(6) plus primary(3)+cache(3)+cable(3) per
+    # Puma worker (see WEB_CONCURRENCY in config/deploy.yml).
     pool: <%= ENV.fetch("SOLID_QUEUE_POOL", 6) %>
   cable:
     <<: *primary_production
