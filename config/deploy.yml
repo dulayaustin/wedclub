@@ -26,6 +26,7 @@ servers:
 # Point your domain's A record at YOUR_SERVER_IP before the first deploy.
 proxy:
   ssl: true
+  forward_headers: true
   # All three hostnames resolve to this box (plain Porkbun A records). kamal-proxy
   # requests a Let's Encrypt cert per host, so every name must resolve before deploy.
   # www/apex serve the unauthenticated surface; app serves the authenticated app
