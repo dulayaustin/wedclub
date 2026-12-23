@@ -22,7 +22,7 @@ class Views::GuestGroups::Section < Views::Base
 
     TableBody(
       id:    self.class.body_dom_id(@guest_group),
-      class: "border border-primary/30 [&>tr:first-child>td]:pt-4",
+      class: "border border-primary/30 [&>tr:first-child>td]:pt-4 [&:has(+[data-more-members])]:border-b-0",
       data:  (@reorderable ? sortable_list_data(@guest_group.id) : {})
     ) do
       @guests.each { |guest| render Views::Guests::Row.new(guest: guest, reorderable: @reorderable) }

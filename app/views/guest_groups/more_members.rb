@@ -10,12 +10,18 @@ class Views::GuestGroups::MoreMembers < Views::Base
   end
 
   def view_template
-    tbody(id: self.class.dom_id(@guest_group), class: "border border-primary/30") do
-      tr do
-        td(colspan: "10", class: "px-4 pb-3 pt-4 text-center") do
+    tbody(
+      id:    self.class.dom_id(@guest_group),
+      class: "border border-primary/30 [tbody:has(tr[data-id])+&]:[border-top-style:dashed] [tbody:not(:has(tr[data-id]))+&>tr>td]:pt-4",
+      data:  { more_members: "" }
+    ) do
+      TableRow(class: "hover:bg-transparent") do
+        TableCell(class: "w-px")
+        TableCell(class: "w-px")
+        TableCell(colspan: "8") do
           a(
             href:  group_members_guests_path(@query_params.merge(guest_group_id: @guest_group.id)),
-            class: "text-sm font-medium text-primary underline-offset-4 hover:underline",
+            class: "text-sm font-medium text-blue-600 underline-offset-4 hover:text-blue-700 hover:underline dark:text-blue-400",
             aria:  { label: "Show #{@count} more #{"member".pluralize(@count)} of #{@guest_group.name}" },
             data:  { turbo_stream: true }
           ) { "Show More" }
