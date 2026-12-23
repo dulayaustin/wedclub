@@ -71,6 +71,17 @@ RSpec.describe "Guest group guests", type: :request do
       expect(response.body).to include("Ana Reyes added to Santos Family.")
     end
 
+    it "refreshes the search results without the added guest" do
+      other_match = create(:guest, event: event, first_name: "Anabel", last_name: "Cruz")
+
+      patch guest_group_guest_path(guest_group, guest), params: { q: "ana" }, headers: turbo_stream_headers
+
+      results = Nokogiri::HTML(response.body)
+        .at_css("turbo-stream[action='update'][target='#{Views::GuestGroups::AddGuestPanel.results_dom_id(guest_group)}']")
+      expect(results.css("li[id]").map { |node| node["id"] })
+        .to contain_exactly(Views::GuestGroups::GuestSearchResults.row_dom_id(other_match))
+    end
+
     it "puts the guest first in the group" do
       create(:guest, event: event, guest_group: guest_group)
 

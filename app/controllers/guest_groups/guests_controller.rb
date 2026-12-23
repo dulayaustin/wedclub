@@ -56,6 +56,7 @@ class GuestGroups::GuestsController < ApplicationController
           turbo_stream.remove(Views::Guests::Row.dom_id(guest)),
           turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest)),
           prepend_view(Views::GuestGroups::Section.body_dom_id(guest_group), Views::Guests::Row.new(guest: guest, reorderable: true)),
+          update_view(Views::GuestGroups::AddGuestPanel.results_dom_id(guest_group), search_results_view),
           toast_stream(notice)
         ]
       end
@@ -76,8 +77,16 @@ class GuestGroups::GuestsController < ApplicationController
     Views::GuestGroups::AddGuestPanel.new(
       guest_group:    @guest_group,
       search_query:   search_query,
-      guests:         matching_guests,
+      search_results: search_results_view,
       new_guest_form: new_guest_form_view
+    )
+  end
+
+  def search_results_view
+    Views::GuestGroups::GuestSearchResults.new(
+      guest_group:  @guest_group,
+      search_query: search_query,
+      guests:       matching_guests
     )
   end
 

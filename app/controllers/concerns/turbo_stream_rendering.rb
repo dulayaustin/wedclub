@@ -7,6 +7,10 @@ module TurboStreamRendering
     turbo_stream.replace(dom_id, render_to_string(view, layout: false), method: method)
   end
 
+  def update_view(dom_id, view)
+    turbo_stream.update(dom_id, render_to_string(view, layout: false))
+  end
+
   def append_view(dom_id, view)
     turbo_stream.append(dom_id, render_to_string(view, layout: false))
   end

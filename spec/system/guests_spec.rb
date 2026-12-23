@@ -389,6 +389,26 @@ RSpec.describe "Guests", type: :system do
       expect(page).to have_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)} ##{Views::Guests::Row.dom_id(guest)}")
     end
 
+    it "keeps the add guest sheet and its search open to add several existing guests" do
+      guest_group = create(:guest_group, event: event, name: "Santos Family")
+      second_guest = create(:guest, event: event, first_name: "Ben", last_name: "Santos")
+      search_input_id = Views::GuestGroups::AddGuestPanel.search_input_dom_id(guest_group)
+      visit guests_path
+
+      click_button "Add guest to group Santos Family"
+      fill_in search_input_id, with: "Santos"
+      click_button "Add Ana Santos to Santos Family"
+
+      expect(page).to have_no_css("##{Views::GuestGroups::GuestSearchResults.row_dom_id(guest)}")
+      expect(page).to have_field(search_input_id, with: "Santos")
+
+      click_button "Add Ben Santos to Santos Family"
+
+      expect(page).to have_text('No guests outside this group match "Santos".')
+      expect(page).to have_field(search_input_id, with: "Santos")
+      expect(guest_group.guests).to contain_exactly(guest, second_guest)
+    end
+
     it "adds a new guest to a group with the group already picked" do
       guest_group = create(:guest_group, event: event, name: "Santos Family")
       visit guests_path

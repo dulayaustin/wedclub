@@ -34,13 +34,10 @@ class Views::GuestGroups::GuestSearchResults < Views::Base
         span(class: "block truncate text-xs text-muted-foreground") { current_group_label(guest) }
       end
 
-      form(
-        action: guest_group_guest_path(@guest_group, guest),
-        method: "post",
-        data:   { controller: "turbo-sheet", action: "turbo:submit-end->turbo-sheet#closeOnSuccess" }
-      ) do
+      form(action: guest_group_guest_path(@guest_group, guest), method: "post") do
         input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
         input(type: :hidden, name: "_method", value: "patch")
+        input(type: :hidden, name: "q", value: @search_query)
         Button(type: :submit, variant: :outline, size: :sm, aria: { label: "Add #{guest.full_name} to #{@guest_group.name}" }) do
           heroicon "plus", variant: :outline, options: { class: "size-4" }
           plain "Add"
