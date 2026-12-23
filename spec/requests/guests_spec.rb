@@ -1141,6 +1141,16 @@ RSpec.describe "Guests", type: :request do
         expect(document.at_css("##{Views::Guests::EmptyRow.dom_id}")).to be_nil
       end
 
+      it "leaves out the ungrouped drop-target message" do
+        get guests_path(q: "brightwater")
+
+        expect(response.body).not_to include(Views::Guests::Index::UNGROUPED_MESSAGE)
+        expect(response.body).not_to include(Views::Guests::Index::STATIC_UNGROUPED_MESSAGE)
+
+        get guests_path
+        expect(response.body).to include(Views::Guests::Index::UNGROUPED_MESSAGE)
+      end
+
       it "hides groups with no matching name or member" do
         get guests_path(q: "brightwater")
 

@@ -66,7 +66,7 @@ class Views::Guests::Index < Views::Base
           TableBody(id: self.class.table_body_dom_id, data: table_body_data) do
             render Views::Guests::Rows.new(guests: @page.guests_in(nil), reorderable: @reorderable)
             render Views::Guests::EmptyRow.new(**empty_row_args) if nothing_listed?
-            render Views::GuestGroups::PlaceholderRow.new(message: ungrouped_message) if @guest_groups.any?
+            render Views::GuestGroups::PlaceholderRow.new(message: ungrouped_message) if @guest_groups.any? && @search_query.blank?
           end
 
           render Views::Guests::GroupSections.new(
