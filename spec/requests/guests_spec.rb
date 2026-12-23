@@ -1117,6 +1117,98 @@ RSpec.describe "Guests", type: :request do
 
       expect(count_queries { get guests_path }).to eq(baseline)
     end
+
+    describe "searching" do
+      let!(:guest_group) { create(:guest_group, event: event, name: "Brightwater Clan") }
+      let!(:grouped_guest) { create(:guest, event: event, guest_group: guest_group, first_name: "Qorvanne", last_name: "Zyndrell") }
+      let!(:other_member) { create(:guest, event: event, guest_group: guest_group, first_name: "Jexilla", last_name: "Zyndrell") }
+      let!(:unmatched_group) { create(:guest_group, event: event, name: "Ovenbird Circle") }
+      let!(:unmatched_member) { create(:guest, event: event, guest_group: unmatched_group, first_name: "Vupkinder", last_name: "Oxlade") }
+
+      def document = Nokogiri::HTML(response.body)
+
+      def more_members_link(guest_group)
+        document.at_css("##{Views::GuestGroups::MoreMembers.dom_id(guest_group)} a")
+      end
+
+      it "lists a group whose name matches with its members hidden behind a Show More link" do
+        get guests_path(q: "brightwater")
+
+        expect(document.at_css("##{Views::GuestGroups::Legend.dom_id(guest_group)}")).to be_present
+        expect(row_ids_in(document, Views::GuestGroups::Section.body_dom_id(guest_group))).to be_empty
+        expect(more_members_link(guest_group).text).to eq("Show More")
+        expect(more_members_link(guest_group)["data-turbo-stream"]).not_to be_nil
+        expect(document.at_css("##{Views::Guests::EmptyRow.dom_id}")).to be_nil
+      end
+
+      it "hides groups with no matching name or member" do
+        get guests_path(q: "brightwater")
+
+        expect(document.at_css("##{Views::GuestGroups::Legend.dom_id(unmatched_group)}")).to be_nil
+      end
+
+      it "shows a matching member inside its group with a Show More link for the others" do
+        get guests_path(q: "qorvanne")
+
+        expect(row_ids_in(document, Views::GuestGroups::Section.body_dom_id(guest_group))).to eq([ Views::Guests::Row.dom_id(grouped_guest) ])
+        expect(more_members_link(guest_group)).to be_present
+      end
+
+      it "leaves out the Show More link when every member matches" do
+        get guests_path(q: "zyndrell")
+
+        expect(row_ids_in(document, Views::GuestGroups::Section.body_dom_id(guest_group)))
+          .to match_array([ grouped_guest, other_member ].map { |member| Views::Guests::Row.dom_id(member) })
+        expect(more_members_link(guest_group)).to be_nil
+      end
+
+      it "leaves out the Show More link for a group's only member" do
+        get guests_path(q: "vupkinder")
+
+        expect(row_ids_in(document, Views::GuestGroups::Section.body_dom_id(unmatched_group))).to eq([ Views::Guests::Row.dom_id(unmatched_member) ])
+        expect(more_members_link(unmatched_group)).to be_nil
+      end
+
+      it "appends the hidden members to the group and drops the link" do
+        get guests_path(q: "qorvanne")
+        get more_members_link(guest_group)["href"], headers: turbo_stream_headers
+
+        expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+        append = document.at_css("turbo-stream[action='append'][target='#{Views::GuestGroups::Section.body_dom_id(guest_group)}']")
+        appended_ids = Nokogiri::HTML(append.at_css("template").inner_html).css("tr[data-id]").map { |row| row["id"] }
+        expect(appended_ids).to eq([ Views::Guests::Row.dom_id(other_member) ])
+        expect(document.at_css("turbo-stream[action='remove'][target='#{Views::GuestGroups::MoreMembers.dom_id(guest_group)}']")).to be_present
+      end
+
+      it "keeps the RSVP filter on the hidden members" do
+        other_member.update!(rsvp_status: :declined)
+        create(:guest, :attending, event: event, guest_group: guest_group, first_name: "Lumivar", last_name: "Zyndrell")
+
+        get group_members_guests_path(guest_group_id: guest_group.id, q: "qorvanne", rsvp: "declined"), headers: turbo_stream_headers
+
+        append = document.at_css("turbo-stream[action='append']")
+        appended_ids = Nokogiri::HTML(append.at_css("template").inner_html).css("tr[data-id]").map { |row| row["id"] }
+        expect(appended_ids).to eq([ Views::Guests::Row.dom_id(other_member) ])
+      end
+
+      it "refuses a group from another event" do
+        get group_members_guests_path(guest_group_id: create(:guest_group).id, q: "qorvanne"), headers: turbo_stream_headers
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "keeps the search query count flat as matching groups are added" do
+        get guests_path(q: "brightwater")
+        baseline = count_queries { get guests_path(q: "brightwater") }
+
+        create_list(:guest_group, 3, event: event).each_with_index do |added_group, index|
+          added_group.update!(name: "Brightwater #{index}")
+          create_list(:guest, 2, event: event, guest_group: added_group)
+        end
+
+        expect(count_queries { get guests_path(q: "brightwater") }).to eq(baseline)
+      end
+    end
   end
 
   describe "PATCH /guests/reorder" do

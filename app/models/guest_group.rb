@@ -28,6 +28,10 @@ class GuestGroup < ApplicationRecord
   validates :name, presence: true, uniqueness: { scope: :event_id }
   validate :leader_must_be_member
 
+  def self.search_by_name(query)
+    where(arel_table[:name].matches("%#{sanitize_sql_like(query.to_s.squish)}%"))
+  end
+
   def members = guests.invited
 
   private

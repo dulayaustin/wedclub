@@ -27,6 +27,7 @@ class GuestsController < ApplicationController
   before_action :require_event
   before_action :require_full_access, only: [ :new, :edit, :create, :update, :destroy, :reorder ]
   before_action :set_guest, only: [ :edit, :update, :destroy ]
+  before_action :set_guest_group, only: [ :group_members ]
   before_action :require_turbo_frame, only: [ :new, :edit, :page ]
 
   def index
@@ -34,6 +35,7 @@ class GuestsController < ApplicationController
       page: paginate,
       categories: current_event.guest_categories,
       guest_groups: guest_groups,
+      hidden_member_counts: hidden_member_counts,
       rsvp_filter: rsvp_filter,
       search_query: search_query,
       rsvp_counts: rsvp_counts,
@@ -80,6 +82,10 @@ class GuestsController < ApplicationController
     respond_with_page(paginate(cursor: page_params[:after], last_group_id: page_params[:last_group_id]))
   end
 
+  def group_members
+    respond_with_group_members(@guest_group, hidden_members_of(@guest_group))
+  end
+
   def reorder
     result = Guests::Reorder.new(
       event:          current_event,
@@ -100,6 +106,16 @@ class GuestsController < ApplicationController
   def set_guest
     @guest = current_event.invited_guests.find_by(id: params[:id])
     redirect_to index_path, alert: "Guest not found." unless @guest
+  end
+
+  def set_guest_group
+    @guest_group = current_event.guest_groups.find_by(id: params[:guest_group_id])
+    return if @guest_group
+
+    respond_to do |format|
+      format.turbo_stream { head :not_found }
+      format.html { redirect_to index_path, alert: "Group not found." }
+    end
   end
 
   def respond_with_created(guest)
@@ -192,6 +208,18 @@ class GuestsController < ApplicationController
     end
   end
 
+  def respond_with_group_members(guest_group, guests)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          append_view(Views::GuestGroups::Section.body_dom_id(guest_group), rows_view(guests)),
+          turbo_stream.remove(Views::GuestGroups::MoreMembers.dom_id(guest_group))
+        ]
+      end
+      format.html { redirect_to index_path }
+    end
+  end
+
   def respond_with_reordered(released_leader:)
     return head(:no_content) unless released_leader
 
@@ -242,7 +270,13 @@ class GuestsController < ApplicationController
   end
 
   def group_sections_view(page)
-    Views::Guests::GroupSections.new(page: page, reorderable: reorderable?, filtered: filtered?)
+    Views::Guests::GroupSections.new(
+      page:                 page,
+      reorderable:          reorderable?,
+      filtered:             filtered?,
+      hidden_member_counts: hidden_member_counts,
+      query_params:         list_query_params
+    )
   end
 
   def next_page_stream(page)
@@ -250,7 +284,7 @@ class GuestsController < ApplicationController
 
     replace_view(
       Views::Guests::NextPage.dom_id,
-      Views::Guests::NextPage.new(page: page, query_params: current_sort.to_explicit_query_params.merge(list_filter_params))
+      Views::Guests::NextPage.new(page: page, query_params: list_query_params)
     )
   end
 
@@ -282,10 +316,37 @@ class GuestsController < ApplicationController
     Guests::Paginate.new(
       guests:        listed_guests,
       ordering:      guest_ordering,
-      guest_groups:  guest_groups,
+      guest_groups:  listed_guest_groups,
       cursor:        cursor,
       last_group_id: last_group_id
     ).call
+  end
+
+  def listed_guest_groups
+    return guest_groups if search_query.blank?
+
+    @listed_guest_groups ||= current_event.guest_groups.search_by_name(search_query)
+      .or(current_event.guest_groups.where(id: filtered_guests.select(:guest_group_id)))
+      .order(:created_at, :id)
+      .to_a
+  end
+
+  def hidden_member_counts
+    return {} if search_query.blank?
+
+    @hidden_member_counts ||= hidden_members.group(:guest_group_id).count
+  end
+
+  def hidden_members_of(guest_group)
+    hidden_members
+      .where(guest_group: guest_group)
+      .left_joins(:guest_category)
+      .preload(:guest_category, :guest_group, :entourage_tags, :plus_one)
+      .order(current_sort.clause, Guest.arel_table[:id].desc)
+  end
+
+  def hidden_members
+    rsvp_filtered_guests.where.not(guest_group_id: nil).where.not(id: filtered_guests.select(:id))
   end
 
   def reorderable?
@@ -337,6 +398,8 @@ class GuestsController < ApplicationController
   end
 
   def list_filter_params = rsvp_filter_params.merge(search_params)
+
+  def list_query_params = current_sort.to_explicit_query_params.merge(list_filter_params)
 
   def filtered? = rsvp_filter != "all" || search_query.present?
 
