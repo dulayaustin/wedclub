@@ -98,7 +98,8 @@ class GuestGroups::GuestsController < ApplicationController
       categories:   current_event.guest_categories,
       guest_groups: current_event.guest_groups.order(:created_at, :id).to_a,
       sheet_mode:   true,
-      form_id:      Views::Guests::Form.dom_id(guest)
+      form_id:      Views::Guests::Form.dom_id(guest),
+      group_locked: true
     )
   end
 

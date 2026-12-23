@@ -472,12 +472,13 @@ RSpec.describe "Guests", type: :system do
       expect(guest_group.guests).to contain_exactly(guest, second_guest)
     end
 
-    it "adds a new guest to a group with the group already picked" do
+    it "adds a new guest to a group with the group locked" do
       guest_group = create(:guest_group, event: event, name: "Santos Family")
       visit guests_path
 
       click_button "Add guest to group Santos Family"
       click_button "New guest"
+      expect(page).to have_field("Group", with: "Santos Family", readonly: true)
       fill_in "guest_first_name", with: "Bea"
       fill_in "guest_last_name", with: "Reyes"
       within("form##{Views::Guests::Form.dom_id(Guest.new)}") { click_button "Add Guest" }

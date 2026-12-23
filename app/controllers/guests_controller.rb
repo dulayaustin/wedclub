@@ -300,9 +300,12 @@ class GuestsController < ApplicationController
       categories: current_event.guest_categories,
       guest_groups: guest_groups,
       sheet_mode: true,
-      form_id: Views::Guests::Form.dom_id(guest)
+      form_id: Views::Guests::Form.dom_id(guest),
+      group_locked: group_locked?
     )
   end
+
+  def group_locked? = params[:group_locked].present?
 
   def index_path
     guests_path(current_sort.to_query_params.merge(list_filter_params))

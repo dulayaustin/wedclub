@@ -48,11 +48,25 @@ RSpec.describe "Guest group guests", type: :request do
       expect(result_ids).not_to include(Views::GuestGroups::GuestSearchResults.row_dom_id(other_event_guest))
     end
 
-    it "prefills the new guest form with the group" do
+    it "locks the new guest form to the group" do
       get guest_group_guests_path(guest_group), headers: { "Turbo-Frame" => Views::GuestGroups::AddGuestPanel.frame_id(guest_group) }
 
-      input = Nokogiri::HTML(response.body).at_css("form##{Views::Guests::Form.dom_id(Guest.new)} input[name='guest[guest_group_id]']")
-      expect(input["value"]).to eq(guest_group.id.to_s)
+      form = Nokogiri::HTML(response.body).at_css("form##{Views::Guests::Form.dom_id(Guest.new)}")
+      group_name_input = form.at_css("#guest_group_name")
+      expect(form.at_css("input[type='hidden'][name='guest[guest_group_id]']")["value"]).to eq(guest_group.id.to_s)
+      expect(group_name_input["value"]).to eq("Santos Family")
+      expect(group_name_input["readonly"]).not_to be_nil
+    end
+
+    it "keeps the group locked when the new guest fails to save" do
+      post guests_path,
+        params:  { group_locked: "true", guest: { first_name: "", last_name: "Reyes", guest_group_id: guest_group.id } },
+        headers: turbo_stream_headers
+
+      form = Nokogiri::HTML(response.body).at_css("form##{Views::Guests::Form.dom_id(Guest.new)}")
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(form.at_css("#guest_group_name")["value"]).to eq("Santos Family")
+      expect(form.at_css("input[name='guest[guest_group_id]']")["value"]).to eq(guest_group.id.to_s)
     end
   end
 
