@@ -9,10 +9,10 @@ class Views::GuestGroups::AddGuestPanel < Views::Base
 
   def self.search_input_dom_id(guest_group) = "#{dom_id(guest_group)}-search"
 
-  def initialize(guest_group:, search_query:, guests:, new_guest_form:)
+  def initialize(guest_group:, search_query:, search_results:, new_guest_form:)
     @guest_group = guest_group
     @search_query = search_query
-    @guests = guests
+    @search_results = search_results
     @new_guest_form = new_guest_form
   end
 
@@ -26,11 +26,7 @@ class Views::GuestGroups::AddGuestPanel < Views::Base
       TabsContent(value: "existing", class: "space-y-4") do
         render_search
         turbo_frame_tag(self.class.results_dom_id(@guest_group), aria: { live: "polite" }) do
-          render Views::GuestGroups::GuestSearchResults.new(
-            guest_group:  @guest_group,
-            search_query: @search_query,
-            guests:       @guests
-          )
+          render @search_results
         end
       end
 
