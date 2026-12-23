@@ -15,7 +15,7 @@ class EventReminderMailer < ApplicationMailer
   private
 
   def subject_line
-    return "#{@events.size} events coming up on Wedclub" if @events.size > 1
+    return "#{@events.size} events coming up on #{Wedclub::APP_NAME}" if @events.size > 1
 
     event = @events.first
     days_remaining = event.days_until_event

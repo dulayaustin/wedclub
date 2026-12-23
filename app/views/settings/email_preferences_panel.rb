@@ -9,7 +9,7 @@ class Views::Settings::EmailPreferencesPanel < Views::Base
     div(class: "space-y-6") do
       div do
         Heading(level: 2) { "Email Preferences" }
-        Text(size: "2", weight: "muted") { "Choose which emails Wedclub sends you about our product" }
+        Text(size: "2", weight: "muted") { "Choose which emails #{Wedclub::APP_NAME} sends you about our product" }
       end
 
       Card do

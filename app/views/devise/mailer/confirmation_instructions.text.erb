@@ -1,11 +1,11 @@
-Confirm your Wedclub account
+Confirm your <%= Wedclub::APP_NAME %> account
 ============================
 
 Hi <%= @resource.first_name %>,
 
-Welcome to Wedclub! Please confirm your email address to activate your account.
+Welcome to <%= Wedclub::APP_NAME %>! Please confirm your email address to activate your account.
 
 Confirm your email:
 <%= confirmation_url(@resource, confirmation_token: @token) %>
 
-If you didn't create a Wedclub account, you can safely ignore this email.
+If you didn't create a <%= Wedclub::APP_NAME %> account, you can safely ignore this email.

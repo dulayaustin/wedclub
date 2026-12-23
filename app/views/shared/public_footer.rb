@@ -10,7 +10,7 @@ class Views::Shared::PublicFooter < Views::Base
           end
         end
         div(class: "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between") do
-          Text(class: "text-sm text-muted-foreground") { "© #{Date.current.year} Wedclub · Free wedding planner made in the Philippines" }
+          Text(class: "text-sm text-muted-foreground") { "© #{Date.current.year} #{Wedclub::APP_NAME} · Free wedding planner made in the Philippines" }
           div(class: "flex items-center gap-4") do
             a(href: contact_path, class: "text-sm text-muted-foreground hover:text-foreground") { "Contact Us" }
             nav(aria_label: "Legal", class: "flex gap-4") do

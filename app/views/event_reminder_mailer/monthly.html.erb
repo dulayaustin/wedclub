@@ -15,7 +15,7 @@
   <% end %>
 </ul>
 
-<p>Make the most of the time left with Wedclub:</p>
+<p>Make the most of the time left with <%= Wedclub::APP_NAME %>:</p>
 
 <ul>
   <li><a href="<%= checklists_url %>" target="_blank" rel="noopener">Tick off your checklist</a> so nothing slips through the cracks.</li>
@@ -24,9 +24,9 @@
   <li><a href="<%= event_suppliers_url %>" target="_blank" rel="noopener">Check in on your suppliers</a> and upcoming payments.</li>
 </ul>
 
-<p><a href="<%= root_url %>" target="_blank" rel="noopener"><strong>Open Wedclub</strong></a></p>
+<p><a href="<%= root_url %>" target="_blank" rel="noopener"><strong>Open <%= Wedclub::APP_NAME %></strong></a></p>
 
 <p>
-  You're receiving this monthly reminder because you're planning an event on Wedclub.
+  You're receiving this monthly reminder because you're planning an event on <%= Wedclub::APP_NAME %>.
   <a href="<%= @unsubscribe_url %>" target="_blank" rel="noopener">Unsubscribe</a>
 </p>

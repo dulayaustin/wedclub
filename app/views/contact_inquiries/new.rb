@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 class Views::ContactInquiries::New < Views::Base
-  TITLE = "Contact Us | Wedclub"
-  DESCRIPTION = "Get in touch with Wedclub. Couples, wedding suppliers, venues and coordinators can send us a message " \
+  TITLE = "Contact Us | #{Wedclub::APP_NAME}"
+  DESCRIPTION = "Get in touch with #{Wedclub::APP_NAME}. Couples, wedding suppliers, venues and coordinators can send us a message " \
                 "about planning, partnerships or anything else."
 
   def initialize(contact_inquiry:)
@@ -34,8 +34,8 @@ class Views::ContactInquiries::New < Views::Base
           "Whether you are planning your wedding or you are a supplier who wants to work with us, we would love to hear from you."
         end
       end
-      audience_note("heart", "Couples", "Questions about planning your wedding with Wedclub, feedback, or help with your account.")
-      audience_note("building-storefront", "Suppliers, venues and coordinators", "Partnership opportunities, collaborations and ways to do business with Wedclub.")
+      audience_note("heart", "Couples", "Questions about planning your wedding with #{Wedclub::APP_NAME}, feedback, or help with your account.")
+      audience_note("building-storefront", "Suppliers, venues and coordinators", "Partnership opportunities, collaborations and ways to do business with #{Wedclub::APP_NAME}.")
       Text(class: "text-sm text-muted-foreground") do
         plain "Prefer email? Write to "
         a(href: "mailto:#{ContactInquiryMailer::INBOX}", class: "text-foreground underline underline-offset-4 hover:text-primary") { ContactInquiryMailer::INBOX }

@@ -12,14 +12,14 @@ Here's where your countdown stands this month:
   <%= format_event_date(event.event_date, zone: event.time_zone, format: DatetimeFormatting::EVENT_DATE_LONG) %> — <%= days_remaining.zero? ? "today" : "#{days_remaining} #{"day".pluralize(days_remaining)} to go" %>
 
 <% end -%>
-Make the most of the time left with Wedclub:
+Make the most of the time left with <%= Wedclub::APP_NAME %>:
 
 * Tick off your checklist: <%= checklists_url %>
 * Review your budget: <%= budget_plan_url %>
 * Update your guest list: <%= guests_url %>
 * Check in on your suppliers: <%= event_suppliers_url %>
 
-Open Wedclub: <%= root_url %>
+Open <%= Wedclub::APP_NAME %>: <%= root_url %>
 
-You're receiving this monthly reminder because you're planning an event on Wedclub.
+You're receiving this monthly reminder because you're planning an event on <%= Wedclub::APP_NAME %>.
 Unsubscribe: <%= @unsubscribe_url %>
