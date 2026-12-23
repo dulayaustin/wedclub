@@ -12,14 +12,14 @@ class FeaturePage
       name: "Budget planner",
       icon: "calculator",
       summary: "Set a total budget, allocate it across venues and suppliers, and compare it with actual costs.",
-      title: "Wedding Budget Planner | Wedclub",
+      title: "Wedding Budget Planner | #{Wedclub::APP_NAME}",
       meta_description: "Plan your wedding budget for free. Set a total budget, allocate it across venues and suppliers, and compare it with actual costs.",
       heading: "Wedding Budget Planner",
-      intro: "Set one total budget for the wedding, split it across your church, reception and every supplier, and watch the numbers update as you book and pay. Wedclub replaces the budget spreadsheet with a planner that always adds up.",
+      intro: "Set one total budget for the wedding, split it across your church, reception and every supplier, and watch the numbers update as you book and pay. #{Wedclub::APP_NAME} replaces the budget spreadsheet with a planner that always adds up.",
       sections: [
         Section.new(
           heading: "Allocate your budget",
-          body: "Start with the amount you have agreed on with your fiancé or your families, then give each line a target: ceremony venue, reception venue, caterer, photo and video, hair and makeup, flowers, gown and barong. Wedclub shows how much of the total is already allocated and how much is left to assign."
+          body: "Start with the amount you have agreed on with your fiancé or your families, then give each line a target: ceremony venue, reception venue, caterer, photo and video, hair and makeup, flowers, gown and barong. #{Wedclub::APP_NAME} shows how much of the total is already allocated and how much is left to assign."
         ),
         Section.new(
           heading: "Compare the plan with real contracts",
@@ -27,7 +27,7 @@ class FeaturePage
         ),
         Section.new(
           heading: "See how much is left to spend",
-          body: "Wedclub subtracts your actual costs from the total budget, so you always know how much room is left. To keep on top of deposits and installments, pair it with the payment tracker."
+          body: "#{Wedclub::APP_NAME} subtracts your actual costs from the total budget, so you always know how much room is left. To keep on top of deposits and installments, pair it with the payment tracker."
         ),
         Section.new(
           heading: "Share it with your partner and planner",
@@ -41,7 +41,7 @@ class FeaturePage
         ),
         Faq.new(
           question: "Is the wedding budget planner free?",
-          answer: "Yes. Creating an account and planning your budget on Wedclub costs nothing."
+          answer: "Yes. Creating an account and planning your budget on #{Wedclub::APP_NAME} costs nothing."
         )
       ]
     ),
@@ -50,10 +50,10 @@ class FeaturePage
       name: "Guest list manager",
       icon: "users",
       summary: "Group guests, track RSVPs, and count adults and kids for both sides of the family.",
-      title: "Wedding Guest List Manager & RSVP Tracker | Wedclub",
+      title: "Wedding Guest List Manager & RSVP Tracker | #{Wedclub::APP_NAME}",
       meta_description: "Build your wedding guest list for free. Group guests, track RSVPs, and count adults and kids for the bride's and groom's sides in one place.",
       heading: "Wedding Guest List Manager & RSVP Tracker",
-      intro: "Filipino weddings have big guest lists: relatives from both sides, ninongs and ninangs, officemates, barkada. Wedclub keeps every name in one list that you can sort, group and count in seconds.",
+      intro: "Filipino weddings have big guest lists: relatives from both sides, ninongs and ninangs, officemates, barkada. #{Wedclub::APP_NAME} keeps every name in one list that you can sort, group and count in seconds.",
       sections: [
         Section.new(
           heading: "Organize guests your way",
@@ -84,10 +84,10 @@ class FeaturePage
       name: "Wedding checklist",
       icon: "clipboard-document-check",
       summary: "Build your own checklist, tick off tasks, and watch your progress up to the big day.",
-      title: "Wedding Checklist | Wedclub",
+      title: "Wedding Checklist | #{Wedclub::APP_NAME}",
       meta_description: "A free, editable wedding checklist for the Philippines. Group tasks, tick them off, and track your progress from engagement to wedding day.",
       heading: "Wedding Checklist",
-      intro: "From booking the church, securing the marriage license and confirming the last supplier, there is a lot to remember. Build your checklist in Wedclub and see at a glance how far along you are.",
+      intro: "From booking the church, securing the marriage license and confirming the last supplier, there is a lot to remember. Build your checklist in #{Wedclub::APP_NAME} and see at a glance how far along you are.",
       sections: [
         Section.new(
           heading: "Make the checklist yours",
@@ -109,7 +109,7 @@ class FeaturePage
         ),
         Faq.new(
           question: "Is the wedding checklist free?",
-          answer: "Yes. Wedclub is free to use, checklists included."
+          answer: "Yes. #{Wedclub::APP_NAME} is free to use, checklists included."
         )
       ]
     ),
@@ -118,10 +118,10 @@ class FeaturePage
       name: "Venues & suppliers",
       icon: "map-pin",
       summary: "Compare prospects, book the church and reception, and keep contracts and contacts together.",
-      title: "Wedding Venue & Supplier Organizer | Wedclub",
+      title: "Wedding Venue & Supplier Organizer | #{Wedclub::APP_NAME}",
       meta_description: "Organize wedding venues and suppliers for free. Compare prospects, store contracts and packages, and keep every contact person in one place.",
       heading: "Wedding Venue & Supplier Organizer",
-      intro: "Caterer, photographer, coordinator, florist, lights and sounds: a typical wedding has a dozen suppliers or more. Wedclub keeps every one of them, from first inquiry to booking, in one organized list.",
+      intro: "Caterer, photographer, coordinator, florist, lights and sounds: a typical wedding has a dozen suppliers or more. #{Wedclub::APP_NAME} keeps every one of them, from first inquiry to booking, in one organized list.",
       sections: [
         Section.new(
           heading: "Compare prospects before you book",
@@ -143,7 +143,7 @@ class FeaturePage
         ),
         Faq.new(
           question: "Is it only for couples, or also for wedding coordinators?",
-          answer: "Both. Couples use Wedclub for their own wedding, and coordinators use it to keep each client's suppliers organized."
+          answer: "Both. Couples use #{Wedclub::APP_NAME} for their own wedding, and coordinators use it to keep each client's suppliers organized."
         )
       ]
     ),
@@ -152,14 +152,14 @@ class FeaturePage
       name: "Payment tracker",
       icon: "banknotes",
       summary: "Set reservation fees and installments, log payments, and get reminded before they are due.",
-      title: "Wedding Payment Schedule Tracker | Wedclub",
+      title: "Wedding Payment Schedule Tracker | #{Wedclub::APP_NAME}",
       meta_description: "Track wedding supplier payments for free. Set reservation fees, installments and final balances, log payments, and get reminders before they are due.",
       heading: "Wedding Payment Schedule Tracker",
-      intro: "Reservation fee, downpayment, second installment, full payment a month before the wedding: every supplier has its own schedule. Wedclub tracks them all so no payment slips through the cracks.",
+      intro: "Reservation fee, downpayment, second installment, full payment a month before the wedding: every supplier has its own schedule. #{Wedclub::APP_NAME} tracks them all so no payment slips through the cracks.",
       sections: [
         Section.new(
           heading: "Payment terms that match your contracts",
-          body: "Set each term as a fixed amount or a percentage of the contract, due on a date or relative to the booking or the wedding day. Wedclub works out the due dates for you."
+          body: "Set each term as a fixed amount or a percentage of the contract, due on a date or relative to the booking or the wedding day. #{Wedclub::APP_NAME} works out the due dates for you."
         ),
         Section.new(
           heading: "Log every payment",
@@ -167,7 +167,7 @@ class FeaturePage
         ),
         Section.new(
           heading: "Reminders before payments are due",
-          body: "Wedclub sends reminders ahead of upcoming due dates, so you are never caught off guard by a supplier asking for the balance."
+          body: "#{Wedclub::APP_NAME} sends reminders ahead of upcoming due dates, so you are never caught off guard by a supplier asking for the balance."
         ),
         Section.new(
           heading: "See the whole wedding at a glance",
@@ -184,8 +184,8 @@ class FeaturePage
           answer: "Yes. Payment terms can be a fixed amount or a percentage of the contract price."
         ),
         Faq.new(
-          question: "Does Wedclub process payments?",
-          answer: "No. Wedclub tracks what you owe and what you have paid; you pay suppliers directly the way you agreed with them."
+          question: "Does #{Wedclub::APP_NAME} process payments?",
+          answer: "No. #{Wedclub::APP_NAME} tracks what you owe and what you have paid; you pay suppliers directly the way you agreed with them."
         )
       ]
     )

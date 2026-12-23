@@ -1,25 +1,25 @@
 # frozen_string_literal: true
 
 class Views::Home::Landing < Views::Base
-  TITLE = "Wedding Planner App | Wedclub"
-  DESCRIPTION = "Plan your wedding for free with Wedclub: budget planner, guest list and RSVP tracker, " \
+  TITLE = "Wedding Planner App | #{Wedclub::APP_NAME}"
+  DESCRIPTION = "Plan your wedding for free with #{Wedclub::APP_NAME}: budget planner, guest list and RSVP tracker, " \
                 "checklist, venues, suppliers and payment reminders in one app."
 
   FAQS = [
     FeaturePage::Faq.new(
-      question: "Is Wedclub free?",
-      answer: "Yes. The couple behind Wedclub is keeping it free to use until our own wedding day, as a token to every couple planning theirs."
+      question: "Is #{Wedclub::APP_NAME} free?",
+      answer: "Yes. The couple behind #{Wedclub::APP_NAME} is keeping it free to use until our own wedding day, as a token to every couple planning theirs."
     ),
     FeaturePage::Faq.new(
-      question: "Who is Wedclub for?",
+      question: "Who is #{Wedclub::APP_NAME} for?",
       answer: "Couples planning their own wedding and wedding planners or coordinators managing weddings for their clients. You can invite collaborators so everyone works from the same plan."
     ),
     FeaturePage::Faq.new(
       question: "Does it work for weddings in the Philippines?",
-      answer: "Wedclub is built in and for the Philippines: budgets are in pesos, times default to Philippine time, and it handles separate church and reception venues out of the box."
+      answer: "#{Wedclub::APP_NAME} is built in and for the Philippines: budgets are in pesos, times default to Philippine time, and it handles separate church and reception venues out of the box."
     ),
     FeaturePage::Faq.new(
-      question: "What can I plan with Wedclub?",
+      question: "What can I plan with #{Wedclub::APP_NAME}?",
       answer: "Your budget, guest list, checklists, ceremony and reception venues, suppliers with their contracts and packages, and every payment schedule, with reminders before payments are due."
     )
   ].freeze
@@ -44,7 +44,7 @@ class Views::Home::Landing < Views::Base
           "Plan unforgettable weddings, effortlessly"
         end
         Text(class: "text-lg text-muted-foreground mb-8") do
-          plain "With Wedclub, couples and wedding planners get one home for budget, guest list, checklist, venues, suppliers, and payments."
+          plain "With #{Wedclub::APP_NAME}, couples and wedding planners get one home for budget, guest list, checklist, venues, suppliers, and payments."
           br
           plain "So you can focus on the celebration, not the spreadsheets."
         end
@@ -86,7 +86,7 @@ class Views::Home::Landing < Views::Base
       div(class: "max-w-3xl mx-auto w-full px-4 py-16 text-center") do
         Heading(level: 2, class: "text-2xl font-semibold mb-3") { "Free until our wedding day" }
         Text(class: "text-muted-foreground") do
-          "We are getting married too, so until our own wedding day, Wedclub is free to use as a token to couples " \
+          "We are getting married too, so until our own wedding day, #{Wedclub::APP_NAME} is free to use as a token to couples " \
             "everywhere. Invite your partner, family or coordinator and plan together."
         end
       end

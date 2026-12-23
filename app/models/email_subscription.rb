@@ -28,8 +28,8 @@ class EmailSubscription < ApplicationRecord
 
   CATEGORY_DESCRIPTIONS = {
     "monthly_reminder" => "A countdown to your upcoming events on the 1st of each month, with tips to keep your planning on track.",
-    "promotion"        => "Special offers and discounts on Wedclub plans and features.",
-    "news"             => "Announcements about new Wedclub features and improvements."
+    "promotion"        => "Special offers and discounts on #{Wedclub::APP_NAME} plans and features.",
+    "news"             => "Announcements about new #{Wedclub::APP_NAME} features and improvements."
   }.freeze
 
   belongs_to :user

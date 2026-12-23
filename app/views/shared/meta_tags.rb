@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Views::Shared::MetaTags < Views::Base
-  SITE_NAME = "Wedclub"
+  SITE_NAME = Wedclub::APP_NAME
   OG_IMAGE_PATH = "/og-image.png"
 
   def initialize(page_meta:, base_url:)

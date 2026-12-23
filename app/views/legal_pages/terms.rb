@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 class Views::LegalPages::Terms < Views::LegalPages::Base
-  TITLE = "Terms of Service | Wedclub"
-  DESCRIPTION = "The terms that apply when you use Wedclub, the free wedding planner for couples and coordinators in the Philippines."
+  TITLE = "Terms of Service | #{Wedclub::APP_NAME}"
+  DESCRIPTION = "The terms that apply when you use #{Wedclub::APP_NAME}, the free wedding planner for couples and coordinators in the Philippines."
 
   private
 
@@ -33,7 +33,7 @@ class Views::LegalPages::Terms < Views::LegalPages::Base
   def render_agreement
     legal_section("Agreement to these terms") do
       paragraph do
-        plain "These Terms of Service (\"Terms\") govern your use of Wedclub, the wedding planning service at wedclub.ph (the \"Service\"). "
+        plain "These Terms of Service (\"Terms\") govern your use of #{Wedclub::APP_NAME}, the wedding planning service at wedclub.ph (the \"Service\"). "
         plain "By creating an account or using the Service, you agree to these Terms and to our "
         page_link("Privacy Policy", privacy_path)
         plain ". If you do not agree, do not use the Service."
@@ -42,10 +42,10 @@ class Views::LegalPages::Terms < Views::LegalPages::Base
   end
 
   def render_eligibility
-    legal_section("Who can use Wedclub") do
+    legal_section("Who can use #{Wedclub::APP_NAME}") do
       paragraph do
         plain "You must be at least eighteen (18) years old and able to enter into a binding contract under Philippine law to create an account. "
-        plain "If you use Wedclub on behalf of a business, such as a coordination company, you confirm that you are authorised to accept these Terms on its behalf."
+        plain "If you use #{Wedclub::APP_NAME} on behalf of a business, such as a coordination company, you confirm that you are authorised to accept these Terms on its behalf."
       end
     end
   end
@@ -75,7 +75,7 @@ class Views::LegalPages::Terms < Views::LegalPages::Base
   def render_your_content
     legal_section("Your content") do
       paragraph do
-        plain "You keep ownership of everything you add to Wedclub, including event details, guest lists, notes, contracts and other files (\"Your Content\"). "
+        plain "You keep ownership of everything you add to #{Wedclub::APP_NAME}, including event details, guest lists, notes, contracts and other files (\"Your Content\"). "
         plain "You give us a limited, non-exclusive, royalty-free licence to store, copy, process and display Your Content only as needed to provide the Service to you and your collaborators. "
         plain "This licence ends when Your Content is deleted from the Service, except for copies kept in backups for the period described in the Privacy Policy."
       end
@@ -113,11 +113,11 @@ class Views::LegalPages::Terms < Views::LegalPages::Base
   def render_suppliers_and_payments
     legal_section("Suppliers, venues and payments") do
       paragraph do
-        plain "Wedclub is a planning tool. We are not a party to any agreement between you and a venue, supplier or coordinator, and we do not endorse or guarantee them. "
+        plain "#{Wedclub::APP_NAME} is a planning tool. We are not a party to any agreement between you and a venue, supplier or coordinator, and we do not endorse or guarantee them. "
         plain "Any dispute about bookings, services, deposits or refunds is between you and the venue or supplier."
       end
       paragraph do
-        plain "Wedclub does not process payments. Budgets, payment schedules, reminders and reports are based on the information you enter and are for your convenience only. "
+        plain "#{Wedclub::APP_NAME} does not process payments. Budgets, payment schedules, reminders and reports are based on the information you enter and are for your convenience only. "
         plain "Always confirm amounts and due dates against your signed contracts and official receipts."
       end
     end
@@ -126,7 +126,7 @@ class Views::LegalPages::Terms < Views::LegalPages::Base
   def render_service_changes
     legal_section("Price and changes to the Service") do
       paragraph do
-        plain "Wedclub is currently free to use. We may add, change or remove features, and we may introduce paid plans in the future. "
+        plain "#{Wedclub::APP_NAME} is currently free to use. We may add, change or remove features, and we may introduce paid plans in the future. "
         plain "We will tell you before any charge applies to you, and we will never charge you without your agreement."
       end
     end
@@ -135,14 +135,14 @@ class Views::LegalPages::Terms < Views::LegalPages::Base
   def render_intellectual_property
     legal_section("Our intellectual property") do
       paragraph do
-        plain "The Service, including its software, design, text and the Wedclub name and logo, belongs to Wedclub and its licensors and is protected by the Intellectual Property Code of the Philippines and other laws. "
+        plain "The Service, including its software, design, text and the #{Wedclub::APP_NAME} name and logo, belongs to #{Wedclub::APP_NAME} and its licensors and is protected by the Intellectual Property Code of the Philippines and other laws. "
         plain "These Terms do not give you any right to use our name or branding. If you send us feedback or suggestions, we may use them without any obligation to you."
       end
     end
   end
 
   def render_termination
-    legal_section("Ending your use of Wedclub") do
+    legal_section("Ending your use of #{Wedclub::APP_NAME}") do
       paragraph do
         plain "You may stop using the Service at any time and delete your account yourself from Settings › Profile, or by emailing "
         email_link(PRIVACY_EMAIL)
@@ -159,7 +159,7 @@ class Views::LegalPages::Terms < Views::LegalPages::Base
   def render_disclaimers
     legal_section("Disclaimers") do
       paragraph do
-        plain "We work hard to keep Wedclub available and accurate, but the Service is provided \"as is\" and \"as available\". "
+        plain "We work hard to keep #{Wedclub::APP_NAME} available and accurate, but the Service is provided \"as is\" and \"as available\". "
         plain "To the extent permitted by law, we do not warrant that it will be uninterrupted, error-free or fit for a particular purpose, or that reminders will always be delivered. "
         plain "Nothing in these Terms excludes rights you have under Philippine consumer protection law that cannot be waived."
       end
@@ -169,7 +169,7 @@ class Views::LegalPages::Terms < Views::LegalPages::Base
   def render_limitation_of_liability
     legal_section("Limitation of liability") do
       paragraph do
-        plain "To the extent permitted by law, Wedclub is not liable for indirect, incidental, special or consequential damages, or for loss of profits, data or goodwill, arising from your use of the Service, "
+        plain "To the extent permitted by law, #{Wedclub::APP_NAME} is not liable for indirect, incidental, special or consequential damages, or for loss of profits, data or goodwill, arising from your use of the Service, "
         plain "including missed payments, bookings or deadlines and disputes with suppliers or venues. "
         plain "Because the Service is provided free of charge, our total liability for any claim relating to the Service is limited to the amount you paid us in the twelve (12) months before the claim, if any. "
         plain "This does not limit liability for fraud, gross negligence or wilful misconduct, or any liability that cannot be limited under Philippine law, including under the Data Privacy Act of 2012."
@@ -180,7 +180,7 @@ class Views::LegalPages::Terms < Views::LegalPages::Base
   def render_indemnity
     legal_section("Indemnity") do
       paragraph do
-        plain "You agree to indemnify Wedclub against claims, losses and expenses, including reasonable legal fees, arising from Your Content, your breach of these Terms, "
+        plain "You agree to indemnify #{Wedclub::APP_NAME} against claims, losses and expenses, including reasonable legal fees, arising from Your Content, your breach of these Terms, "
         plain "or your violation of any law or the rights of another person, including their data privacy rights."
       end
     end

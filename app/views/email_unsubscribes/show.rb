@@ -30,7 +30,7 @@ class Views::EmailUnsubscribes::Show < Views::Base
     div(class: "mb-8 text-center") do
       a(href: root_path, class: "inline-flex items-center gap-2 text-foreground no-underline justify-center mb-4") do
         render Components::Logo.new(class_name: "size-10")
-        span(class: "font-semibold text-lg") { "Wedclub" }
+        span(class: "font-semibold text-lg") { Wedclub::APP_NAME }
       end
       Heading(level: 1, class: "text-2xl") { @email_subscription&.category_name || "Email preferences" }
     end
@@ -39,7 +39,7 @@ class Views::EmailUnsubscribes::Show < Views::Base
   def render_invalid
     Heading(level: 2) { "This link isn't valid" }
     Text(class: "text-muted-foreground mt-2") do
-      "Use the unsubscribe link from your most recent Wedclub email."
+      "Use the unsubscribe link from your most recent #{Wedclub::APP_NAME} email."
     end
   end
 

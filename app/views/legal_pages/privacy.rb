@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 class Views::LegalPages::Privacy < Views::LegalPages::Base
-  TITLE = "Privacy Policy | Wedclub"
-  DESCRIPTION = "How Wedclub collects, uses, shares and protects your personal data in line with the Philippine Data Privacy Act of 2012 (Republic Act No. 10173)."
+  TITLE = "Privacy Policy | #{Wedclub::APP_NAME}"
+  DESCRIPTION = "How #{Wedclub::APP_NAME} collects, uses, shares and protects your personal data in line with the Philippine Data Privacy Act of 2012 (Republic Act No. 10173)."
   EFFECTIVE_ON = Date.new(2026, 11, 27)
 
   private
@@ -37,7 +37,7 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
   def render_introduction
     legal_section("About this policy") do
       paragraph do
-        plain "Wedclub (\"Wedclub\", \"we\", \"us\") is a wedding planning service at wedclub.ph. "
+        plain "#{Wedclub::APP_NAME} (\"#{Wedclub::APP_NAME}\", \"we\", \"us\") is a wedding planning service at wedclub.ph. "
         plain "We respect your privacy and are committed to protecting your personal data in accordance with the "
         strong(class: "text-foreground") { "Data Privacy Act of 2012 (Republic Act No. 10173)" }
         plain ", its Implementing Rules and Regulations, and the issuances of the National Privacy Commission (NPC)."
@@ -49,8 +49,8 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
         plain "."
       end
       paragraph do
-        plain "For the account information you give us, Wedclub acts as the personal information controller. "
-        plain "For information you enter about other people, such as guests, suppliers and collaborators, Wedclub processes it on your behalf and according to your instructions."
+        plain "For the account information you give us, #{Wedclub::APP_NAME} acts as the personal information controller. "
+        plain "For information you enter about other people, such as guests, suppliers and collaborators, #{Wedclub::APP_NAME} processes it on your behalf and according to your instructions."
       end
     end
   end
@@ -78,7 +78,7 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
         plain "Please do not upload documents containing such information unless it is necessary for your planning."
       end
       paragraph do
-        plain "Wedclub does not process payments. Payment records you enter are notes for your own tracking; we never collect credit card or bank account credentials."
+        plain "#{Wedclub::APP_NAME} does not process payments. Payment records you enter are notes for your own tracking; we never collect credit card or bank account credentials."
       end
     end
   end
@@ -95,7 +95,7 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
         plain "We email a collaborator only to deliver the invitation you asked us to send."
       end
       paragraph do
-        plain "Anyone whose information was added to Wedclub may contact us at "
+        plain "Anyone whose information was added to #{Wedclub::APP_NAME} may contact us at "
         email_link(PRIVACY_EMAIL)
         plain " to exercise their rights, and we will coordinate with the account owner."
       end
@@ -109,7 +109,7 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
         "To provide the planning features: budget, guest list, checklists, venues, suppliers, payments and reports.",
         "To let you share an event with the collaborators you invite.",
         "To send service emails such as account confirmation, password resets, collaborator invitations and payment due reminders.",
-        "To send you marketing emails about Wedclub, such as a monthly countdown to your event, promotions and product news, unless you turn them off.",
+        "To send you marketing emails about #{Wedclub::APP_NAME}, such as a monthly countdown to your event, promotions and product news, unless you turn them off.",
         "To keep the service secure, prevent abuse and fraud, and troubleshoot problems.",
         "To understand how features are used in aggregate so we can improve them.",
         "To comply with legal obligations and respond to lawful requests from authorities."
@@ -123,7 +123,7 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
   def render_marketing_emails
     legal_section("Marketing emails") do
       paragraph do
-        plain "We may email you about Wedclub itself. These emails are sent only to the email address on your account, and never to your guests, suppliers or other people you add to an event. They fall into these categories:"
+        plain "We may email you about #{Wedclub::APP_NAME} itself. These emails are sent only to the email address on your account, and never to your guests, suppliers or other people you add to an event. They fall into these categories:"
       end
       term_list(EmailSubscription::CATEGORY_DESCRIPTIONS.map { |category, description| [ EmailSubscription::CATEGORY_NAMES.fetch(category), description ] })
       paragraph do
@@ -151,8 +151,8 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
       paragraph { "We share personal data only as needed to run the service:" }
       term_list([
         [ "Your collaborators", "People you invite to an event can see and edit that event's planning records. Only the people you choose are invited." ],
-        [ "Service providers", "Companies that host and operate parts of Wedclub for us under contracts that require them to protect your data and use it only on our instructions. These currently include DigitalOcean (database hosting), Amazon Web Services (file storage) and Resend (email delivery), together with our cloud server provider." ],
-        [ "Authorities", "Government agencies, courts or law enforcement when required by law, or when necessary to protect the rights, property or safety of Wedclub, our users or the public." ],
+        [ "Service providers", "Companies that host and operate parts of #{Wedclub::APP_NAME} for us under contracts that require them to protect your data and use it only on our instructions. These currently include DigitalOcean (database hosting), Amazon Web Services (file storage) and Resend (email delivery), together with our cloud server provider." ],
+        [ "Authorities", "Government agencies, courts or law enforcement when required by law, or when necessary to protect the rights, property or safety of #{Wedclub::APP_NAME}, our users or the public." ],
         [ "Successors", "A successor entity in the event of a merger, acquisition or sale of assets, which will remain bound by this policy." ]
       ])
     end
@@ -201,9 +201,9 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
 
   def render_cookies
     legal_section("Cookies") do
-      paragraph { "Wedclub uses only cookies that are strictly necessary for the service to work:" }
+      paragraph { "#{Wedclub::APP_NAME} uses only cookies that are strictly necessary for the service to work:" }
       bullet_list([
-        "A session cookie that keeps you signed in while you use Wedclub.",
+        "A session cookie that keeps you signed in while you use #{Wedclub::APP_NAME}.",
         "A \"remember me\" cookie, only if you choose that option when signing in.",
         "Security tokens that protect your forms from cross-site request forgery."
       ])
@@ -256,7 +256,7 @@ class Views::LegalPages::Privacy < Views::LegalPages::Base
   def render_children
     legal_section("Children") do
       paragraph do
-        plain "Wedclub accounts are for people who are at least eighteen (18) years old. We do not knowingly collect personal data directly from minors. "
+        plain "#{Wedclub::APP_NAME} accounts are for people who are at least eighteen (18) years old. We do not knowingly collect personal data directly from minors. "
         plain "Couples may list children among their guests; this is limited to their name, age group and RSVP and is processed only for planning the event. "
         plain "If you believe a minor has created an account, contact us and we will delete it."
       end
