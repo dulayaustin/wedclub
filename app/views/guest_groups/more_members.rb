@@ -21,7 +21,7 @@ class Views::GuestGroups::MoreMembers < Views::Base
         TableCell(colspan: "8") do
           a(
             href:  group_members_guests_path(@query_params.merge(guest_group_id: @guest_group.id)),
-            class: "text-sm font-medium text-blue-600 underline-offset-4 hover:text-blue-700 hover:underline dark:text-blue-400",
+            class: "text-sm font-medium text-blue-500 underline-offset-4 hover:underline",
             aria:  { label: "Show #{@count} more #{"member".pluralize(@count)} of #{@guest_group.name}" },
             data:  { turbo_stream: true }
           ) { "Show More" }
