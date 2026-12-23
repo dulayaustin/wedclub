@@ -65,6 +65,39 @@ RSpec.describe "Guests", type: :system do
 
       expect(page).to have_text("No guests match your search.")
     end
+
+    context "with a group" do
+      let!(:guest_group) { event.guest_groups.create!(name: "Dela Cruz Family") }
+      let!(:pedro) { event.guests.create!(first_name: "Pedro", last_name: "Dela Cruz", guest_group: guest_group) }
+      let!(:lena) { event.guests.create!(first_name: "Lena", last_name: "Dela Cruz", guest_group: guest_group) }
+
+      it "finds the group by name and reveals its members on Show More" do
+        find("##{Views::Guests::Index.search_input_dom_id}").fill_in(with: "family")
+
+        expect(page).to have_css("##{Views::GuestGroups::Legend.dom_id(guest_group)}", text: "Dela Cruz Family")
+        expect(page).to have_no_css("##{Views::Guests::Row.dom_id(pedro)}")
+
+        click_link "Show More"
+
+        expect(page).to have_css("##{Views::Guests::Row.dom_id(pedro)}")
+        expect(page).to have_css("##{Views::Guests::Row.dom_id(lena)}")
+        expect(page).to have_no_link("Show More")
+        expect(page).to have_current_path(guests_path(q: "family"))
+      end
+
+      it "shows a matching member inside the group with Show More for the rest" do
+        find("##{Views::Guests::Index.search_input_dom_id}").fill_in(with: "pedro")
+
+        within("##{Views::GuestGroups::Section.body_dom_id(guest_group)}") do
+          expect(page).to have_css("##{Views::Guests::Row.dom_id(pedro)}")
+          expect(page).to have_no_css("##{Views::Guests::Row.dom_id(lena)}")
+        end
+
+        click_link "Show More"
+
+        expect(page).to have_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)} ##{Views::Guests::Row.dom_id(lena)}")
+      end
+    end
   end
 
   describe "rsvp" do

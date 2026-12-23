@@ -70,6 +70,7 @@ Rails.application.routes.draw do
   resources :guests, only: [ :index, :new, :edit, :create, :update, :destroy ] do
     collection do
       get :page
+      get :group_members
       patch :reorder
     end
     resource :entourage_tags, only: [ :show, :edit, :update ], module: :guests

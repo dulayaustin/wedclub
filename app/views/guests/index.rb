@@ -31,10 +31,11 @@ class Views::Guests::Index < Views::Base
     [ "Priority", "priority" ]
   ].freeze
 
-  def initialize(page:, categories:, guest_groups:, sort:, rsvp_filter: "all", search_query: "", rsvp_counts: {}, plus_one_counts: {}, reorderable: false)
+  def initialize(page:, categories:, guest_groups:, sort:, hidden_member_counts: {}, rsvp_filter: "all", search_query: "", rsvp_counts: {}, plus_one_counts: {}, reorderable: false)
     @page = page
     @categories = categories
     @guest_groups = guest_groups.to_a
+    @hidden_member_counts = hidden_member_counts
     @sort = sort
     @rsvp_filter = rsvp_filter
     @search_query = search_query
@@ -64,11 +65,17 @@ class Views::Guests::Index < Views::Base
           end
           TableBody(id: self.class.table_body_dom_id, data: table_body_data) do
             render Views::Guests::Rows.new(guests: @page.guests_in(nil), reorderable: @reorderable)
-            render Views::Guests::EmptyRow.new(**empty_row_args) if @page.guests.empty?
-            render Views::GuestGroups::PlaceholderRow.new(message: ungrouped_message) if @guest_groups.any?
+            render Views::Guests::EmptyRow.new(**empty_row_args) if nothing_listed?
+            render Views::GuestGroups::PlaceholderRow.new(message: ungrouped_message) if @guest_groups.any? && @search_query.blank?
           end
 
-          render Views::Guests::GroupSections.new(page: @page, reorderable: @reorderable, filtered: filtered?)
+          render Views::Guests::GroupSections.new(
+            page:                 @page,
+            reorderable:          @reorderable,
+            filtered:             filtered?,
+            hidden_member_counts: @hidden_member_counts,
+            query_params:         list_params
+          )
         end
 
         render Views::Guests::NextPage.new(page: @page, query_params: list_params) if @page.next_page?
@@ -124,7 +131,7 @@ class Views::Guests::Index < Views::Base
           id:           self.class.search_input_dom_id,
           name:         "q",
           value:        @search_query,
-          placeholder:  "Search by first or last name",
+          placeholder:  "Search by guest or group name",
           autocomplete: "off",
           class:        "pl-8",
           aria:         { label: "Search guests" },
@@ -223,6 +230,10 @@ class Views::Guests::Index < Views::Base
   def search_param = @search_query.present? ? { q: @search_query } : {}
 
   def filtered? = filter_params.any?
+
+  def nothing_listed?
+    @page.guests.empty? && (@search_query.blank? || @page.new_groups.empty?)
+  end
 
   def empty_row_args
     return { message: "No guests match your search." } if @search_query.present?
