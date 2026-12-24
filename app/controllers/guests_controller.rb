@@ -319,23 +319,31 @@ class GuestsController < ApplicationController
     Guests::Paginate.new(
       guests:        listed_guests,
       ordering:      guest_ordering,
-      guest_groups:  listed_guest_groups,
+      guest_groups:  listed_guest_groups(last_group_id),
       cursor:        cursor,
       last_group_id: last_group_id
     ).call
   end
 
-  def listed_guest_groups
-    return guest_groups if search_query.blank?
+  def listed_guest_groups(last_group_id)
+    return guest_groups unless filtered?
 
-    @listed_guest_groups ||= current_event.guest_groups.search_by_name(search_query)
-      .or(current_event.guest_groups.where(id: filtered_guests.select(:guest_group_id)))
-      .order(:created_at, :id)
-      .to_a
+    listed = guest_groups_with(filtered_guests).or(current_event.guest_groups.where(id: last_group_id))
+    listed = listed.or(guest_groups_matching_search) if search_query.present?
+    listed.order(:created_at, :id).to_a
+  end
+
+  def guest_groups_matching_search
+    matching = current_event.guest_groups.search_by_name(search_query)
+    rsvp_filter == "all" ? matching : matching.merge(guest_groups_with(rsvp_filtered_guests))
+  end
+
+  def guest_groups_with(guests)
+    current_event.guest_groups.where(id: guests.select(:guest_group_id))
   end
 
   def hidden_member_counts
-    return {} if search_query.blank?
+    return {} unless filtered?
 
     @hidden_member_counts ||= hidden_members.group(:guest_group_id).count
   end
@@ -349,7 +357,7 @@ class GuestsController < ApplicationController
   end
 
   def hidden_members
-    rsvp_filtered_guests.where.not(guest_group_id: nil).where.not(id: filtered_guests.select(:id))
+    current_event.invited_guests.where.not(guest_group_id: nil).where.not(id: filtered_guests.select(:id))
   end
 
   def reorderable?
@@ -427,10 +435,15 @@ class GuestsController < ApplicationController
   # Each count is replaced on its own so the active filter link keeps its styling —
   # an RSVP change carries no rsvp param to rebuild the bar from.
   def rsvp_count_streams
-    rsvp_counts.map do |filter, count|
+    rsvp_counts.to_a.product(Views::Guests::RsvpCount::PLACEMENTS).map do |(filter, count), placement|
       replace_view(
-        Views::Guests::RsvpCount.dom_id(filter),
-        Views::Guests::RsvpCount.new(filter: filter, count: count, plus_one_count: plus_one_counts.fetch(filter, 0))
+        Views::Guests::RsvpCount.dom_id(filter, placement),
+        Views::Guests::RsvpCount.new(
+          filter:         filter,
+          count:          count,
+          plus_one_count: plus_one_counts.fetch(filter, 0),
+          placement:      placement
+        )
       )
     end
   end

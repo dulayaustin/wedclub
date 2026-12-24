@@ -542,6 +542,16 @@ RSpec.describe "Guests", type: :request do
       expect(doc.at_css("#guest-count-no_reply").text).to eq("1")
     end
 
+    it "shows the active filter and its count on the dropdown trigger" do
+      get guests_path(rsvp: "declined")
+      doc = Nokogiri::HTML(response.body)
+      count = doc.at_css("##{Views::Guests::RsvpCount.dom_id("declined", "trigger")}")
+
+      expect(count.text).to eq("1")
+      expect(count.ancestors("button").first.text).to include("Declined")
+      expect(doc.css("a[role='menuitem'][aria-current='true']").map { |link| link["href"] }).to include(guests_path(rsvp: "declined"))
+    end
+
     it "keeps each rsvp filter count colored when it drops to zero" do
       event.guests.destroy_all
 
@@ -1002,6 +1012,90 @@ RSpec.describe "Guests", type: :request do
       expect(body.css("tr[data-sortable-placeholder]").size).to eq(1)
     end
 
+    describe "with an RSVP filter" do
+      let!(:empty_group) { create(:guest_group, event: event, name: "Ovenbird Circle") }
+      let!(:declined_group) { create(:guest_group, event: event, name: "Ovenbird Friends") }
+      let!(:declined_guest) { create(:guest, :declined, event: event, guest_group: declined_group) }
+
+      def listed_legend_ids
+        Nokogiri::HTML(response.body).css("tbody[id$='-legend']").map { |legend| legend["id"] }
+      end
+
+      def legend_ids_for(*guest_groups)
+        guest_groups.map { |listed_group| Views::GuestGroups::Legend.dom_id(listed_group) }
+      end
+
+      it "lists only the groups with a member matching the filter" do
+        get guests_path(rsvp: "declined")
+        expect(listed_legend_ids).to eq(legend_ids_for(declined_group))
+
+        get guests_path
+        expect(listed_legend_ids).to eq(legend_ids_for(guest_group, empty_group, declined_group))
+      end
+
+      it "offers the group's other members behind a Show More link" do
+        attending_member = create(:guest, :attending, event: event, guest_group: declined_group)
+
+        get guests_path(rsvp: "declined")
+        document = Nokogiri::HTML(response.body)
+        link = document.at_css("##{Views::GuestGroups::MoreMembers.dom_id(declined_group)} a")
+        expect(row_ids_in(document, Views::GuestGroups::Section.body_dom_id(declined_group))).to eq([ Views::Guests::Row.dom_id(declined_guest) ])
+        expect(link["aria-label"]).to eq("Show 1 more member of Ovenbird Friends")
+
+        get link["href"], headers: turbo_stream_headers
+        append = Nokogiri::HTML(response.body).at_css("turbo-stream[action='append'][target='#{Views::GuestGroups::Section.body_dom_id(declined_group)}']")
+        expect(Nokogiri::HTML(append.at_css("template").inner_html).css("tr[data-id]").map { |row| row["id"] })
+          .to eq([ Views::Guests::Row.dom_id(attending_member) ])
+      end
+
+      it "leaves out the Show More link when every member matches or no filter is active" do
+        get guests_path(rsvp: "declined")
+        expect(response.body).not_to include(Views::GuestGroups::MoreMembers.dom_id(declined_group))
+
+        create(:guest, :attending, event: event, guest_group: declined_group)
+        get guests_path
+        expect(response.body).not_to include(Views::GuestGroups::MoreMembers.dom_id(declined_group))
+      end
+
+      it "keeps the filtered query count flat as groups are added" do
+        get guests_path(rsvp: "declined")
+        baseline = count_queries { get guests_path(rsvp: "declined") }
+
+        create_list(:guest_group, 3, event: event).each do |added_group|
+          create(:guest, :declined, event: event, guest_group: added_group)
+          create(:guest, :attending, event: event, guest_group: added_group)
+        end
+
+        expect(count_queries { get guests_path(rsvp: "declined") }).to eq(baseline)
+      end
+
+      it "leaves out groups found by name when no member matches the filter" do
+        get guests_path(rsvp: "declined", q: "ovenbird")
+        expect(listed_legend_ids).to eq(legend_ids_for(declined_group))
+
+        get guests_path(rsvp: "attending", q: "ovenbird")
+        expect(listed_legend_ids).to be_empty
+        expect(response.body).to include("No guests match your search.")
+      end
+
+      it "does not repeat sections on the next page when the last group shown stops matching" do
+        later_group = create(:guest_group, event: event)
+        create(:guest, :declined, event: event, guest_group: later_group)
+        create_list(:guest, Guests::Paginate::PER_PAGE - 1, :declined, event: event)
+
+        get guests_path(rsvp: "declined")
+        expect(listed_legend_ids).to eq(legend_ids_for(declined_group))
+        next_page_src = Nokogiri::HTML(response.body).at_css("##{Views::Guests::NextPage.dom_id}")["src"]
+        declined_guest.update!(rsvp_status: :attending)
+        create(:guest, :declined, event: event, guest_group: guest_group)
+
+        get next_page_src, headers: { "Turbo-Frame" => Views::Guests::NextPage.dom_id }
+        sections = Nokogiri::HTML(response.body).at_css("turbo-stream[action='append'][target='#{Views::Guests::Index.table_dom_id}'] template").inner_html
+        expect(sections).to include(Views::GuestGroups::Legend.dom_id(later_group))
+        expect(sections).not_to include(Views::GuestGroups::Legend.dom_id(guest_group), Views::GuestGroups::Legend.dom_id(declined_group))
+      end
+    end
+
     it "offers the groups on the guest form" do
       get edit_guest_path(ungrouped_guest), headers: { "Turbo-Frame" => Views::Guests::Form.frame_id(ungrouped_guest) }
 
@@ -1190,15 +1284,15 @@ RSpec.describe "Guests", type: :request do
         expect(document.at_css("turbo-stream[action='remove'][target='#{Views::GuestGroups::MoreMembers.dom_id(guest_group)}']")).to be_present
       end
 
-      it "keeps the RSVP filter on the hidden members" do
-        other_member.update!(rsvp_status: :declined)
-        create(:guest, :attending, event: event, guest_group: guest_group, first_name: "Lumivar", last_name: "Zyndrell")
+      it "reveals every other member when the search is combined with an RSVP filter" do
+        grouped_guest.update!(rsvp_status: :declined)
+        attending_member = create(:guest, :attending, event: event, guest_group: guest_group, first_name: "Lumivar", last_name: "Zyndrell")
 
         get group_members_guests_path(guest_group_id: guest_group.id, q: "qorvanne", rsvp: "declined"), headers: turbo_stream_headers
 
         append = document.at_css("turbo-stream[action='append']")
         appended_ids = Nokogiri::HTML(append.at_css("template").inner_html).css("tr[data-id]").map { |row| row["id"] }
-        expect(appended_ids).to eq([ Views::Guests::Row.dom_id(other_member) ])
+        expect(appended_ids).to match_array([ other_member, attending_member ].map { |member| Views::Guests::Row.dom_id(member) })
       end
 
       it "refuses a group from another event" do

@@ -1,8 +1,5 @@
 # frozen_string_literal: true
 
-# The exponent-style count riding on the top right of an RSVP filter link. Each one
-# carries its own id so a reply can refresh the counts without disturbing the
-# active filter.
 class Views::Guests::RsvpCount < Views::Base
   # Theme tokens rather than raw palette colors, so the counts follow light/dark mode.
   COLORS = {
@@ -13,19 +10,24 @@ class Views::Guests::RsvpCount < Views::Base
 
   MUTED = "text-muted-foreground"
 
-  def self.dom_id(filter) = "guest-count-#{filter}"
+  PLACEMENTS = %w[menu trigger].freeze
 
-  def initialize(filter:, count:, plus_one_count: 0)
+  def self.dom_id(filter, placement = "menu")
+    placement == "trigger" ? "guest-active-count-#{filter}" : "guest-count-#{filter}"
+  end
+
+  def initialize(filter:, count:, plus_one_count: 0, placement: "menu")
     @filter = filter
     @count = count
     @plus_one_count = plus_one_count
+    @placement = placement
   end
 
   def view_template
-    sup(
-      id: self.class.dom_id(@filter),
+    span(
+      id: self.class.dom_id(@filter, @placement),
       title: (plus_one_title if @plus_one_count.positive?),
-      class: [ "self-start ml-0.5 text-[0.625rem] font-semibold leading-none tabular-nums", color_class ]
+      class: placement_class
     ) do
       plain @count.to_s
       plain "+#{@plus_one_count}" if @plus_one_count.positive?
@@ -36,6 +38,12 @@ class Views::Guests::RsvpCount < Views::Base
 
   def plus_one_title
     "#{@count} #{"guest".pluralize(@count)} + #{@plus_one_count} #{"plus one".pluralize(@plus_one_count)}"
+  end
+
+  def placement_class
+    return "tabular-nums" if @placement == "trigger"
+
+    [ "ml-auto text-xs tabular-nums", color_class ]
   end
 
   def color_class = COLORS.fetch(@filter, MUTED)

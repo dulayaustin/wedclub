@@ -14,13 +14,6 @@ class Views::Guests::Index < Views::Base
 
   def self.fully_loaded_table_selector = "body:not(:has(##{Views::Guests::NextPage.dom_id})) ##{table_dom_id}"
 
-  FILTERS = [
-    [ "all", "All" ],
-    [ "attending", "Attending" ],
-    [ "declined", "Declined" ],
-    [ "no_reply", "No reply" ]
-  ].freeze
-
   SORT_COLUMNS = [
     [ "First Name", "first_name" ],
     [ "Last Name", "last_name" ],
@@ -45,9 +38,11 @@ class Views::Guests::Index < Views::Base
   end
 
   def view_template
-    render Views::Layouts::Sidebar::Event.new(title: "Guest List", actions: (method(:render_add_sheets) unless limited_access?)) do
-      render_search
-      render_filters
+    render Views::Layouts::Sidebar::Event.new(title: "Guest List", actions: method(:render_actions)) do
+      div(class: "mb-4 flex items-center gap-2") do
+        render_search
+        div(class: "lg:hidden") { render_sort_menu }
+      end
 
       div(class: "shrink-0") do
         Table(id: self.class.table_dom_id) do
@@ -85,28 +80,13 @@ class Views::Guests::Index < Views::Base
 
   private
 
-  def render_add_sheets
-    div(class: "flex items-center gap-2") do
-      render Views::Shared::SheetFrame.new(
-        frame_id: Views::GuestGroups::Form.frame_id(GuestGroup.new),
-        src:      new_guest_group_path,
-        title:    "Add Group"
-      ) do
-        SheetTrigger do
-          Button(variant: :outline) { "Add Group" }
-        end
-      end
-
-      render Views::Shared::SheetFrame.new(
-        frame_id: Views::Guests::Form.frame_id(Guest.new),
-        src:      new_guest_path,
-        title:    "Add Guest"
-      ) do
-        SheetTrigger do
-          Button(variant: :primary) { "Add Guest" }
-        end
-      end
-    end
+  def render_actions
+    render Views::Guests::Actions.new(
+      rsvp_filter:     @rsvp_filter,
+      rsvp_counts:     @rsvp_counts,
+      plus_one_counts: @plus_one_counts,
+      query_params:    @sort.to_query_params.merge(search_param)
+    )
   end
 
   def render_search
@@ -114,7 +94,7 @@ class Views::Guests::Index < Views::Base
       action: guests_path,
       method: "get",
       role:   "search",
-      class:  "mb-3 max-w-sm",
+      class:  "min-w-0 max-w-sm flex-1",
       data:   {
         controller:                              "ruby-ui--data-table-search",
         "ruby-ui--data-table-search-delay-value": 200,
@@ -141,28 +121,6 @@ class Views::Guests::Index < Views::Base
       @sort.to_query_params.merge(rsvp_param).each do |name, value|
         input(type: "hidden", name: name.to_s, value: value.to_s)
       end
-    end
-  end
-
-  def render_filters
-    div(class: "flex items-start justify-between gap-2 mb-4") do
-      div(class: "flex flex-wrap items-center gap-1") do
-        FILTERS.each do |value, label|
-          Link(
-            href: filter_href(value),
-            variant: value == @rsvp_filter ? :secondary : :ghost,
-            size: :sm
-          ) do
-            plain label
-            render Views::Guests::RsvpCount.new(
-              filter: value,
-              count: @rsvp_counts.fetch(value, 0),
-              plus_one_count: @plus_one_counts.fetch(value, 0)
-            )
-          end
-        end
-      end
-      div(class: "lg:hidden") { render_sort_menu }
     end
   end
 
@@ -218,10 +176,6 @@ class Views::Guests::Index < Views::Base
   end
 
   def list_params = @sort.to_explicit_query_params.merge(filter_params)
-
-  def filter_href(value)
-    guests_path(@sort.to_query_params.merge(value == "all" ? {} : { rsvp: value }).merge(search_param))
-  end
 
   def filter_params = rsvp_param.merge(search_param)
 
