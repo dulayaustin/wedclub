@@ -134,23 +134,47 @@ RSpec.describe "Guests", type: :system do
     let!(:attending_guest) { create(:guest, :attending, event: event, first_name: "Ada", last_name: "Attending") }
     let!(:silent_guest) { create(:guest, event: event, first_name: "Pat", last_name: "Silent") }
 
-    it "filters down to guests who have not replied" do
+    def active_count_selector(filter) = "##{Views::Guests::RsvpCount.dom_id(filter, "trigger")}"
+
+    def menu_count_selector(filter) = "##{Views::Guests::RsvpCount.dom_id(filter)}"
+
+    it "filters from the dropdown, hides groups without a match and keeps the active count current", js: true do
+      matching_group = create(:guest_group, event: event, name: "Santos Family")
+      create(:guest_group, event: event, name: "Empty Circle")
+      other_member = create(:guest, :attending, event: event, guest_group: matching_group)
+      silent_guest.update!(guest_group: matching_group)
+
       visit guests_path
+      expect(page).to have_css("h3", text: "Empty Circle")
+      find(active_count_selector("all")).click
       click_link "No reply"
 
-      expect(page).to have_css("td", text: "Silent")
-      expect(page).to have_no_css("td", text: "Attending")
+      expect(page).to have_css(active_count_selector("no_reply"), text: "1")
+      expect(page).to have_css("h3", text: "Santos Family")
+      expect(page).to have_no_css("h3", text: "Empty Circle")
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(silent_guest)}")
+      expect(page).to have_no_css("##{Views::Guests::Row.dom_id(attending_guest)}")
+
+      within("##{Views::Guests::Row.dom_id(silent_guest)}") { click_button "Declined" }
+      expect(page).to have_css(menu_count_selector("declined"), text: "1", visible: :all)
+      find("a[aria-label='Show 1 more member of Santos Family']").click
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(other_member)}")
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(silent_guest)}", count: 1)
+      expect(page).to have_css(active_count_selector("no_reply"), text: "0")
     end
 
     it "records a reply and updates the filter counts", js: true do
       visit guests_path
-      expect(page).to have_css("#guest-count-attending", text: "1")
-      expect(page).to have_css("#guest-count-no_reply", text: "1")
+      find(active_count_selector("all")).click
+      expect(page).to have_css(menu_count_selector("attending"), text: "1")
+      expect(page).to have_css(menu_count_selector("no_reply"), text: "1")
+      find("body").send_keys(:escape)
+      expect(page).to have_no_css(menu_count_selector("attending"))
 
       within("#guest-row-#{silent_guest.id}") { click_button "Attending" }
 
-      expect(page).to have_css("#guest-count-attending", text: "2")
-      expect(page).to have_css("#guest-count-no_reply", text: "0")
+      expect(page).to have_css(menu_count_selector("attending"), text: "2", visible: :all)
+      expect(page).to have_css(menu_count_selector("no_reply"), text: "0", visible: :all)
       expect(silent_guest.reload).to be_rsvp_attending
     end
 
@@ -159,7 +183,7 @@ RSpec.describe "Guests", type: :system do
 
       within("#guest-row-#{silent_guest.id}") { click_button "Declined" }
 
-      expect(page).to have_css("#guest-count-declined", text: "1")
+      expect(page).to have_css(menu_count_selector("declined"), text: "1", visible: :all)
       expect(silent_guest.reload).to be_rsvp_declined
     end
 
@@ -168,9 +192,36 @@ RSpec.describe "Guests", type: :system do
 
       within("#guest-row-#{attending_guest.id}") { click_button "No reply" }
 
-      expect(page).to have_css("#guest-count-attending", text: "0")
+      expect(page).to have_css(menu_count_selector("attending"), text: "0", visible: :all)
       expect(attending_guest.reload).to be_rsvp_no_reply
       expect(attending_guest.rsvp_at).to be_nil
+    end
+  end
+
+  describe "on a mobile viewport", js: true do
+    before do
+      page.current_window.resize_to(390, 844)
+      visit guests_path
+    end
+
+    it "keeps the filter in the header and opens the add sheets from the actions menu" do
+      expect(page).to have_css("##{Views::Guests::RsvpCount.dom_id("all", "trigger")}")
+      expect(page).to have_no_button("Add Guest")
+      expect(page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")).to be(true)
+
+      click_button "Guest list actions"
+      click_button "Add Guest"
+      within("form##{Views::Guests::Form.dom_id(Guest.new)}") do
+        fill_in "guest[first_name]", with: "Mara"
+        fill_in "guest[last_name]", with: "Santos"
+        click_button "Add Guest"
+      end
+
+      expect(page).to have_css("tr[data-id]", text: "Mara Santos")
+
+      click_button "Guest list actions"
+      click_button "Add Group"
+      expect(page).to have_css("form##{Views::GuestGroups::Form.dom_id(GuestGroup.new)}")
     end
   end
 
