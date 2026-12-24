@@ -100,6 +100,36 @@ RSpec.describe "Guests", type: :system do
     end
   end
 
+  describe "assigning a group leader", js: true do
+    let!(:guest_group) { event.guest_groups.create!(name: "Dela Cruz Family") }
+    let!(:pedro) { event.guests.create!(first_name: "Pedro", last_name: "Dela Cruz", guest_group: guest_group) }
+
+    def choose_leader(option_text)
+      click_button "Assign leader to group Dela Cruz Family"
+      within("##{Views::GuestGroups::LeaderForm.dom_id(guest_group)}") do
+        expect(page).to have_no_button("Save Leader")
+        find("[role='combobox']").click
+        find("[role='option']", text: option_text).click
+      end
+    end
+
+    it "saves and closes the dialog as soon as a leader is selected or removed" do
+      visit guests_path
+
+      choose_leader("Pedro Dela Cruz")
+
+      expect(page).to have_text("Pedro Dela Cruz is now the leader of Dela Cruz Family.")
+      expect(page).to have_no_css("##{Views::GuestGroups::LeaderForm.dom_id(guest_group)}")
+      expect(guest_group.reload.leader).to eq(pedro)
+
+      choose_leader("No leader")
+
+      expect(page).to have_text("Leader removed from Dela Cruz Family.")
+      expect(page).to have_no_css("##{Views::GuestGroups::LeaderForm.dom_id(guest_group)}")
+      expect(guest_group.reload.leader).to be_nil
+    end
+  end
+
   describe "rsvp" do
     let!(:attending_guest) { create(:guest, :attending, event: event, first_name: "Ada", last_name: "Attending") }
     let!(:silent_guest) { create(:guest, event: event, first_name: "Pat", last_name: "Silent") }
@@ -442,12 +472,13 @@ RSpec.describe "Guests", type: :system do
       expect(guest_group.guests).to contain_exactly(guest, second_guest)
     end
 
-    it "adds a new guest to a group with the group already picked" do
+    it "adds a new guest to a group with the group locked" do
       guest_group = create(:guest_group, event: event, name: "Santos Family")
       visit guests_path
 
       click_button "Add guest to group Santos Family"
       click_button "New guest"
+      expect(page).to have_field("Group", with: "Santos Family", readonly: true)
       fill_in "guest_first_name", with: "Bea"
       fill_in "guest_last_name", with: "Reyes"
       within("form##{Views::Guests::Form.dom_id(Guest.new)}") { click_button "Add Guest" }

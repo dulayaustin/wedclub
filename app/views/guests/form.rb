@@ -9,12 +9,13 @@ class Views::Guests::Form < Views::Base
     [ guest, guest.plus_one ].compact.filter_map { |record| record.updated_at_in_database&.utc&.iso8601(6) }.join("/")
   end
 
-  def initialize(guest:, categories:, guest_groups:, sheet_mode: false, form_id: nil)
+  def initialize(guest:, categories:, guest_groups:, sheet_mode: false, form_id: nil, group_locked: false)
     @guest = guest
     @categories = categories
     @guest_groups = guest_groups
     @sheet_mode = sheet_mode
     @form_id = form_id
+    @group_locked = group_locked
   end
 
   def view_template
@@ -113,21 +114,8 @@ class Views::Guests::Form < Views::Base
       end
 
       FormField do
-        FormFieldLabel { "Group" }
-        Select do
-          SelectInput(name: "guest[guest_group_id]", value: @guest.guest_group_id.to_s, id: "guest_group")
-          SelectTrigger do
-            SelectValue(placeholder: "No group", id: "guest_group") { @guest.guest_group&.name }
-          end
-          SelectContent(outlet_id: "guest_group") do
-            SelectGroup do
-              SelectItem(value: "") { "No group" }
-              @guest_groups.each do |guest_group|
-                SelectItem(value: guest_group.id.to_s) { guest_group.name }
-              end
-            end
-          end
-        end
+        FormFieldLabel(for: ("guest_group_name" if group_locked?)) { "Group" }
+        group_locked? ? render_locked_group : render_group_select
         FormFieldError { @guest.errors[:guest_group].first }
       end
 
@@ -153,6 +141,31 @@ class Views::Guests::Form < Views::Base
   end
 
   private
+
+  def group_locked? = @group_locked && @guest.guest_group.present?
+
+  def render_locked_group
+    input(type: :hidden, name: "group_locked", value: "true", autocomplete: "off")
+    input(type: :hidden, name: "guest[guest_group_id]", value: @guest.guest_group_id.to_s, autocomplete: "off")
+    Input(id: "guest_group_name", type: :text, value: @guest.guest_group.name, readonly: true, class: "bg-muted text-muted-foreground")
+  end
+
+  def render_group_select
+    Select do
+      SelectInput(name: "guest[guest_group_id]", value: @guest.guest_group_id.to_s, id: "guest_group")
+      SelectTrigger do
+        SelectValue(placeholder: "No group", id: "guest_group") { @guest.guest_group&.name }
+      end
+      SelectContent(outlet_id: "guest_group") do
+        SelectGroup do
+          SelectItem(value: "") { "No group" }
+          @guest_groups.each do |guest_group|
+            SelectItem(value: guest_group.id.to_s) { guest_group.name }
+          end
+        end
+      end
+    end
+  end
 
   def render_additional_details
     Accordion do

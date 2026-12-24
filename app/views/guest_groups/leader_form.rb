@@ -18,7 +18,7 @@ class Views::GuestGroups::LeaderForm < Views::Base
       action: guest_group_leader_path(@guest_group),
       method: :post,
       class:  "space-y-4",
-      data:   { controller: "turbo-dialog", action: "turbo:submit-end->turbo-dialog#closeOnSuccess" }
+      data:   { controller: "auto-submit turbo-dialog", action: "turbo:submit-end->turbo-dialog#closeOnSuccess" }
     ) do
       input(type: :hidden, name: "authenticity_token", value: form_authenticity_token, autocomplete: "off")
       input(type: :hidden, name: "_method", value: "patch")
@@ -32,8 +32,6 @@ class Views::GuestGroups::LeaderForm < Views::Base
         end
         FormFieldError { @guest_group.errors[:leader].first }
       end
-
-      Button(type: :submit, variant: :primary, class: "w-full", disabled: @members.empty?) { "Save Leader" }
     end
   end
 
@@ -41,7 +39,12 @@ class Views::GuestGroups::LeaderForm < Views::Base
 
   def render_member_select
     Select do
-      SelectInput(name: "guest_group[leader_id]", value: @guest_group.leader_id.to_s, id: select_dom_id)
+      SelectInput(
+        name:  "guest_group[leader_id]",
+        value: @guest_group.leader_id.to_s,
+        id:    select_dom_id,
+        data:  { action: "change->auto-submit#submit" }
+      )
       SelectTrigger do
         SelectValue(placeholder: "No leader", id: select_dom_id) { selected_member&.full_name }
       end
