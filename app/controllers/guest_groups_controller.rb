@@ -1,4 +1,6 @@
 class GuestGroupsController < ApplicationController
+  include GuestGroupRsvpSummaries
+
   before_action :require_account
   before_action :require_event
   before_action :require_full_access
@@ -75,7 +77,7 @@ class GuestGroupsController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
-          replace_view(Views::GuestGroups::Legend.dom_id(guest_group), Views::GuestGroups::Legend.new(guest_group: guest_group)),
+          replace_view(Views::GuestGroups::Legend.dom_id(guest_group), Views::GuestGroups::Legend.new(guest_group: guest_group, rsvp_tally: rsvp_tallies[guest_group.id])),
           toast_stream(notice)
         ]
       end

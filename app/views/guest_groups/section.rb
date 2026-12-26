@@ -8,17 +8,18 @@ class Views::GuestGroups::Section < Views::Base
 
   def self.body_dom_id(guest_group) = "guest-group-#{guest_group.id}"
 
-  def initialize(guest_group:, guests: [], reorderable: true, empty_message: nil, hidden_member_count: 0, query_params: {})
+  def initialize(guest_group:, guests: [], reorderable: true, empty_message: nil, rsvp_tally: Guests::GroupRsvpTallies::Tally.new, hidden_member_count: 0, query_params: {})
     @guest_group = guest_group
     @guests = guests
     @reorderable = reorderable
+    @rsvp_tally = rsvp_tally
     @hidden_member_count = hidden_member_count
     @query_params = query_params
     @empty_message = empty_message || (reorderable ? EMPTY_MESSAGE : STATIC_EMPTY_MESSAGE)
   end
 
   def view_template
-    render Views::GuestGroups::Legend.new(guest_group: @guest_group)
+    render Views::GuestGroups::Legend.new(guest_group: @guest_group, rsvp_tally: @rsvp_tally)
 
     TableBody(
       id:    self.class.body_dom_id(@guest_group),

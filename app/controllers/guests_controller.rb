@@ -1,5 +1,6 @@
 class GuestsController < ApplicationController
   include TableSortable
+  include GuestGroupRsvpSummaries
 
   RSVP_FILTERS = %w[all attending declined no_reply].freeze
   PLUS_ONE_RSVP_STATUSES = %w[attending declined].freeze
@@ -35,6 +36,7 @@ class GuestsController < ApplicationController
       page: paginate,
       categories: current_event.guest_categories,
       guest_groups: guest_groups,
+      rsvp_tallies: rsvp_tallies,
       hidden_member_counts: hidden_member_counts,
       rsvp_filter: rsvp_filter,
       search_query: search_query,
@@ -95,7 +97,7 @@ class GuestsController < ApplicationController
     ).call
 
     if result.success?
-      respond_with_reordered(released_leader: result.released_leader)
+      respond_with_reordered(released_leader: result.released_leader, affected_group_ids: result.affected_group_ids)
     else
       respond_with_reorder_error
     end
@@ -126,6 +128,7 @@ class GuestsController < ApplicationController
         render turbo_stream: [
           turbo_stream.remove(Views::Guests::EmptyRow.dom_id),
           prepend_view(continued_body_dom_id(guest.guest_group), row_view(guest)),
+          *rsvp_summary_streams([ guest.guest_group_id ]),
           *rsvp_count_streams,
           toast_stream(notice)
         ]
@@ -144,6 +147,7 @@ class GuestsController < ApplicationController
         render turbo_stream: [
           turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest)),
           replace_view(Views::Guests::Row.dom_id(guest), row_view(guest)),
+          *rsvp_summary_streams([ guest.guest_group_id ]),
           *rsvp_count_streams,
           toast_stream(notice)
         ]
@@ -159,6 +163,7 @@ class GuestsController < ApplicationController
           turbo_stream.remove(Views::Guests::Row.dom_id(guest)),
           turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest)),
           prepend_view(continued_body_dom_id(guest.guest_group), row_view(guest)),
+          *rsvp_summary_streams([ guest.guest_group_id_before_last_save, guest.guest_group_id ]),
           *rsvp_count_streams,
           toast_stream(notice)
         ]
@@ -179,6 +184,7 @@ class GuestsController < ApplicationController
         if current_event.invited_guests.empty?
           streams << append_view(Views::Guests::Index.table_body_dom_id, Views::Guests::EmptyRow.new)
         end
+        streams.concat(rsvp_summary_streams([ guest.guest_group_id ]))
         streams.concat(rsvp_count_streams)
         streams << toast_stream(notice)
         render turbo_stream: streams
@@ -220,17 +226,19 @@ class GuestsController < ApplicationController
     end
   end
 
-  def respond_with_reordered(released_leader:)
-    return head(:no_content) unless released_leader
+  def respond_with_reordered(released_leader:, affected_group_ids:)
+    return head(:no_content) if affected_group_ids.empty?
 
-    notice = "#{released_leader.full_name} is no longer a group leader."
+    notice = "#{released_leader.full_name} is no longer a group leader." if released_leader
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: [
-          replace_view(Views::Guests::LeaderMarker.dom_id(released_leader), Views::Guests::LeaderMarker.new(guest: released_leader.reload)),
-          toast_stream(notice)
-        ]
+        streams = rsvp_summary_streams(affected_group_ids)
+        if released_leader
+          streams << replace_view(Views::Guests::LeaderMarker.dom_id(released_leader), Views::Guests::LeaderMarker.new(guest: released_leader.reload))
+          streams << toast_stream(notice)
+        end
+        render turbo_stream: streams
       end
       format.html { redirect_to index_path, notice: notice }
     end
@@ -274,6 +282,7 @@ class GuestsController < ApplicationController
       page:                 page,
       reorderable:          reorderable?,
       filtered:             filtered?,
+      rsvp_tallies:         rsvp_tallies,
       hidden_member_counts: hidden_member_counts,
       query_params:         list_query_params
     )

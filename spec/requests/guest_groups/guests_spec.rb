@@ -105,11 +105,15 @@ RSpec.describe "Guest group guests", type: :request do
     end
 
     it "moves a guest out of another group" do
-      guest.update!(guest_group: create(:guest_group, event: event))
+      previous_group = create(:guest_group, event: event)
+      guest.update!(guest_group: previous_group)
 
       patch guest_group_guest_path(guest_group, guest), headers: turbo_stream_headers
 
       expect(guest.reload.guest_group).to eq(guest_group)
+      document = Nokogiri::HTML(response.body)
+      expect(document.at_css("##{Views::GuestGroups::RsvpSummary.dom_id(previous_group)}").text).to eq("0 of 0 attending")
+      expect(document.at_css("##{Views::GuestGroups::RsvpSummary.dom_id(guest_group)}").text).to eq("0 of 1 attending")
     end
 
     it "returns not found for a guest from another event" do
