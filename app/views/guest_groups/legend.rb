@@ -8,11 +8,11 @@ class Views::GuestGroups::Legend < Views::Base
   end
 
   def view_template
-    tbody(id: self.class.dom_id(@guest_group)) do
+    tbody(id: self.class.dom_id(@guest_group), data: { search_highlight_target: "record" }) do
       tr do
         td(colspan: "10", class: "relative h-10 p-0") do
           div(class: "absolute inset-x-3 bottom-0 z-10 flex translate-y-1/2 items-center justify-between gap-2") do
-            h3(class: "truncate bg-background px-2 text-sm font-semibold text-primary") { @guest_group.name }
+            h3(class: "truncate bg-background px-2 text-sm font-semibold text-primary", data: { search_text: "" }) { @guest_group.name }
             render_actions unless limited_access?
           end
         end

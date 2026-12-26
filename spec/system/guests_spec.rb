@@ -45,6 +45,10 @@ RSpec.describe "Guests", type: :system do
 
     before { visit guests_path }
 
+    def highlighted_texts
+      page.evaluate_script("[...(CSS.highlights.get('search-match') || [])].map((range) => range.toString())")
+    end
+
     it "narrows the rows as the planner types and restores them when cleared" do
       search_box = find("##{Views::Guests::Index.search_input_dom_id}")
       search_box.fill_in(with: "rEyEs")
@@ -58,6 +62,30 @@ RSpec.describe "Guests", type: :system do
 
       expect(page).to have_css("##{Views::Guests::Row.dom_id(maria)}")
       expect(page).to have_css("##{Views::Guests::Row.dom_id(jose)}")
+    end
+
+    it "highlights the match in each row and keeps it after a row is replaced" do
+      find("##{Views::Guests::Index.search_input_dom_id}").fill_in(with: "se rey")
+      expect(page).to have_no_css("##{Views::Guests::Row.dom_id(maria)}")
+      expect(highlighted_texts.uniq).to contain_exactly("se", "Rey")
+
+      within("##{Views::Guests::Row.dom_id(jose)}") { click_button "Attending" }
+
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(jose)} button[aria-label='Attending'][aria-pressed='true']")
+      wait_until { highlighted_texts.uniq.sort == %w[Rey se] }
+    end
+
+    it "clears the search from anywhere in the enlarged clear button" do
+      search_box = find("##{Views::Guests::Index.search_input_dom_id}")
+      search_box.fill_in(with: "reyes")
+      expect(page).to have_no_css("##{Views::Guests::Row.dom_id(maria)}")
+
+      bounds = search_box.evaluate_script("(({ right, top }) => ({ right, top }))(this.getBoundingClientRect())")
+      page.driver.browser.mouse.click(x: bounds["right"] - 38, y: bounds["top"] + 6)
+
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(maria)}")
+      expect(search_box.value).to eq("")
+      expect(highlighted_texts).to be_empty
     end
 
     it "shows the empty state when no name matches" do
@@ -76,6 +104,7 @@ RSpec.describe "Guests", type: :system do
 
         expect(page).to have_css("##{Views::GuestGroups::Legend.dom_id(guest_group)}", text: "Dela Cruz Family")
         expect(page).to have_no_css("##{Views::Guests::Row.dom_id(pedro)}")
+        expect(highlighted_texts).to contain_exactly("Family")
 
         click_link "Show More"
 

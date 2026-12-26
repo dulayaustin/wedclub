@@ -33,13 +33,16 @@ class Views::Guests::Row < Views::Base
   end
 
   def view_template
-    TableRow(id: self.class.dom_id(@guest), data: { id: @guest.id }, class: ("border-b-0" if @guest.allow_plus_one?)) do
+    TableRow(id: self.class.dom_id(@guest), data: { id: @guest.id, search_highlight_target: "record" }, class: ("border-b-0" if @guest.allow_plus_one?)) do
       render_drag_handle
       TableCell(class: "w-px align-middle") { render_rsvp }
       TableCell(class: "align-top lg:align-middle") do
         div(class: "font-medium lg:font-normal") do
-          plain @guest.first_name
-          span(class: "lg:hidden") { " #{@guest.last_name}" }
+          span(data: { search_text: "" }) { @guest.first_name }
+          span(class: "lg:hidden") do
+            whitespace
+            span(data: { search_text: "" }) { @guest.last_name }
+          end
           render Views::Guests::LeaderMarker.new(guest: @guest)
           plus_one_badge
         end
@@ -51,7 +54,7 @@ class Views::Guests::Row < Views::Base
           render Views::Guests::EntourageTagsFrame.new(guest: @guest, placement: "mobile")
         end
       end
-      TableCell(class: "hidden lg:table-cell") { @guest.last_name }
+      TableCell(class: "hidden lg:table-cell", data: { search_text: "" }) { @guest.last_name }
       TableCell(class: "hidden lg:table-cell") { age_group_badge }
       TableCell(class: "hidden lg:table-cell") { guest_of_badge }
       TableCell(class: "hidden lg:table-cell") { category_badge }
