@@ -115,7 +115,7 @@ class Views::Guests::Form < Views::Base
 
       FormField do
         FormFieldLabel(for: ("guest_group_name" if group_locked?)) { "Group" }
-        group_locked? ? render_locked_group : render_group_select
+        group_locked? ? render_locked_group : render_group_combobox
         FormFieldError { @guest.errors[:guest_group].first }
       end
 
@@ -150,17 +150,16 @@ class Views::Guests::Form < Views::Base
     Input(id: "guest_group_name", type: :text, value: @guest.guest_group.name, readonly: true, class: "bg-muted text-muted-foreground")
   end
 
-  def render_group_select
-    Select do
-      SelectInput(name: "guest[guest_group_id]", value: @guest.guest_group_id.to_s, id: "guest_group")
-      SelectTrigger do
-        SelectValue(placeholder: "No group", id: "guest_group") { @guest.guest_group&.name }
-      end
-      SelectContent(outlet_id: "guest_group") do
-        SelectGroup do
-          SelectItem(value: "") { "No group" }
+  def render_group_combobox
+    Combobox(name: "guest[guest_group_id]") do
+      ComboboxTrigger { ComboboxValue(placeholder: "No group") }
+      ComboboxContent do
+        ComboboxInput(placeholder: "Search groups...", show_trigger: false)
+        ComboboxEmpty { "No group found." }
+        ComboboxList do
+          ComboboxItem(value: "", selected: @guest.guest_group_id.nil?) { "No group" }
           @guest_groups.each do |guest_group|
-            SelectItem(value: guest_group.id.to_s) { guest_group.name }
+            ComboboxItem(value: guest_group.id.to_s, selected: @guest.guest_group_id == guest_group.id) { guest_group.name }
           end
         end
       end
