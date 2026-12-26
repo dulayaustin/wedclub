@@ -47,11 +47,11 @@ class Views::EventVenues::Row < Views::Base
   private
 
   def edit_sheet
-    render Views::Shared::SheetFrame.new(
+    render(Views::Shared::SheetFrame.new(
       frame_id: Views::EventVenues::Form.frame_id(@event_venue),
       src:      edit_event_venue_path(@event_venue),
       title:    "Edit Venue Assignment"
-    ) { icon_trigger("pencil-square", "Edit") }
+    )) { icon_trigger("pencil-square", "Edit") }
   end
 
   def icon_trigger(icon, label)

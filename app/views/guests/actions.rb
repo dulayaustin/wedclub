@@ -96,19 +96,19 @@ class Views::Guests::Actions < Views::Base
   end
 
   def add_group_sheet(&trigger)
-    render Views::Shared::SheetFrame.new(
+    render(Views::Shared::SheetFrame.new(
       frame_id: Views::GuestGroups::Form.frame_id(GuestGroup.new),
       src:      new_guest_group_path,
       title:    "Add Group"
-    ) { trigger.call }
+    )) { trigger.call }
   end
 
   def add_guest_sheet(&trigger)
-    render Views::Shared::SheetFrame.new(
+    render(Views::Shared::SheetFrame.new(
       frame_id: Views::Guests::Form.frame_id(Guest.new),
       src:      new_guest_path,
       title:    "Add Guest"
-    ) { trigger.call }
+    )) { trigger.call }
   end
 
   def menu_sheet_trigger(icon, label)

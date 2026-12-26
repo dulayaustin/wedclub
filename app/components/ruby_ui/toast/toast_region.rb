@@ -69,7 +69,7 @@ module RubyUI
         render RubyUI::ToastItem.new(variant: variant, id: "flash-#{key}") do
           render RubyUI::ToastIcon.new(variant: variant)
           div(class: "flex min-w-0 flex-1 flex-col gap-1") do
-            render RubyUI::ToastTitle.new { message.to_s }
+            render(RubyUI::ToastTitle.new) { message.to_s }
           end
           render RubyUI::ToastClose.new if @close_button
         end

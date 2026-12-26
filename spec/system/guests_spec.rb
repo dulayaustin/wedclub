@@ -45,6 +45,10 @@ RSpec.describe "Guests", type: :system do
 
     before { visit guests_path }
 
+    def highlighted_texts
+      page.evaluate_script("[...(CSS.highlights.get('search-match') || [])].map((range) => range.toString())")
+    end
+
     it "narrows the rows as the planner types and restores them when cleared" do
       search_box = find("##{Views::Guests::Index.search_input_dom_id}")
       search_box.fill_in(with: "rEyEs")
@@ -58,6 +62,30 @@ RSpec.describe "Guests", type: :system do
 
       expect(page).to have_css("##{Views::Guests::Row.dom_id(maria)}")
       expect(page).to have_css("##{Views::Guests::Row.dom_id(jose)}")
+    end
+
+    it "highlights the match in each row and keeps it after a row is replaced" do
+      find("##{Views::Guests::Index.search_input_dom_id}").fill_in(with: "se rey")
+      expect(page).to have_no_css("##{Views::Guests::Row.dom_id(maria)}")
+      expect(highlighted_texts.uniq).to contain_exactly("se", "Rey")
+
+      within("##{Views::Guests::Row.dom_id(jose)}") { click_button "Attending" }
+
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(jose)} button[aria-label='Attending'][aria-pressed='true']")
+      wait_until { highlighted_texts.uniq.sort == %w[Rey se] }
+    end
+
+    it "clears the search from anywhere in the enlarged clear button" do
+      search_box = find("##{Views::Guests::Index.search_input_dom_id}")
+      search_box.fill_in(with: "reyes")
+      expect(page).to have_no_css("##{Views::Guests::Row.dom_id(maria)}")
+
+      bounds = search_box.evaluate_script("(({ right, top }) => ({ right, top }))(this.getBoundingClientRect())")
+      page.driver.browser.mouse.click(x: bounds["right"] - 38, y: bounds["top"] + 6)
+
+      expect(page).to have_css("##{Views::Guests::Row.dom_id(maria)}")
+      expect(search_box.value).to eq("")
+      expect(highlighted_texts).to be_empty
     end
 
     it "shows the empty state when no name matches" do
@@ -76,6 +104,7 @@ RSpec.describe "Guests", type: :system do
 
         expect(page).to have_css("##{Views::GuestGroups::Legend.dom_id(guest_group)}", text: "Dela Cruz Family")
         expect(page).to have_no_css("##{Views::Guests::Row.dom_id(pedro)}")
+        expect(highlighted_texts).to contain_exactly("Family")
 
         click_link "Show More"
 
@@ -521,6 +550,37 @@ RSpec.describe "Guests", type: :system do
       expect(page).to have_text('No guests outside this group match "Santos".')
       expect(page).to have_field(search_input_id, with: "Santos")
       expect(guest_group.guests).to contain_exactly(guest, second_guest)
+    end
+
+    it "picks and clears a guest's group by searching the group combobox" do
+      guest_group = create(:guest_group, event: event, name: "Santos Family")
+      create(:guest_group, event: event, name: "College Friends")
+      form_selector = "form##{Views::Guests::Form.dom_id(guest)}"
+      visit guests_path
+
+      within("##{Views::Guests::Row.dom_id(guest)}") { click_button "Edit" }
+      within(form_selector) do
+        find("button[role='combobox']", text: "No group").click
+        find("[role='dialog'] input[role='combobox']").fill_in(with: "sant")
+        expect(page).to have_no_css("[role='option']", text: "College Friends")
+        find("[role='option']", exact_text: "Santos Family").click
+        expect(page).to have_css("button[role='combobox']", text: "Santos Family")
+        click_button "Update Guest"
+      end
+
+      expect(page).to have_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)} ##{Views::Guests::Row.dom_id(guest)}")
+      expect(guest.reload.guest_group).to eq(guest_group)
+      expect(page).to have_no_css(form_selector)
+
+      within("##{Views::Guests::Row.dom_id(guest)}") { click_button "Edit" }
+      within(form_selector) do
+        find("button[role='combobox']", text: "Santos Family").click
+        find("[role='option']", exact_text: "No group").click
+        click_button "Update Guest"
+      end
+
+      expect(page).to have_css("##{Views::Guests::Index.table_body_dom_id} ##{Views::Guests::Row.dom_id(guest)}")
+      expect(guest.reload.guest_group).to be_nil
     end
 
     it "adds a new guest to a group with the group locked" do

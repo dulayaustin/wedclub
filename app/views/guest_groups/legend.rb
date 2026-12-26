@@ -9,12 +9,12 @@ class Views::GuestGroups::Legend < Views::Base
   end
 
   def view_template
-    tbody(id: self.class.dom_id(@guest_group)) do
+    tbody(id: self.class.dom_id(@guest_group), data: { search_highlight_target: "record" }) do
       tr do
         td(colspan: "10", class: "relative h-10 p-0") do
           div(class: "absolute inset-x-3 bottom-0 z-10 flex translate-y-1/2 items-center justify-between gap-2") do
             div(class: "flex min-w-0 items-baseline gap-2 bg-background px-2") do
-              h3(class: "truncate text-sm font-semibold text-primary") { @guest_group.name }
+              h3(class: "truncate text-sm font-semibold text-primary", data: { search_text: "" }) { @guest_group.name }
               render Views::GuestGroups::RsvpSummary.new(guest_group: @guest_group, tally: @rsvp_tally)
             end
             render_actions unless limited_access?

@@ -36,7 +36,7 @@ module RubyUI
       tag = @href ? :a : :div
       send(tag, **attrs) do
         yield if block
-        render ContextMenuShortcut.new { @shortcut } if @shortcut
+        render(ContextMenuShortcut.new) { @shortcut } if @shortcut
       end
     end
 

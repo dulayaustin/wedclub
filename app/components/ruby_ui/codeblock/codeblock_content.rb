@@ -34,7 +34,7 @@ module RubyUI
           if @code.nil?
             block&.call
           elsif @line_numbers
-            lines.each { |line| render CodeblockLine.new { raw(safe(line)) } }
+            lines.each { |line| render(CodeblockLine.new) { raw(safe(line)) } }
           else
             # One grid item: Rouge's spans would each take a row of the grid.
             span { raw(safe(FORMATTER.format(lexer.lex(@code)))) }

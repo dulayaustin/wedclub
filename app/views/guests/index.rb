@@ -45,7 +45,7 @@ class Views::Guests::Index < Views::Base
         div(class: "lg:hidden") { render_sort_menu }
       end
 
-      div(class: "shrink-0") do
+      div(class: "shrink-0", data: { controller: "search-highlight", search_highlight_query_value: @search_query }) do
         Table(id: self.class.table_dom_id) do
           TableHeader(class: "hidden lg:table-header-group") do
             TableRow do
