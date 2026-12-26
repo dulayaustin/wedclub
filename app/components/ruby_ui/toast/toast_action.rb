@@ -12,7 +12,7 @@ module RubyUI
     end
 
     def view_template
-      render RubyUI::Button.new(variant: :outline, size: :sm, **button_attrs) { @label }
+      render(RubyUI::Button.new(variant: :outline, size: :sm, **button_attrs)) { @label }
     end
 
     private

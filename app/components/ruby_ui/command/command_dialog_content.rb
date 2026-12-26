@@ -8,8 +8,8 @@ module RubyUI
       settings = context[:ruby_ui_command_dialog] || {}
       render DialogContent.new(show_close_button: settings.fetch(:show_close_button, false), **attrs) do
         div(class: "sr-only") do
-          render DialogTitle.new { settings.fetch(:title, "Command Palette") }
-          render DialogDescription.new { settings.fetch(:description, "Search for a command to run...") }
+          render(DialogTitle.new) { settings.fetch(:title, "Command Palette") }
+          render(DialogDescription.new) { settings.fetch(:description, "Search for a command to run...") }
         end
         yield if block
       end

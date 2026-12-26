@@ -22,11 +22,11 @@ module RubyUI
           end
           render RubyUI::DropdownMenuContent.new(align: :end, class: "w-32") do
             @columns.each do |col|
-              render RubyUI::DropdownMenuCheckboxItem.new(
+              render(RubyUI::DropdownMenuCheckboxItem.new(
                 checked: col.fetch(:visible, true),
                 class: "capitalize",
                 data: { column_key: col[:key].to_s }
-              ) { plain col[:label] }
+              )) { plain col[:label] }
             end
           end
         end

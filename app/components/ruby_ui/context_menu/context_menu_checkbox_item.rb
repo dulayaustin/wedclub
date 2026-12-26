@@ -24,7 +24,7 @@ module RubyUI
       div(**attrs) do
         render ContextMenuItemIndicator.new(kind: :checkbox)
         yield if block
-        render ContextMenuShortcut.new { @shortcut } if @shortcut
+        render(ContextMenuShortcut.new) { @shortcut } if @shortcut
       end
     end
 

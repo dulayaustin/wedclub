@@ -16,7 +16,7 @@ module RubyUI
     def view_template(&)
       previous = context[:ruby_ui_command_dialog]
       context[:ruby_ui_command_dialog] = { title: @title, description: @description, show_close_button: @show_close_button }
-      render Dialog.new(**attrs, &)
+      render(Dialog.new(**attrs), &)
     ensure
       context[:ruby_ui_command_dialog] = previous
     end

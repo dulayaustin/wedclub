@@ -48,11 +48,11 @@ class Views::EventSuppliers::Row < Views::Base
   private
 
   def edit_sheet
-    render Views::Shared::SheetFrame.new(
+    render(Views::Shared::SheetFrame.new(
       frame_id: Views::EventSuppliers::Form.frame_id(@event_supplier),
       src:      edit_event_supplier_path(@event_supplier),
       title:    "Edit Supplier"
-    ) { icon_trigger("pencil-square", "Edit") }
+    )) { icon_trigger("pencil-square", "Edit") }
   end
 
   def icon_trigger(icon, label)
