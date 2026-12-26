@@ -36,7 +36,7 @@ class Views::Events::Row < Views::Base
         Text(size: "2", weight: "muted") { team_label }
       end
       TableCell(class: "text-right") do
-        render Views::Events::MembersSheet.new(event: @event) { icon_trigger } if current_business_owner?
+        render(Views::Events::MembersSheet.new(event: @event)) { icon_trigger } if current_business_owner?
       end
     end
   end

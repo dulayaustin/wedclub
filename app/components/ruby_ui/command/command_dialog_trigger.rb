@@ -15,7 +15,7 @@ module RubyUI
     end
 
     def view_template(&)
-      render DialogTrigger.new(**attrs, &)
+      render(DialogTrigger.new(**attrs), &)
     end
 
     private
