@@ -82,7 +82,7 @@ group :development do
   gem "annotaterb"
 end
 
-gem "phlex-rails", "~> 2.4"
+gem "phlex-rails", "~> 3.0"
 
 gem "tailwind_merge", "~> 1.5"
 
