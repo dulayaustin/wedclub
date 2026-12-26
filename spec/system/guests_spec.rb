@@ -552,6 +552,37 @@ RSpec.describe "Guests", type: :system do
       expect(guest_group.guests).to contain_exactly(guest, second_guest)
     end
 
+    it "picks and clears a guest's group by searching the group combobox" do
+      guest_group = create(:guest_group, event: event, name: "Santos Family")
+      create(:guest_group, event: event, name: "College Friends")
+      form_selector = "form##{Views::Guests::Form.dom_id(guest)}"
+      visit guests_path
+
+      within("##{Views::Guests::Row.dom_id(guest)}") { click_button "Edit" }
+      within(form_selector) do
+        find("button[role='combobox']", text: "No group").click
+        find("[role='dialog'] input[role='combobox']").fill_in(with: "sant")
+        expect(page).to have_no_css("[role='option']", text: "College Friends")
+        find("[role='option']", exact_text: "Santos Family").click
+        expect(page).to have_css("button[role='combobox']", text: "Santos Family")
+        click_button "Update Guest"
+      end
+
+      expect(page).to have_css("##{Views::GuestGroups::Section.body_dom_id(guest_group)} ##{Views::Guests::Row.dom_id(guest)}")
+      expect(guest.reload.guest_group).to eq(guest_group)
+      expect(page).to have_no_css(form_selector)
+
+      within("##{Views::Guests::Row.dom_id(guest)}") { click_button "Edit" }
+      within(form_selector) do
+        find("button[role='combobox']", text: "Santos Family").click
+        find("[role='option']", exact_text: "No group").click
+        click_button "Update Guest"
+      end
+
+      expect(page).to have_css("##{Views::Guests::Index.table_body_dom_id} ##{Views::Guests::Row.dom_id(guest)}")
+      expect(guest.reload.guest_group).to be_nil
+    end
+
     it "adds a new guest to a group with the group locked" do
       guest_group = create(:guest_group, event: event, name: "Santos Family")
       visit guests_path
