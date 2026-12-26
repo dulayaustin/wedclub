@@ -70,6 +70,14 @@ RSpec.describe "Guest groups", type: :request do
       expect(response.body).to include(%(action="toast"))
     end
 
+    it "keeps the RSVP summary in the replaced legend" do
+      create_list(:guest, 2, event: event, guest_group: guest_group)
+
+      patch guest_group_path(guest_group), params: { guest_group: { name: "Reyes Family" } }, headers: turbo_stream_headers
+
+      expect(Nokogiri::HTML(response.body).at_css("##{Views::GuestGroups::RsvpSummary.dom_id(guest_group)}").text).to eq("0 of 2 attending")
+    end
+
     it "does not touch a group from another event" do
       outsider_group = create(:guest_group, name: "Outsider")
 

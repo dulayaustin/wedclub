@@ -28,10 +28,7 @@ class Views::Guests::RsvpCount < Views::Base
       id: self.class.dom_id(@filter, @placement),
       title: (plus_one_title if @plus_one_count.positive?),
       class: placement_class
-    ) do
-      plain @count.to_s
-      plain "+#{@plus_one_count}" if @plus_one_count.positive?
-    end
+    ) { (@count + @plus_one_count).to_s }
   end
 
   private

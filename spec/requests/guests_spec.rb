@@ -225,7 +225,7 @@ RSpec.describe "Guests", type: :request do
       get guests_path
 
       all_count = Nokogiri::HTML(response.body).at_css("##{Views::Guests::RsvpCount.dom_id("all")}")
-      expect(all_count.text).to eq("3+2")
+      expect(all_count.text).to eq("5")
       expect(all_count["title"]).to eq("3 guests + 2 plus ones")
     end
 
@@ -247,13 +247,13 @@ RSpec.describe "Guests", type: :request do
       get guests_path
 
       attending_count = Nokogiri::HTML(response.body).at_css("##{Views::Guests::RsvpCount.dom_id("attending")}")
-      expect(attending_count.text).to eq("2+1")
+      expect(attending_count.text).to eq("3")
     end
 
     it "refreshes the Attending count when the guest of a named plus one is marked attending" do
       guest.update!(allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz")
 
-      { "attending" => "1+1", "declined" => "0" }.each do |status, count|
+      { "attending" => "2", "declined" => "0" }.each do |status, count|
         patch guest_path(guest), params: { guest: { rsvp_status: status } }, as: :turbo_stream
 
         stream = Nokogiri::HTML(response.body).at_css("turbo-stream[target='#{Views::Guests::RsvpCount.dom_id("attending")}']")
@@ -305,8 +305,8 @@ RSpec.describe "Guests", type: :request do
 
       document = Nokogiri::HTML(response.body)
       expect(document.css("[data-id]").map { |row| row["data-id"] }).to eq([ guest.id.to_s ])
-      expect(document.at_css("##{Views::Guests::RsvpCount.dom_id("all")}").text).to eq("1+1")
-      expect(document.at_css("##{Views::Guests::RsvpCount.dom_id("attending")}").text).to eq("1+1")
+      expect(document.at_css("##{Views::Guests::RsvpCount.dom_id("all")}").text).to eq("2")
+      expect(document.at_css("##{Views::Guests::RsvpCount.dom_id("attending")}").text).to eq("2")
 
       delete guest_path(guest.plus_one)
       expect(guest.reload.plus_one).to be_present
@@ -369,7 +369,7 @@ RSpec.describe "Guests", type: :request do
       patch guest_path(guest), params: { guest: { allow_plus_one: "1" } }, as: :turbo_stream
 
       stream = Nokogiri::HTML(response.body).at_css("turbo-stream[action='replace'][target='#{Views::Guests::RsvpCount.dom_id("all")}']")
-      expect(stream.at_css("template").inner_html).to include("1+1")
+      expect(Nokogiri::HTML(stream.at_css("template").inner_html).text.squish).to eq("2")
     end
 
     it "drops the border between a guest and their plus one" do
@@ -991,6 +991,74 @@ RSpec.describe "Guests", type: :request do
       expect(document.at_css("##{Views::GuestGroups::Legend.dom_id(guest_group)} h3").text).to eq("Santos Family")
     end
 
+    def rsvp_summary_in(document, group)
+      document.at_css("##{Views::GuestGroups::RsvpSummary.dom_id(group)}").text
+    end
+
+    def streamed_rsvp_summary(group)
+      Nokogiri::HTML(response.body)
+        .at_css("turbo-stream[action='replace'][target='#{Views::GuestGroups::RsvpSummary.dom_id(group)}']")
+        .text.strip
+    end
+
+    it "shows how many of each group's seats are attending, counting plus ones" do
+      empty_group = create(:guest_group, event: event)
+      family = create(:guest_group, event: event)
+      named = { allow_plus_one: true, plus_one_first_name: "Leo", plus_one_last_name: "Cruz" }
+      create(:guest, :attending, event: event, guest_group: family, **named)
+      create(:guest, :attending, event: event, guest_group: family, allow_plus_one: true)
+      create(:guest, event: event, guest_group: family, allow_plus_one: true)
+
+      get guests_path
+      document = Nokogiri::HTML(response.body)
+      summary = document.at_css("##{Views::GuestGroups::RsvpSummary.dom_id(family)}")
+
+      expect(rsvp_summary_in(document, guest_group)).to eq("0 of 1 attending")
+      expect(rsvp_summary_in(document, empty_group)).to eq("0 of 0 attending")
+      expect(summary.text).to eq("3 of 6 attending")
+      expect(summary["title"]).to eq("6 seats: 3 attending, 1 declined, 2 no reply")
+      expect(summary.at_css(".text-success").text).to eq("3")
+      expect(document.at_css("##{Views::GuestGroups::RsvpSummary.dom_id(empty_group)} .text-success")).to be_nil
+    end
+
+    it "keeps the group's whole summary while the list is filtered" do
+      create(:guest, :attending, event: event, guest_group: guest_group)
+
+      get guests_path(rsvp: "attending")
+
+      expect(rsvp_summary_in(Nokogiri::HTML(response.body), guest_group)).to eq("1 of 2 attending")
+    end
+
+    it "refreshes the group's summary when an RSVP changes or a plus one is toggled" do
+      patch guest_path(grouped_guest), params: { guest: { rsvp_status: "attending" } }, headers: turbo_stream_headers
+      expect(streamed_rsvp_summary(guest_group)).to eq("1 of 1 attending")
+
+      patch guest_path(grouped_guest), params: { guest: { allow_plus_one: "1" } }, headers: turbo_stream_headers
+      expect(streamed_rsvp_summary(guest_group)).to eq("1 of 2 attending")
+    end
+
+    it "refreshes the group's summary when a guest is added to or deleted from the group" do
+      post guests_path, params: { guest: { first_name: "Ana", last_name: "Santos", guest_group_id: guest_group.id } }, headers: turbo_stream_headers
+      expect(streamed_rsvp_summary(guest_group)).to eq("0 of 2 attending")
+
+      delete guest_path(grouped_guest), headers: turbo_stream_headers
+      expect(streamed_rsvp_summary(guest_group)).to eq("0 of 1 attending")
+    end
+
+    it "refreshes both group summaries when a guest is edited or dragged into another group" do
+      other_group = create(:guest_group, event: event)
+
+      patch guest_path(grouped_guest), params: { guest: { guest_group_id: other_group.id } }, headers: turbo_stream_headers
+      expect(streamed_rsvp_summary(guest_group)).to eq("0 of 0 attending")
+      expect(streamed_rsvp_summary(other_group)).to eq("0 of 1 attending")
+
+      patch reorder_guests_path, params: { guest_group_id: guest_group.id, moved_guest_id: grouped_guest.id, guest_ids: [ grouped_guest.id ] },
+                                 headers: turbo_stream_headers
+      expect(streamed_rsvp_summary(guest_group)).to eq("0 of 1 attending")
+      expect(streamed_rsvp_summary(other_group)).to eq("0 of 0 attending")
+      expect(response.body).not_to include('action="toast"')
+    end
+
     it "lets guests be dragged between the ungrouped list and every group" do
       get guests_path
       document = Nokogiri::HTML(response.body)
@@ -1160,9 +1228,9 @@ RSpec.describe "Guests", type: :request do
     it "moves a dragged guest into the group it was dropped on" do
       patch reorder_guests_path, params: {
         guest_group_id: guest_group.id, moved_guest_id: ungrouped_guest.id, guest_ids: [ ungrouped_guest.id, grouped_guest.id ]
-      }
+      }, headers: turbo_stream_headers
 
-      expect(response).to have_http_status(:no_content)
+      expect(response).to have_http_status(:ok)
       expect(ungrouped_guest.reload.guest_group).to eq(guest_group)
     end
 

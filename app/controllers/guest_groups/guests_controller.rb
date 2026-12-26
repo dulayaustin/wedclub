@@ -1,4 +1,6 @@
 class GuestGroups::GuestsController < ApplicationController
+  include GuestGroupRsvpSummaries
+
   MAXIMUM_SEARCH_RESULTS = 8
 
   before_action :require_account
@@ -56,6 +58,7 @@ class GuestGroups::GuestsController < ApplicationController
           turbo_stream.remove(Views::Guests::Row.dom_id(guest)),
           turbo_stream.remove(Views::Guests::Row.plus_one_dom_id(guest)),
           prepend_view(Views::GuestGroups::Section.body_dom_id(guest_group), Views::Guests::Row.new(guest: guest, reorderable: true)),
+          *rsvp_summary_streams([ guest.guest_group_id_before_last_save, guest_group.id ]),
           update_view(Views::GuestGroups::AddGuestPanel.results_dom_id(guest_group), search_results_view),
           toast_stream(notice)
         ]

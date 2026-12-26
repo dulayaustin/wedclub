@@ -24,10 +24,11 @@ class Views::Guests::Index < Views::Base
     [ "Priority", "priority" ]
   ].freeze
 
-  def initialize(page:, categories:, guest_groups:, sort:, hidden_member_counts: {}, rsvp_filter: "all", search_query: "", rsvp_counts: {}, plus_one_counts: {}, reorderable: false)
+  def initialize(page:, categories:, guest_groups:, sort:, rsvp_tallies: {}, hidden_member_counts: {}, rsvp_filter: "all", search_query: "", rsvp_counts: {}, plus_one_counts: {}, reorderable: false)
     @page = page
     @categories = categories
     @guest_groups = guest_groups.to_a
+    @rsvp_tallies = rsvp_tallies
     @hidden_member_counts = hidden_member_counts
     @sort = sort
     @rsvp_filter = rsvp_filter
@@ -68,6 +69,7 @@ class Views::Guests::Index < Views::Base
             page:                 @page,
             reorderable:          @reorderable,
             filtered:             filtered?,
+            rsvp_tallies:         @rsvp_tallies,
             hidden_member_counts: @hidden_member_counts,
             query_params:         list_params
           )
